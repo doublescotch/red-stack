@@ -1889,23 +1889,7 @@
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: この MOD に前提「{0}」はありません",
  "{0} : prérequis « {1} » ignoré.": "{0}: 前提「{1}」を無視します。",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: 前提「{1}」を再び数えます。",
- "Renommer d'un coup ce que livrent les zips cochés (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose. Pour retoucher un nom : « Contenu… » sur la ligne du zip.": "チェックした zip が提供するもの (アーカイブ、スクリプトと tweak のフォルダー) を、Red Stack が提案する名前へ一括で変更します。名前を調整するには、その zip の行の「内容…」を使います。",
  "Contenu de {0}…": "{0} の内容…",
- "Aucun contenu à renommer : {0}": "名前を変更する内容がありません: {0}",
- "ces zips sont déjà à la convention": "これらの zip はすでに規約どおりです",
- "Renommer le contenu de {n} zip ?": {
-  "other": "zip {n} 個の内容の名前を変更しますか?"
- },
- "Récrire {n} zip": {
-  "other": "zip {n} 個を書き直す"
- },
- "{n} fichier à renommer en tout": {
-  "other": "名前を変更するファイルは合計 {n} 個"
- },
- "Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l'ancien ; le contenu des fichiers ne change pas.": "Enter = 何も書き込みません。各 zip は Red Stack が提案する名前で書き直され、読み直したうえで古いものと置き換わります。ファイルの中身は変わりません。",
- "Contenu renommé dans {n} zip.": {
-  "other": "zip {n} 個の内容の名前を変更しました。"
- },
  "Changer le nom du fichier zip dans le dépôt. Le profil, l'arbre du magasin et le registre suivent ; le jeu n'est pas touché.": "リポジトリ内の zip ファイルの名前を変更します。プロファイル、ストアのツリー、登録簿が追従します。ゲームには触れません。",
  "Renommer le zip…": "zip の名前を変更…",
  "Red Stack : nom du zip": "Red Stack: zip の名前",
@@ -2107,7 +2091,7 @@
  "Quel zip tient « {0} » ?": "「{0}」を提供する zip はどれですか?",
  "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "すべての MOD について、この前提はこの zip が提供するものとします (元に戻せます)",
  "Validez ou annulez d'abord les coches en attente": "先に保留中のチェックを確定またはキャンセルしてください",
- "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "スタック全体: {1} のうち有効 {0} 個、有効な zip の合計 {2}",
+ "Pile entière : actifs {0} sur {1}, poids des zips actifs {2}": "スタック全体: {1} のうち有効 {0} 個、有効な zip の合計 {2}",
  "{n} montré": {
   "other": "{n} 個を表示"
  },
@@ -2167,5 +2151,39 @@
  "bascule --lot : liste JSON illisible ({0})": "bascule --lot: JSON のリストを読み取れません ({0})",
  "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
   "other": "コード内で読み取った互換性 {n} 件（条件付き、チェーン外）:"
- }
+ },
+ "Renommer {n} zip et son contenu ?": {
+  "other": "zip {n} 個とその内容の名前を変更しますか?"
+ },
+ "Renommer {n} zip": {
+  "other": "zip {n} 個の名前を変更"
+ },
+ "{n} nom de zip changé": {
+  "other": "zip の名前 {n} 個を変更"
+ },
+ "{n} fichier renommé dans les zips": {
+  "other": "zip 内のファイル {n} 個の名前を変更"
+ },
+ "{n} fichier de ces mods est dans le jeu : le plan le remplacera": {
+  "other": "これらの Mod のファイル {n} 個がゲーム内にあります: プランが置き換えます"
+ },
+ "{n} zip mis aux noms du tableau.": {
+  "other": "zip {n} 個を表の名前にしました。"
+ },
+ "Renommer {n} zip et son contenu…": {
+  "other": "zip {n} 個とその内容の名前を変更…"
+ },
+ "Rien à renommer : {0}": "名前を変更するものはありません: {0}",
+ "ces zips et leur contenu portent déjà ces noms": "これらの zip とその内容はすでにこの名前です",
+ "Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.": "Enter = 何も書き込まない。各 zip は表のパスで書き直され、読み直されて古いものと置き換わり、そのあと新しい名前になります。ファイルの内容は変わりません。",
+ "Réunir dans un même tableau le nom des zips cochés et ce qu'ils livrent (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose et retouchables ; un seul bouton renomme ensuite le tout.": "チェックした zip の名前と、それが入れるもの (アーカイブ、スクリプトと tweak のフォルダー) を一つの表にまとめます。名前は Red Stack の提案で、変更できます。あとはボタン一つですべての名前を変更します。",
+ "Lecture du zip et des références du dépôt…": "zip とリポジトリの参照を読み込み中…",
+ "Rien à renommer pour l'instant": "今のところ名前を変更するものはありません",
+ "Ranger les scripts et les tweaks de tous ces zips sous ce dossier : il s'insère juste sous r6/scripts et r6/tweaks, dans les chemins ci-dessous. Rien n'est écrit avant le bouton du tableau.": "これらすべての zip のスクリプトと tweak をこのフォルダーの下に置きます: 下のパスで r6/scripts と r6/tweaks のすぐ下に入ります。表のボタンを押すまで何も書き込まれません。",
+ "Revenir à la liste des arrivages ; les noms de zip retouchés y restent": "新着の一覧に戻ります。変更した zip の名前はそこに残ります",
+ "← Arrivages": "← 新着",
+ "Les zips cochés, leur nom et ce qu'ils livrent. Retouchez un nom de zip, un chemin, ou ajoutez un dossier à tous ; le bouton renomme le tout après une seule confirmation dans VS Code, rien n'est écrit avant.": "チェックした zip、その名前と入れるもの。zip の名前やパスを変更するか、すべてにフォルダーを追加します。ボタンは VS Code での確認一回ですべての名前を変更し、それまで何も書き込まれません。",
+ "Nom du zip": "zip の名前",
+ "Contenu illisible : {0}. Seul le nom de ce zip peut changer ici.": "内容を読めません: {0}。ここで変えられるのはこの zip の名前だけです。",
+ "contenu --lot : JSON illisible ({0})": "contenu --lot: JSON を読めません ({0})"
 }

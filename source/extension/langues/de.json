@@ -2074,27 +2074,7 @@
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: Dieser Mod hat keine Voraussetzung „{0}“",
  "{0} : prérequis « {1} » ignoré.": "{0}: Voraussetzung „{1}“ wird ignoriert.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: Voraussetzung „{1}“ wird wieder gezählt.",
- "Renommer d'un coup ce que livrent les zips cochés (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose. Pour retoucher un nom : « Contenu… » sur la ligne du zip.": "In einem Zug umbenennen, was die markierten Zips liefern (Archive, Skript- und Tweak-Ordner), auf die Namen, die Red Stack vorschlägt. Um einen Namen anzupassen: „Inhalt…“ in der Zeile des Zips.",
  "Contenu de {0}…": "Inhalt von {0}…",
- "Aucun contenu à renommer : {0}": "Kein Inhalt umzubenennen: {0}",
- "ces zips sont déjà à la convention": "diese Zips folgen der Konvention bereits",
- "Renommer le contenu de {n} zip ?": {
-  "one": "Inhalt von {n} Zip umbenennen?",
-  "other": "Inhalt von {n} Zips umbenennen?"
- },
- "Récrire {n} zip": {
-  "one": "{n} Zip neu schreiben",
-  "other": "{n} Zips neu schreiben"
- },
- "{n} fichier à renommer en tout": {
-  "one": "insgesamt {n} Datei umzubenennen",
-  "other": "insgesamt {n} Dateien umzubenennen"
- },
- "Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l'ancien ; le contenu des fichiers ne change pas.": "Eingabe = nichts schreiben. Jedes Zip wird mit den von Red Stack vorgeschlagenen Namen neu geschrieben, zurückgelesen und ersetzt dann das alte; der Inhalt der Dateien ändert sich nicht.",
- "Contenu renommé dans {n} zip.": {
-  "one": "Inhalt in {n} Zip umbenannt.",
-  "other": "Inhalt in {n} Zips umbenannt."
- },
  "Changer le nom du fichier zip dans le dépôt. Le profil, l'arbre du magasin et le registre suivent ; le jeu n'est pas touché.": "Den Namen der Zip-Datei im Depot ändern. Profil, Baum im Lager und Register folgen; das Spiel wird nicht angefasst.",
  "Renommer le zip…": "Zip umbenennen…",
  "Red Stack : nom du zip": "Red Stack: Name des Zips",
@@ -2318,7 +2298,7 @@
  "Quel zip tient « {0} » ?": "Welches Zip erfüllt „{0}“?",
  "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "Diese Voraussetzung wird für alle Mods von diesem Zip erfüllt (umkehrbar)",
  "Validez ou annulez d'abord les coches en attente": "Ausstehende Haken zuerst bestätigen oder verwerfen",
- "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Ganzer Stapel: {0} aktiv von {1}, {2} an aktiven Zips",
+ "Pile entière : actifs {0} sur {1}, poids des zips actifs {2}": "Ganzer Stapel: {0} aktiv von {1}, {2} an aktiven Zips",
  "{n} montré": {
   "one": "{n} angezeigt",
   "other": "{n} angezeigt"
@@ -2385,5 +2365,46 @@
  "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
   "one": "{n} Kompatibilität im Code gelesen, abgesichert (außerhalb der Kette):",
   "other": "{n} Kompatibilitäten im Code gelesen, abgesichert (außerhalb der Kette):"
- }
+ },
+ "Renommer {n} zip et son contenu ?": {
+  "one": "{n} Zip und seinen Inhalt umbenennen?",
+  "other": "{n} Zips und ihren Inhalt umbenennen?"
+ },
+ "Renommer {n} zip": {
+  "one": "{n} Zip umbenennen",
+  "other": "{n} Zips umbenennen"
+ },
+ "{n} nom de zip changé": {
+  "one": "{n} Zip-Name geändert",
+  "other": "{n} Zip-Namen geändert"
+ },
+ "{n} fichier renommé dans les zips": {
+  "one": "{n} Datei in den Zips umbenannt",
+  "other": "{n} Dateien in den Zips umbenannt"
+ },
+ "{n} fichier de ces mods est dans le jeu : le plan le remplacera": {
+  "one": "{n} Datei dieser Mods ist im Spiel: der Plan ersetzt sie",
+  "other": "{n} Dateien dieser Mods sind im Spiel: der Plan ersetzt sie"
+ },
+ "{n} zip mis aux noms du tableau.": {
+  "one": "{n} Zip auf die Namen der Tabelle gebracht.",
+  "other": "{n} Zips auf die Namen der Tabelle gebracht."
+ },
+ "Renommer {n} zip et son contenu…": {
+  "one": "{n} Zip und seinen Inhalt umbenennen…",
+  "other": "{n} Zips und ihren Inhalt umbenennen…"
+ },
+ "Rien à renommer : {0}": "Nichts umzubenennen: {0}",
+ "ces zips et leur contenu portent déjà ces noms": "diese Zips und ihr Inhalt tragen diese Namen schon",
+ "Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.": "Eingabe = nichts schreiben. Jedes Zip wird mit den Pfaden der Tabelle neu geschrieben, gegengelesen, ersetzt das alte und erhält dann seinen neuen Namen; der Inhalt der Dateien ändert sich nicht.",
+ "Réunir dans un même tableau le nom des zips cochés et ce qu'ils livrent (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose et retouchables ; un seul bouton renomme ensuite le tout.": "Den Namen der angehakten Zips und was sie liefern (Archive, Skript- und Tweak-Ordner) in einer Tabelle zusammenführen, mit den von Red Stack vorgeschlagenen Namen und änderbar; ein einziger Knopf benennt danach alles um.",
+ "Lecture du zip et des références du dépôt…": "Zip und Verweise des Depots werden gelesen…",
+ "Rien à renommer pour l'instant": "Vorerst nichts umzubenennen",
+ "Ranger les scripts et les tweaks de tous ces zips sous ce dossier : il s'insère juste sous r6/scripts et r6/tweaks, dans les chemins ci-dessous. Rien n'est écrit avant le bouton du tableau.": "Skripte und Tweaks all dieser Zips unter diesem Ordner ablegen: er wird direkt unter r6/scripts und r6/tweaks in die Pfade unten eingefügt. Vor dem Knopf der Tabelle wird nichts geschrieben.",
+ "Revenir à la liste des arrivages ; les noms de zip retouchés y restent": "Zurück zur Liste der Eingänge; die geänderten Zip-Namen bleiben dort",
+ "← Arrivages": "← Eingänge",
+ "Les zips cochés, leur nom et ce qu'ils livrent. Retouchez un nom de zip, un chemin, ou ajoutez un dossier à tous ; le bouton renomme le tout après une seule confirmation dans VS Code, rien n'est écrit avant.": "Die angehakten Zips, ihr Name und was sie liefern. Einen Zip-Namen oder einen Pfad ändern oder allen einen Ordner hinzufügen; der Knopf benennt alles nach einer einzigen Bestätigung in VS Code um, vorher wird nichts geschrieben.",
+ "Nom du zip": "Zip-Name",
+ "Contenu illisible : {0}. Seul le nom de ce zip peut changer ici.": "Inhalt unlesbar: {0}. Hier kann sich nur der Name dieses Zips ändern.",
+ "contenu --lot : JSON illisible ({0})": "contenu --lot: JSON unlesbar ({0})"
 }

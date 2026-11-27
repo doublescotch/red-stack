@@ -2444,35 +2444,7 @@
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: у этого мода нет требования «{0}»",
  "{0} : prérequis « {1} » ignoré.": "{0}: требование «{1}» игнорируется.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: требование «{1}» снова учитывается.",
- "Renommer d'un coup ce que livrent les zips cochés (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose. Pour retoucher un nom : « Contenu… » sur la ligne du zip.": "Переименовать за один раз то, что поставляют отмеченные zip (архивы, папки скриптов и твиков), в имена, которые предлагает Red Stack. Чтобы поправить имя: «Содержимое…» в строке zip.",
  "Contenu de {0}…": "Содержимое: {0}…",
- "Aucun contenu à renommer : {0}": "Нет содержимого для переименования: {0}",
- "ces zips sont déjà à la convention": "эти zip уже соответствуют соглашению",
- "Renommer le contenu de {n} zip ?": {
-  "one": "Переименовать содержимое {n} zip?",
-  "few": "Переименовать содержимое {n} zip?",
-  "many": "Переименовать содержимое {n} zip?",
-  "other": "Переименовать содержимое {n} zip?"
- },
- "Récrire {n} zip": {
-  "one": "Перезаписать {n} zip",
-  "few": "Перезаписать {n} zip",
-  "many": "Перезаписать {n} zip",
-  "other": "Перезаписать {n} zip"
- },
- "{n} fichier à renommer en tout": {
-  "one": "всего {n} файл к переименованию",
-  "few": "всего {n} файла к переименованию",
-  "many": "всего {n} файлов к переименованию",
-  "other": "всего {n} файла к переименованию"
- },
- "Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l'ancien ; le contenu des fichiers ne change pas.": "Enter = ничего не записывать. Каждый zip перезаписывается с именами, которые предлагает Red Stack, перечитывается и затем заменяет старый; содержимое файлов не меняется.",
- "Contenu renommé dans {n} zip.": {
-  "one": "Содержимое переименовано в {n} zip.",
-  "few": "Содержимое переименовано в {n} zip.",
-  "many": "Содержимое переименовано в {n} zip.",
-  "other": "Содержимое переименовано в {n} zip."
- },
  "Changer le nom du fichier zip dans le dépôt. Le profil, l'arbre du magasin et le registre suivent ; le jeu n'est pas touché.": "Изменить имя zip-файла в библиотеке. Профиль, дерево в хранилище и реестр следуют за ним; игра не затрагивается.",
  "Renommer le zip…": "Переименовать zip…",
  "Red Stack : nom du zip": "Red Stack: имя zip",
@@ -2740,7 +2712,7 @@
  "Quel zip tient « {0} » ?": "Какой zip обеспечивает «{0}»?",
  "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "Это требование будет обеспечиваться этим zip для всех модов (обратимо)",
  "Validez ou annulez d'abord les coches en attente": "Сначала подтвердите или отмените ожидающие отметки",
- "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Вся стопка: активно {0} из {1}, активные zip-файлы: {2}",
+ "Pile entière : actifs {0} sur {1}, poids des zips actifs {2}": "Вся стопка: активно {0} из {1}, активные zip-файлы: {2}",
  "{n} montré": {
   "one": "показано: {n}",
   "few": "показано: {n}",
@@ -2821,5 +2793,60 @@
   "few": "{n} совместимости прочитаны в коде, под условием (вне цепочки):",
   "many": "{n} совместимостей прочитано в коде, под условием (вне цепочки):",
   "other": "{n} совместимости прочитано в коде, под условием (вне цепочки):"
- }
+ },
+ "Renommer {n} zip et son contenu ?": {
+  "one": "Переименовать {n} zip и его содержимое?",
+  "few": "Переименовать {n} zip и их содержимое?",
+  "many": "Переименовать {n} zip и их содержимое?",
+  "other": "Переименовать {n} zip и их содержимое?"
+ },
+ "Renommer {n} zip": {
+  "one": "Переименовать {n} zip",
+  "few": "Переименовать {n} zip",
+  "many": "Переименовать {n} zip",
+  "other": "Переименовать {n} zip"
+ },
+ "{n} nom de zip changé": {
+  "one": "{n} имя zip изменено",
+  "few": "{n} имени zip изменено",
+  "many": "{n} имён zip изменено",
+  "other": "{n} имени zip изменено"
+ },
+ "{n} fichier renommé dans les zips": {
+  "one": "{n} файл переименован в zip",
+  "few": "{n} файла переименовано в zip",
+  "many": "{n} файлов переименовано в zip",
+  "other": "{n} файла переименовано в zip"
+ },
+ "{n} fichier de ces mods est dans le jeu : le plan le remplacera": {
+  "one": "{n} файл этих модов есть в игре: план его заменит",
+  "few": "{n} файла этих модов есть в игре: план их заменит",
+  "many": "{n} файлов этих модов есть в игре: план их заменит",
+  "other": "{n} файла этих модов есть в игре: план их заменит"
+ },
+ "{n} zip mis aux noms du tableau.": {
+  "one": "{n} zip приведён к именам таблицы.",
+  "few": "{n} zip приведены к именам таблицы.",
+  "many": "{n} zip приведено к именам таблицы.",
+  "other": "{n} zip приведено к именам таблицы."
+ },
+ "Renommer {n} zip et son contenu…": {
+  "one": "Переименовать {n} zip и его содержимое…",
+  "few": "Переименовать {n} zip и их содержимое…",
+  "many": "Переименовать {n} zip и их содержимое…",
+  "other": "Переименовать {n} zip и их содержимое…"
+ },
+ "Rien à renommer : {0}": "Нечего переименовывать: {0}",
+ "ces zips et leur contenu portent déjà ces noms": "у этих zip и их содержимого уже такие имена",
+ "Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.": "Enter = ничего не записывать. Каждый zip перезаписывается по путям таблицы, перечитывается, заменяет старый, затем получает новое имя; содержимое файлов не меняется.",
+ "Réunir dans un même tableau le nom des zips cochés et ce qu'ils livrent (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose et retouchables ; un seul bouton renomme ensuite le tout.": "Собрать в одной таблице имена отмеченных zip и то, что они ставят (архивы, папки скриптов и твиков), с именами, предложенными Red Stack, и с правкой; затем одна кнопка переименовывает всё.",
+ "Lecture du zip et des références du dépôt…": "Чтение zip и ссылок хранилища…",
+ "Rien à renommer pour l'instant": "Пока нечего переименовывать",
+ "Ranger les scripts et les tweaks de tous ces zips sous ce dossier : il s'insère juste sous r6/scripts et r6/tweaks, dans les chemins ci-dessous. Rien n'est écrit avant le bouton du tableau.": "Положить скрипты и твики всех этих zip в эту папку: она вставляется сразу под r6/scripts и r6/tweaks, в пути ниже. До кнопки таблицы ничего не записывается.",
+ "Revenir à la liste des arrivages ; les noms de zip retouchés y restent": "Вернуться к списку поступлений; исправленные имена zip остаются там",
+ "← Arrivages": "← Поступления",
+ "Les zips cochés, leur nom et ce qu'ils livrent. Retouchez un nom de zip, un chemin, ou ajoutez un dossier à tous ; le bouton renomme le tout après une seule confirmation dans VS Code, rien n'est écrit avant.": "Отмеченные zip, их имя и то, что они ставят. Исправьте имя zip, путь или добавьте папку всем; кнопка переименовывает всё после одного подтверждения в VS Code, до этого ничего не записывается.",
+ "Nom du zip": "Имя zip",
+ "Contenu illisible : {0}. Seul le nom de ce zip peut changer ici.": "Содержимое не читается: {0}. Здесь можно изменить только имя этого zip.",
+ "contenu --lot : JSON illisible ({0})": "contenu --lot: JSON не читается ({0})"
 }

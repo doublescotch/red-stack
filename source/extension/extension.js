@@ -481,7 +481,7 @@ function rafraichit(delai = 0, auto = false) {
 
 // Gestes qui écrivent le dépôt, le magasin ou le jeu : de leur confirmation à leur fin, la page est verrouillée (message
 // `verrou`), et tout autre geste qui écrit ou qui change le profil est refusé, d'où qu'il vienne (page, onglets d'analyse).
-const GESTES_ECRIT = new Set(['adopte', 'deplace', 'deplaceLot', 'supprime', 'conventionRange', 'conventionRenomme', 'conventionConvertit', 'conventionConvertitLot', 'contenuRenomme', 'contenuRenommeLot', 'zipRenomme', 'changePile',
+const GESTES_ECRIT = new Set(['adopte', 'deplace', 'deplaceLot', 'supprime', 'conventionRange', 'conventionRenomme', 'conventionConvertit', 'conventionConvertitLot', 'contenuRenomme', 'arriveeLot', 'zipRenomme', 'changePile',
   'purge', 'retoucheAnnule', 'applique']);
 const CHANGE = new Set(['profilNouveau', 'profilSupprime', 'bascule', 'basculeLot', 'option', 'priorite', 'fomodFixe', 'nomsFixe', 'ordrePasse', 'ordreRenomme',
   'ordreAnnule', 'ordreModlistStop', 'planRemplace', 'reglagesEcrit', 'reference', 'sauvegarde', 'majTelecharge']);
@@ -491,7 +491,10 @@ let verrou = '';
 const aRemplacer = new Set();
 const argsRemplace = () => [...aRemplacer].flatMap((d) => ['--remplace', d]);
 async function recoitGarde(m) {
-  if (verrou && m && (GESTES_ECRIT.has(m.t) || CHANGE.has(m.t))) throw new Error(T('Red Stack écrit encore : attendre la fin du geste en cours.'));
+  if (verrou && m && (GESTES_ECRIT.has(m.t) || CHANGE.has(m.t))) {
+    if (m.t === 'basculeLot') envoie({ t: 'basculeRefus' });   // coches pas prises : la page les remet en attente, rien n'est perdu
+    throw new Error(T('Red Stack écrit encore : attendre la fin du geste en cours.'));
+  }
   if (!m || !GESTES_ECRIT.has(m.t)) return recoit(m);
   verrou = m.t;
   envoie({ t: 'verrou', on: true });
@@ -546,8 +549,8 @@ async function recoit(m) {
         const gestes = (m.gestes || (m.mods || []).map(([cle, valeur]) => ({ mod: cle, valeur })))
           .map((g) => (g.section ? { section: g.section, valeur: g.valeur ? 'on' : 'off' } : { mod: g.mod, valeur: g.valeur ? 'on' : 'off' }));
         if (gestes.length) await moteur.run(['bascule', ...P, '--lot', '-'], JSON.stringify(gestes));
-      } finally { envoie({ t: 'basculeFait' }); }
-      return rafraichit(250);
+      } finally { envoie({ t: 'basculeFait' }); rafraichit(250); }   // refus du moteur compris : l'état relu remet l'écran au profil, rien n'y reste coché à tort
+      return;
     case 'supprime': {                              // un zip des retirés part à la corbeille du système ; rien d'autre ne se supprime d'ici
       const et = await moteur.run(['etat', ...P]);
       const lignes = (m.cles || []).map((k) => et.mods.find((x) => x.cle === k)).filter((r) => r && r.lieu && r.genre === 'retiré');
@@ -778,36 +781,47 @@ async function recoit(m) {
       await rafraichit();                           // l'état relu fait suivre le profil, l'arbre et le registre à la nouvelle pile
       return envoie({ t: 'detail', data: await moteur.run(['detail', ...P, '--mod', vu.cle]) });
     }
-    case 'contenuRenommeLot': {                     // le contenu des zips cochés, aux noms que le moteur propose : une confirmation
+    case 'contenuLot':                              // contenu de plusieurs zips en un appel, lecture seule : un refus reste à son zip
+      return envoie({ t: 'contenuLot', data: (await moteur.run(['contenu', '--lot', '-'],
+        JSON.stringify((m.cles || []).map((cle) => ({ cle, nom: (m.noms || {})[cle] || '' }))))).plans });
+    case 'arriveeLot': {                            // arrivages cochés : nom du zip et chemins retouchés dans un même tableau, une confirmation
       const prets = [], refus = [];
-      let deja = 0;
-      const propose = async (cle) => (await moteur.run(['contenu', '--cle', cle])).ops.filter((o) => o.vers !== o.de).map((o) => ({ de: o.de, vers: o.vers }));
-      for (const cle of m.cles || []) {               // sans --go : chaque zip dit ce qu'il renommerait, ou son refus
+      const court = (cle) => cle.split('/').pop();
+      const echec = (cle, e) => refus.push(`${court(cle)} : ${String((e && e.message) || e).split('\n')[0]}`);
+      for (const x of m.lignes || []) {               // sans --go : chaque zip dit ce qu'il changerait, ou son refus
         try {
-          gardeMaj(cle);
-          const ops = await propose(cle);
-          const vu = ops.length ? await moteur.run(['contenu', '--cle', cle, '--fixe', '-'], JSON.stringify(ops)) : { renommes: 0 };
-          if (vu.renommes) prets.push({ cle, n: vu.renommes, poses: vu.poses || 0 }); else deja += 1;
-        } catch (e) { refus.push(`${cle.split('/').pop()} : ${String((e && e.message) || e).split('\n')[0]}`); }
+          gardeMaj(x.cle);
+          const ct = x.ops && x.ops.length ? await moteur.run(['contenu', '--cle', x.cle, '--fixe', '-'], JSON.stringify(x.ops)) : { renommes: 0, poses: 0 };
+          const nm = x.nom ? (await moteur.run(['convention', '--fixe', '-'], JSON.stringify([{ cle: x.cle, nom: x.nom }]))).renommes.length : 0;
+          if (ct.renommes || nm) prets.push({ cle: x.cle, nom: nm ? x.nom : '', ops: ct.renommes ? x.ops : null, n: ct.renommes, poses: ct.poses || 0 });
+        } catch (e) { echec(x.cle, e); }
       }
-      if (!prets.length) throw new Error(T`Aucun contenu à renommer : ${refus.join(' ; ') || (deja ? T('ces zips sont déjà à la convention') : T('rien de coché'))}`);
-      const n = prets.length, total = prets.reduce((a, x) => a + x.n, 0);
-      const ok = await confirme(N(n, 'Renommer le contenu de {n} zip ?', 'Renommer le contenu de {n} zips ?'), N(n, 'Récrire {n} zip', 'Récrire {n} zips'),
-        N(total, '{n} fichier à renommer en tout', '{n} fichiers à renommer en tout') + ' · ' + prets.slice(0, 3).map((x) => x.cle.split('/').pop().replace(/\.zip$/i, '')).join(' · ') + (n > 3 ? ` · ${N(n - 3, '… et {n} autre', '… et {n} autres')}` : ''),
-        T('Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l\'ancien ; le contenu des fichiers ne change pas.') + (refus.length ? ` ${T`Laissés de côté : ${refus.length}.`}` : ''));
+      if (!prets.length) throw new Error(T`Rien à renommer : ${refus.join(' ; ') || T('ces zips et leur contenu portent déjà ces noms')}`);
+      const noms = prets.filter((x) => x.nom).map((x) => ({ cle: x.cle, nom: x.nom }));
+      if (noms.length > 1) await moteur.run(['convention', '--fixe', '-'], JSON.stringify(noms));   // deux zips au même nom dans un dossier : refusé avant toute écriture
+      const z = prets.length, nf = prets.reduce((a, x) => a + x.n, 0), poses = prets.reduce((a, x) => a + x.poses, 0);
+      const ok = await confirme(N(z, 'Renommer {n} zip et son contenu ?', 'Renommer {n} zips et leur contenu ?'), N(z, 'Renommer {n} zip', 'Renommer {n} zips'),
+        [noms.length ? N(noms.length, '{n} nom de zip changé', '{n} noms de zip changés') : '', nf ? N(nf, '{n} fichier renommé dans les zips', '{n} fichiers renommés dans les zips') : '',
+          poses ? N(poses, '{n} fichier de ces mods est dans le jeu : le plan le remplacera', '{n} fichiers de ces mods sont dans le jeu : le plan les remplacera') : '',
+          prets.slice(0, 3).map((x) => (x.nom || court(x.cle)).replace(/\.zip$/i, '')).join(' · ') + (z > 3 ? ` · ${N(z - 3, '… et {n} autre', '… et {n} autres')}` : '')].filter(Boolean).join(' · '),
+        T('Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l\'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.') + (refus.length ? ` ${T`Laissés de côté : ${refus.length}.`}` : ''));
       if (!ok) return;
       let faits = 0;
+      const sortis = [];                              // zips écrits, même à moitié : ils quittent le tableau de la page
       await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: T('Red Stack : réécriture du zip…') }, async (avance) => {
-        for (const x of prets) {                      // proposition relue juste avant d'écrire : un zip récrit peut changer ce que les suivants citent
-          if (avance) avance.report({ message: `${faits + 1} / ${prets.length} · ${x.cle.split('/').pop()}`, increment: 100 / prets.length });
+        for (const [i, x] of prets.entries()) {      // le contenu d'abord, sous l'ancien nom, puis le nom ; un zip qui échoue ne retient pas les suivants
+          if (avance) avance.report({ message: `${i + 1} / ${z} · ${court(x.cle)}`, increment: 100 / z });
+          let ecrit = false;
           try {
-            const ops = await propose(x.cle);
-            if (ops.length) await moteur.run(['contenu', '--cle', x.cle, '--fixe', '-', '--go'], JSON.stringify(ops));
+            if (x.ops) { await moteur.run(['contenu', '--cle', x.cle, '--fixe', '-', '--go'], JSON.stringify(x.ops)); ecrit = true; }
+            if (x.nom) { await moteur.run(['convention', '--fixe', '-', '--go'], JSON.stringify([{ cle: x.cle, nom: x.nom }])); ecrit = true; }
             faits += 1;
-          } catch (e) { refus.push(`${x.cle.split('/').pop()} : ${String((e && e.message) || e).split('\n')[0]}`); }
+          } catch (e) { echec(x.cle, e); }
+          if (ecrit) sortis.push(x.cle);
         }
       });
-      envoie({ t: 'convention', data: await moteur.run(['convention']), dit: N(faits, 'Contenu renommé dans {n} zip.', 'Contenu renommé dans {n} zips.') + (refus.length ? ` ${T`Laissés : ${refus.join(' ; ')}`}` : '') });
+      envoie({ t: 'convention', data: await moteur.run(['convention']), sortis,
+        dit: N(faits, '{n} zip mis aux noms du tableau.', '{n} zips mis aux noms du tableau.') + (refus.length ? ` ${T`Laissés : ${refus.join(' ; ')}`}` : '') });
       return rafraichit();
     }
     case 'fomod':                                   // installateur FOMOD d'un zip : ses pages et les choix du profil (lecture seule)

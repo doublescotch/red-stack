@@ -2074,27 +2074,7 @@
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: este mod não tem o requisito “{0}”",
  "{0} : prérequis « {1} » ignoré.": "{0}: requisito “{1}” ignorado.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: requisito “{1}” contado novamente.",
- "Renommer d'un coup ce que livrent les zips cochés (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose. Pour retoucher un nom : « Contenu… » sur la ligne du zip.": "Renomear de uma vez o que os zips marcados entregam (arquivos, pastas de scripts e de tweaks), com os nomes que o Red Stack propõe. Para ajustar um nome: “Conteúdo…” na linha do zip.",
  "Contenu de {0}…": "Conteúdo de {0}…",
- "Aucun contenu à renommer : {0}": "Nenhum conteúdo a renomear: {0}",
- "ces zips sont déjà à la convention": "estes zips já seguem a convenção",
- "Renommer le contenu de {n} zip ?": {
-  "one": "Renomear o conteúdo de {n} zip?",
-  "other": "Renomear o conteúdo de {n} zips?"
- },
- "Récrire {n} zip": {
-  "one": "Regravar {n} zip",
-  "other": "Regravar {n} zips"
- },
- "{n} fichier à renommer en tout": {
-  "one": "{n} arquivo a renomear no total",
-  "other": "{n} arquivos a renomear no total"
- },
- "Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l'ancien ; le contenu des fichiers ne change pas.": "Enter = não gravar nada. Cada zip é regravado com os nomes que o Red Stack propõe, relido e depois substitui o antigo; o conteúdo dos arquivos não muda.",
- "Contenu renommé dans {n} zip.": {
-  "one": "Conteúdo renomeado em {n} zip.",
-  "other": "Conteúdo renomeado em {n} zips."
- },
  "Changer le nom du fichier zip dans le dépôt. Le profil, l'arbre du magasin et le registre suivent ; le jeu n'est pas touché.": "Mudar o nome do arquivo zip no repositório. O perfil, a árvore do armazém e o registro acompanham; o jogo não é tocado.",
  "Renommer le zip…": "Renomear o zip…",
  "Red Stack : nom du zip": "Red Stack: nome do zip",
@@ -2318,7 +2298,7 @@
  "Quel zip tient « {0} » ?": "Qual zip fornece “{0}”?",
  "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "Este requisito será fornecido por este zip para todos os mods (reversível)",
  "Validez ou annulez d'abord les coches en attente": "Confirme ou cancele primeiro as marcações pendentes",
- "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Pilha inteira: {0} ativos de {1}, {2} de zips ativos",
+ "Pile entière : actifs {0} sur {1}, poids des zips actifs {2}": "Pilha inteira: {0} ativos de {1}, {2} de zips ativos",
  "{n} montré": {
   "one": "{n} mostrado",
   "other": "{n} mostrados"
@@ -2385,5 +2365,46 @@
  "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
   "one": "{n} compatibilidade lida no código, protegida (fora da cadeia):",
   "other": "{n} compatibilidades lidas no código, protegidas (fora da cadeia):"
- }
+ },
+ "Renommer {n} zip et son contenu ?": {
+  "one": "Renomear {n} zip e seu conteúdo?",
+  "other": "Renomear {n} zips e seu conteúdo?"
+ },
+ "Renommer {n} zip": {
+  "one": "Renomear {n} zip",
+  "other": "Renomear {n} zips"
+ },
+ "{n} nom de zip changé": {
+  "one": "{n} nome de zip alterado",
+  "other": "{n} nomes de zip alterados"
+ },
+ "{n} fichier renommé dans les zips": {
+  "one": "{n} arquivo renomeado nos zips",
+  "other": "{n} arquivos renomeados nos zips"
+ },
+ "{n} fichier de ces mods est dans le jeu : le plan le remplacera": {
+  "one": "{n} arquivo destes mods está no jogo: o plano vai substituí-lo",
+  "other": "{n} arquivos destes mods estão no jogo: o plano vai substituí-los"
+ },
+ "{n} zip mis aux noms du tableau.": {
+  "one": "{n} zip posto nos nomes da tabela.",
+  "other": "{n} zips postos nos nomes da tabela."
+ },
+ "Renommer {n} zip et son contenu…": {
+  "one": "Renomear {n} zip e seu conteúdo…",
+  "other": "Renomear {n} zips e seu conteúdo…"
+ },
+ "Rien à renommer : {0}": "Nada a renomear: {0}",
+ "ces zips et leur contenu portent déjà ces noms": "estes zips e seu conteúdo já têm estes nomes",
+ "Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.": "Enter = não gravar nada. Cada zip é regravado com os caminhos da tabela, relido, substitui o antigo e depois recebe seu novo nome; o conteúdo dos arquivos não muda.",
+ "Réunir dans un même tableau le nom des zips cochés et ce qu'ils livrent (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose et retouchables ; un seul bouton renomme ensuite le tout.": "Reunir numa mesma tabela o nome dos zips marcados e o que eles entregam (archives, pastas de scripts e de tweaks), com os nomes que o Red Stack propõe e editáveis; um só botão renomeia tudo depois.",
+ "Lecture du zip et des références du dépôt…": "Lendo o zip e as referências do repositório…",
+ "Rien à renommer pour l'instant": "Nada a renomear por enquanto",
+ "Ranger les scripts et les tweaks de tous ces zips sous ce dossier : il s'insère juste sous r6/scripts et r6/tweaks, dans les chemins ci-dessous. Rien n'est écrit avant le bouton du tableau.": "Guardar os scripts e os tweaks de todos estes zips nesta pasta: ela é inserida logo abaixo de r6/scripts e r6/tweaks, nos caminhos abaixo. Nada é gravado antes do botão da tabela.",
+ "Revenir à la liste des arrivages ; les noms de zip retouchés y restent": "Voltar à lista de chegadas; os nomes de zip retocados ficam lá",
+ "← Arrivages": "← Chegadas",
+ "Les zips cochés, leur nom et ce qu'ils livrent. Retouchez un nom de zip, un chemin, ou ajoutez un dossier à tous ; le bouton renomme le tout après une seule confirmation dans VS Code, rien n'est écrit avant.": "Os zips marcados, seu nome e o que entregam. Retoque um nome de zip, um caminho, ou adicione uma pasta a todos; o botão renomeia tudo após uma única confirmação no VS Code, nada é gravado antes.",
+ "Nom du zip": "Nome do zip",
+ "Contenu illisible : {0}. Seul le nom de ce zip peut changer ici.": "Conteúdo ilegível: {0}. Aqui só o nome deste zip pode mudar.",
+ "contenu --lot : JSON illisible ({0})": "contenu --lot: JSON ilegível ({0})"
 }

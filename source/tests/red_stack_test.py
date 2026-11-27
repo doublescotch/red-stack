@@ -698,6 +698,12 @@ check("dossier de tête qui emballe le mod : remonté à la racine du zip",
       {x["de"]: x["vers"] for x in r["ops"]} == {"Emballe v1/" + A + "Emballe.archive": A + "Emballe.archive", "Emballe v1/" + T + "emballe.yaml": T + "Emballe.yaml"}, str(r))
 r = rs("contenu", "--cle", ORD)
 check("ordre de chargement changé par le renommage : .archive gardées, dit", r["ops"] == [] and "ordre de chargement" in " ".join(r["notes"]), str(r))
+ABS = ARR + "absent.zip"
+lot = rs("contenu", "--lot", json.dumps([{"cle": TRUC, "nom": "Machin"}, {"cle": VU}, {"cle": ABS}, {"cle": EMB, "nom": "a b"}]))["plans"]
+check("contenu --lot : plusieurs zips en un appel, nom donné repris ; un zip inconnu ou un nom refusé le dit sans retenir les autres",
+      {x["de"]: x["vers"] for x in lot[TRUC]["ops"]}.get(A + "monTruc.archive") == A + "Machin.archive" and {x["de"]: x["vers"] for x in lot[VU]["ops"]} == ops(VU)
+      and "absent.zip" in lot[ABS]["erreur"] and "a b" in lot[EMB]["erreur"] and A + "monTruc.archive" in zipfile.ZipFile(os.path.join(DEPOT, TRUC)).namelist(), str(lot)[:400])
+check("contenu --lot : JSON illisible refusé", "--lot" in str(rs("contenu", "--lot", "pas du JSON", ok=False)))
 voulu = [{"de": k, "vers": v} for k, v in o.items()]
 r = rs("contenu", "--cle", TRUC, "--fixe", json.dumps(voulu))
 check("récrire sans --go : rien écrit", r["ecrit"] is False and r["renommes"] == len(voulu) and A + "monTruc.archive" in zipfile.ZipFile(os.path.join(DEPOT, TRUC)).namelist())

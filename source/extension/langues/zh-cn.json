@@ -1889,23 +1889,7 @@
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore：此模组没有前置“{0}”",
  "{0} : prérequis « {1} » ignoré.": "{0}：已忽略前置“{1}”。",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}：已重新计入前置“{1}”。",
- "Renommer d'un coup ce que livrent les zips cochés (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose. Pour retoucher un nom : « Contenu… » sur la ligne du zip.": "一次性重命名勾选的 zip 所提供的内容（压缩档、脚本和 tweak 文件夹），使用 Red Stack 建议的名称。要修改某个名称：在该 zip 的行上点“内容…”。",
  "Contenu de {0}…": "{0} 的内容…",
- "Aucun contenu à renommer : {0}": "没有要重命名的内容：{0}",
- "ces zips sont déjà à la convention": "这些 zip 已符合约定",
- "Renommer le contenu de {n} zip ?": {
-  "other": "重命名 {n} 个 zip 的内容？"
- },
- "Récrire {n} zip": {
-  "other": "重写 {n} 个 zip"
- },
- "{n} fichier à renommer en tout": {
-  "other": "共 {n} 个文件待重命名"
- },
- "Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l'ancien ; le contenu des fichiers ne change pas.": "回车 = 不写入任何内容。每个 zip 都按 Red Stack 建议的名称重写、回读，然后替换旧的；文件内容不变。",
- "Contenu renommé dans {n} zip.": {
-  "other": "已重命名 {n} 个 zip 的内容。"
- },
  "Changer le nom du fichier zip dans le dépôt. Le profil, l'arbre du magasin et le registre suivent ; le jeu n'est pas touché.": "更改仓库中 zip 文件的名称。配置、存储中的目录树和登记表会随之更新；游戏不受影响。",
  "Renommer le zip…": "重命名 zip…",
  "Red Stack : nom du zip": "Red Stack：zip 名称",
@@ -2107,7 +2091,7 @@
  "Quel zip tient « {0} » ?": "哪个 zip 提供“{0}”？",
  "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "此前置将对所有模组由此 zip 提供（可撤销）",
  "Validez ou annulez d'abord les coches en attente": "请先确认或取消待处理的勾选",
- "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "整个栈：{1} 中已启用 {0} 个，已启用的 zip 共 {2}",
+ "Pile entière : actifs {0} sur {1}, poids des zips actifs {2}": "整个栈：{1} 中已启用 {0} 个，已启用的 zip 共 {2}",
  "{n} montré": {
   "other": "显示 {n} 个"
  },
@@ -2167,5 +2151,39 @@
  "bascule --lot : liste JSON illisible ({0})": "bascule --lot：JSON 列表无法读取（{0}）",
  "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
   "other": "在代码中读到 {n} 项兼容（带条件判断，不在链中）："
- }
+ },
+ "Renommer {n} zip et son contenu ?": {
+  "other": "重命名 {n} 个 zip 及其内容？"
+ },
+ "Renommer {n} zip": {
+  "other": "重命名 {n} 个 zip"
+ },
+ "{n} nom de zip changé": {
+  "other": "{n} 个 zip 名称已更改"
+ },
+ "{n} fichier renommé dans les zips": {
+  "other": "zip 中 {n} 个文件已重命名"
+ },
+ "{n} fichier de ces mods est dans le jeu : le plan le remplacera": {
+  "other": "这些模组有 {n} 个文件在游戏中：计划将替换它们"
+ },
+ "{n} zip mis aux noms du tableau.": {
+  "other": "{n} 个 zip 已改为表格中的名称。"
+ },
+ "Renommer {n} zip et son contenu…": {
+  "other": "重命名 {n} 个 zip 及其内容…"
+ },
+ "Rien à renommer : {0}": "没有要重命名的：{0}",
+ "ces zips et leur contenu portent déjà ces noms": "这些 zip 及其内容已经是这些名称",
+ "Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.": "回车 = 不写入任何内容。每个 zip 按表格中的路径重写、复读、替换旧文件，然后改用新名称；文件内容不变。",
+ "Réunir dans un même tableau le nom des zips cochés et ce qu'ils livrent (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose et retouchables ; un seul bouton renomme ensuite le tout.": "把勾选的 zip 的名称及其提供的内容（archive、脚本和 tweak 文件夹）汇集到同一张表格中，采用 Red Stack 建议的名称并可修改；之后一个按钮即可全部重命名。",
+ "Lecture du zip et des références du dépôt…": "正在读取 zip 和仓库的引用…",
+ "Rien à renommer pour l'instant": "暂时没有要重命名的",
+ "Ranger les scripts et les tweaks de tous ces zips sous ce dossier : il s'insère juste sous r6/scripts et r6/tweaks, dans les chemins ci-dessous. Rien n'est écrit avant le bouton du tableau.": "把所有这些 zip 的脚本和 tweak 放到此文件夹下：它会插入到下方路径中 r6/scripts 和 r6/tweaks 的正下方。点击表格的按钮之前不会写入任何内容。",
+ "Revenir à la liste des arrivages ; les noms de zip retouchés y restent": "返回新到列表；修改过的 zip 名称会保留在那里",
+ "← Arrivages": "← 新到",
+ "Les zips cochés, leur nom et ce qu'ils livrent. Retouchez un nom de zip, un chemin, ou ajoutez un dossier à tous ; le bouton renomme le tout après une seule confirmation dans VS Code, rien n'est écrit avant.": "勾选的 zip、它们的名称及其提供的内容。修改 zip 名称、路径，或给全部添加一个文件夹；按钮在 VS Code 中一次确认后全部重命名，之前不会写入任何内容。",
+ "Nom du zip": "zip 名称",
+ "Contenu illisible : {0}. Seul le nom de ce zip peut changer ici.": "内容无法读取：{0}。此处只能更改这个 zip 的名称。",
+ "contenu --lot : JSON illisible ({0})": "contenu --lot：JSON 无法读取（{0}）"
 }

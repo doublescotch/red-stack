@@ -2074,27 +2074,7 @@
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: this mod has no requirement “{0}”",
  "{0} : prérequis « {1} » ignoré.": "{0}: requirement “{1}” ignored.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: requirement “{1}” counted again.",
- "Renommer d'un coup ce que livrent les zips cochés (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose. Pour retoucher un nom : « Contenu… » sur la ligne du zip.": "Rename in one go what the ticked zips deliver (archives, script and tweak folders), to the names Red Stack proposes. To edit a name: “Content…” on the line of the zip.",
  "Contenu de {0}…": "Content of {0}…",
- "Aucun contenu à renommer : {0}": "No content to rename: {0}",
- "ces zips sont déjà à la convention": "these zips already follow the convention",
- "Renommer le contenu de {n} zip ?": {
-  "one": "Rename the content of {n} zip?",
-  "other": "Rename the content of {n} zips?"
- },
- "Récrire {n} zip": {
-  "one": "Rewrite {n} zip",
-  "other": "Rewrite {n} zips"
- },
- "{n} fichier à renommer en tout": {
-  "one": "{n} file to rename in all",
-  "other": "{n} files to rename in all"
- },
- "Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l'ancien ; le contenu des fichiers ne change pas.": "Enter = write nothing. Each zip is rewritten with the names Red Stack proposes, read back, then replaces the old one; the content of the files does not change.",
- "Contenu renommé dans {n} zip.": {
-  "one": "Content renamed in {n} zip.",
-  "other": "Content renamed in {n} zips."
- },
  "Changer le nom du fichier zip dans le dépôt. Le profil, l'arbre du magasin et le registre suivent ; le jeu n'est pas touché.": "Change the name of the zip file in the repository. The profile, the store tree and the registry follow; the game is not touched.",
  "Renommer le zip…": "Rename the zip…",
  "Red Stack : nom du zip": "Red Stack: zip name",
@@ -2318,7 +2298,7 @@
  "Quel zip tient « {0} » ?": "Which zip provides “{0}”?",
  "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "This requirement will be provided by this zip for all mods (reversible)",
  "Validez ou annulez d'abord les coches en attente": "First confirm or cancel the pending ticks",
- "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Whole stack: {0} active out of {1}, {2} of active zips",
+ "Pile entière : actifs {0} sur {1}, poids des zips actifs {2}": "Whole stack: {0} active out of {1}, {2} of active zips",
  "{n} montré": {
   "one": "{n} shown",
   "other": "{n} shown"
@@ -2385,5 +2365,46 @@
  "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
   "one": "{n} compatibility read in the code, under a guard (outside the chain):",
   "other": "{n} compatibilities read in the code, under a guard (outside the chain):"
- }
+ },
+ "Renommer {n} zip et son contenu ?": {
+  "one": "Rename {n} zip and its content?",
+  "other": "Rename {n} zips and their content?"
+ },
+ "Renommer {n} zip": {
+  "one": "Rename {n} zip",
+  "other": "Rename {n} zips"
+ },
+ "{n} nom de zip changé": {
+  "one": "{n} zip name changed",
+  "other": "{n} zip names changed"
+ },
+ "{n} fichier renommé dans les zips": {
+  "one": "{n} file renamed in the zips",
+  "other": "{n} files renamed in the zips"
+ },
+ "{n} fichier de ces mods est dans le jeu : le plan le remplacera": {
+  "one": "{n} file of these mods is in the game: the plan will replace it",
+  "other": "{n} files of these mods are in the game: the plan will replace them"
+ },
+ "{n} zip mis aux noms du tableau.": {
+  "one": "{n} zip set to the names of the table.",
+  "other": "{n} zips set to the names of the table."
+ },
+ "Renommer {n} zip et son contenu…": {
+  "one": "Rename {n} zip and its content…",
+  "other": "Rename {n} zips and their content…"
+ },
+ "Rien à renommer : {0}": "Nothing to rename: {0}",
+ "ces zips et leur contenu portent déjà ces noms": "these zips and their content already have these names",
+ "Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.": "Enter = write nothing. Each zip is rewritten at the paths of the table, read back, replaces the old one, then takes its new name; the content of the files does not change.",
+ "Réunir dans un même tableau le nom des zips cochés et ce qu'ils livrent (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose et retouchables ; un seul bouton renomme ensuite le tout.": "Gather in one table the name of the ticked zips and what they deliver (archives, script and tweak folders), at the names Red Stack proposes and editable; a single button then renames it all.",
+ "Lecture du zip et des références du dépôt…": "Reading the zip and the repository references…",
+ "Rien à renommer pour l'instant": "Nothing to rename for now",
+ "Ranger les scripts et les tweaks de tous ces zips sous ce dossier : il s'insère juste sous r6/scripts et r6/tweaks, dans les chemins ci-dessous. Rien n'est écrit avant le bouton du tableau.": "File the scripts and tweaks of all these zips under this folder: it is inserted just under r6/scripts and r6/tweaks, in the paths below. Nothing is written before the button of the table.",
+ "Revenir à la liste des arrivages ; les noms de zip retouchés y restent": "Back to the list of arrivals; the edited zip names stay there",
+ "← Arrivages": "← Arrivals",
+ "Les zips cochés, leur nom et ce qu'ils livrent. Retouchez un nom de zip, un chemin, ou ajoutez un dossier à tous ; le bouton renomme le tout après une seule confirmation dans VS Code, rien n'est écrit avant.": "The ticked zips, their name and what they deliver. Edit a zip name, a path, or add a folder to all; the button renames it all after a single confirmation in VS Code, nothing is written before.",
+ "Nom du zip": "Zip name",
+ "Contenu illisible : {0}. Seul le nom de ce zip peut changer ici.": "Unreadable content: {0}. Only the name of this zip can change here.",
+ "contenu --lot : JSON illisible ({0})": "contenu --lot: unreadable JSON ({0})"
 }

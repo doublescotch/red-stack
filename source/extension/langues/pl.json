@@ -2444,35 +2444,7 @@
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: ten mod nie ma wymagania „{0}”",
  "{0} : prérequis « {1} » ignoré.": "{0}: wymaganie „{1}” zignorowane.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: wymaganie „{1}” ponownie uwzględniane.",
- "Renommer d'un coup ce que livrent les zips cochés (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose. Pour retoucher un nom : « Contenu… » sur la ligne du zip.": "Zmień za jednym razem nazwy tego, co dostarczają zaznaczone zipy (archiwa, foldery skryptów i tweaków), na nazwy proponowane przez Red Stack. Aby poprawić nazwę: „Zawartość…” w wierszu zipa.",
  "Contenu de {0}…": "Zawartość: {0}…",
- "Aucun contenu à renommer : {0}": "Brak zawartości do zmiany nazw: {0}",
- "ces zips sont déjà à la convention": "te zipy są już zgodne z konwencją",
- "Renommer le contenu de {n} zip ?": {
-  "one": "Zmienić nazwy w zawartości {n} zipa?",
-  "few": "Zmienić nazwy w zawartości {n} zipów?",
-  "many": "Zmienić nazwy w zawartości {n} zipów?",
-  "other": "Zmienić nazwy w zawartości {n} zipa?"
- },
- "Récrire {n} zip": {
-  "one": "Zapisz ponownie {n} zip",
-  "few": "Zapisz ponownie {n} zipy",
-  "many": "Zapisz ponownie {n} zipów",
-  "other": "Zapisz ponownie {n} zipa"
- },
- "{n} fichier à renommer en tout": {
-  "one": "łącznie {n} plik do zmiany nazwy",
-  "few": "łącznie {n} pliki do zmiany nazwy",
-  "many": "łącznie {n} plików do zmiany nazwy",
-  "other": "łącznie {n} pliku do zmiany nazwy"
- },
- "Entrée = ne rien écrire. Chaque zip est récrit aux noms que Red Stack propose, relu, puis remplace l'ancien ; le contenu des fichiers ne change pas.": "Enter = nic nie zapisuj. Każdy zip jest zapisywany ponownie z nazwami proponowanymi przez Red Stack, odczytywany, a potem zastępuje stary; zawartość plików się nie zmienia.",
- "Contenu renommé dans {n} zip.": {
-  "one": "Zmieniono nazwy w {n} zipie.",
-  "few": "Zmieniono nazwy w {n} zipach.",
-  "many": "Zmieniono nazwy w {n} zipach.",
-  "other": "Zmieniono nazwy w {n} zipa."
- },
  "Changer le nom du fichier zip dans le dépôt. Le profil, l'arbre du magasin et le registre suivent ; le jeu n'est pas touché.": "Zmień nazwę pliku zip w repozytorium. Profil, drzewo w magazynie i rejestr podążają za nią; gra pozostaje nietknięta.",
  "Renommer le zip…": "Zmień nazwę zipa…",
  "Red Stack : nom du zip": "Red Stack: nazwa zipa",
@@ -2740,7 +2712,7 @@
  "Quel zip tient « {0} » ?": "Który zip dostarcza „{0}”?",
  "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "To wymaganie będzie dostarczane przez ten zip dla wszystkich modów (odwracalne)",
  "Validez ou annulez d'abord les coches en attente": "Najpierw zatwierdź lub anuluj oczekujące zaznaczenia",
- "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Cały stos: aktywne {0} z {1}, {2} w aktywnych zipach",
+ "Pile entière : actifs {0} sur {1}, poids des zips actifs {2}": "Cały stos: aktywne {0} z {1}, {2} w aktywnych zipach",
  "{n} montré": {
   "one": "{n} pokazany",
   "few": "{n} pokazane",
@@ -2821,5 +2793,60 @@
   "few": "{n} zgodności odczytane w kodzie, chronione (poza łańcuchem):",
   "many": "{n} zgodności odczytanych w kodzie, chronionych (poza łańcuchem):",
   "other": "{n} zgodności odczytanej w kodzie, chronionej (poza łańcuchem):"
- }
+ },
+ "Renommer {n} zip et son contenu ?": {
+  "one": "Zmienić nazwę {n} zipa i jego zawartości?",
+  "few": "Zmienić nazwy {n} zipów i ich zawartości?",
+  "many": "Zmienić nazwy {n} zipów i ich zawartości?",
+  "other": "Zmienić nazwy {n} zipa i ich zawartości?"
+ },
+ "Renommer {n} zip": {
+  "one": "Zmień nazwę {n} zipa",
+  "few": "Zmień nazwy {n} zipów",
+  "many": "Zmień nazwy {n} zipów",
+  "other": "Zmień nazwy {n} zipa"
+ },
+ "{n} nom de zip changé": {
+  "one": "{n} zmieniona nazwa zipa",
+  "few": "{n} zmienione nazwy zipów",
+  "many": "{n} zmienionych nazw zipów",
+  "other": "{n} zmienionej nazwy zipów"
+ },
+ "{n} fichier renommé dans les zips": {
+  "one": "{n} plik z nową nazwą w zipach",
+  "few": "{n} pliki z nową nazwą w zipach",
+  "many": "{n} plików z nową nazwą w zipach",
+  "other": "{n} pliku z nową nazwą w zipach"
+ },
+ "{n} fichier de ces mods est dans le jeu : le plan le remplacera": {
+  "one": "{n} plik tych modów jest w grze: plan go zastąpi",
+  "few": "{n} pliki tych modów są w grze: plan je zastąpi",
+  "many": "{n} plików tych modów jest w grze: plan je zastąpi",
+  "other": "{n} pliku tych modów jest w grze: plan je zastąpi"
+ },
+ "{n} zip mis aux noms du tableau.": {
+  "one": "{n} zip dostał nazwy z tabeli.",
+  "few": "{n} zipy dostały nazwy z tabeli.",
+  "many": "{n} zipów dostało nazwy z tabeli.",
+  "other": "{n} zipa dostało nazwy z tabeli."
+ },
+ "Renommer {n} zip et son contenu…": {
+  "one": "Zmień nazwę {n} zipa i jego zawartości…",
+  "few": "Zmień nazwy {n} zipów i ich zawartości…",
+  "many": "Zmień nazwy {n} zipów i ich zawartości…",
+  "other": "Zmień nazwy {n} zipa i ich zawartości…"
+ },
+ "Rien à renommer : {0}": "Nic do zmiany nazwy: {0}",
+ "ces zips et leur contenu portent déjà ces noms": "te zipy i ich zawartość mają już te nazwy",
+ "Entrée = ne rien écrire. Chaque zip est récrit aux chemins du tableau, relu, remplace l'ancien, puis prend son nouveau nom ; le contenu des fichiers ne change pas.": "Enter = nic nie zapisuj. Każdy zip jest zapisywany ponownie ze ścieżkami z tabeli, odczytywany, zastępuje stary, a potem dostaje nową nazwę; zawartość plików się nie zmienia.",
+ "Réunir dans un même tableau le nom des zips cochés et ce qu'ils livrent (archives, dossiers de scripts et de tweaks), aux noms que Red Stack propose et retouchables ; un seul bouton renomme ensuite le tout.": "Zebrać w jednej tabeli nazwy zaznaczonych zipów i to, co dostarczają (archiwa, foldery skryptów i tweaków), z nazwami proponowanymi przez Red Stack, do poprawienia; jeden przycisk zmienia potem nazwy wszystkiego.",
+ "Lecture du zip et des références du dépôt…": "Odczyt zipa i odwołań repozytorium…",
+ "Rien à renommer pour l'instant": "Na razie nic do zmiany nazwy",
+ "Ranger les scripts et les tweaks de tous ces zips sous ce dossier : il s'insère juste sous r6/scripts et r6/tweaks, dans les chemins ci-dessous. Rien n'est écrit avant le bouton du tableau.": "Umieścić skrypty i tweaki wszystkich tych zipów w tym folderze: wstawia się go tuż pod r6/scripts i r6/tweaks, w ścieżkach poniżej. Nic nie jest zapisywane przed przyciskiem tabeli.",
+ "Revenir à la liste des arrivages ; les noms de zip retouchés y restent": "Wróć do listy przychodzących; poprawione nazwy zipów tam zostają",
+ "← Arrivages": "← Przychodzące",
+ "Les zips cochés, leur nom et ce qu'ils livrent. Retouchez un nom de zip, un chemin, ou ajoutez un dossier à tous ; le bouton renomme le tout après une seule confirmation dans VS Code, rien n'est écrit avant.": "Zaznaczone zipy, ich nazwa i to, co dostarczają. Popraw nazwę zipa, ścieżkę albo dodaj folder do wszystkich; przycisk zmienia nazwy wszystkiego po jednym potwierdzeniu w VS Code, nic nie jest zapisywane wcześniej.",
+ "Nom du zip": "Nazwa zipa",
+ "Contenu illisible : {0}. Seul le nom de ce zip peut changer ici.": "Zawartość nieczytelna: {0}. Tutaj może się zmienić tylko nazwa tego zipa.",
+ "contenu --lot : JSON illisible ({0})": "contenu --lot: nieczytelny JSON ({0})"
 }

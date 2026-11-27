@@ -261,6 +261,15 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                        "const p = document.querySelectorAll('#liste input[data-pile-case]')[1]; p.checked = !p.checked; p.dispatchEvent(new Event('change', {bubbles: true}));"
                                        "document.title = (window.POSTES || []).some((m) => m.t === 'basculeLot' || m.t === 'bascule') ? 'ENVOYE' : 'coches ok';",
                              ["<title>coches ok</title>", "2 changements en attente", 'data-coches="valide"', 'data-coches="annule"', "Validez ou annulez d'abord les coches en attente"]),
+                            # coches : la case cochée garde la main après le redessin, « Nouveau… » attend ; un envoi refusé (un geste écrivait) revient en attente
+                            ("coches_refus", "const c = document.querySelector('#liste input[data-case]'), k = c.dataset.case; c.focus(); c.checked = !c.checked; c.dispatchEvent(new Event('change', {bubbles: true}));"
+                                             "const main = !!document.activeElement && document.activeElement.dataset.case === k, gele = document.getElementById('nouveau').disabled;"
+                                             "document.querySelector('button[data-coches=valide]').click();"
+                                             "const parti = window.POSTES.filter((m) => m.t === 'basculeLot').length === 1 && !document.querySelector('button[data-coches]');"
+                                             "recoit({t:'basculeRefus'});"
+                                             "const b = document.querySelector('button[data-coches=valide]'), rendu = !!b && !b.disabled && document.getElementById('plan').disabled;"
+                                             "document.title = 'refus ' + (main && gele && parti && rendu ? 'ok' : 'non ' + [main, gele, parti, rendu]);",
+                             ["<title>refus ok</title>", "1 changement en attente", 'data-coches="valide"']),
                             # filtre « Coupés » : la case coche un lot, la ligne reste ; « Activer » part par la voie des cases ; un bouton sans objet n'est pas montré
                             ("filtre_coupes", "const deux = D.etat.mods.filter((r) => !r.lieu).slice(0, 2); deux.forEach((r) => { r.actif = false; r.etat = 'coupé'; r.fichiers_poses = 0; });"
                                               "recoit({t:'etat', data: D.etat, profils: D.profils});"
@@ -327,6 +336,25 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                         "const large = getComputedStyle(document.getElementById('arrivages')).getPropertyValue('--l-ou');"
                                         "document.title = 'dossier ' + (vus === attendu && encore === attendu && /^[0-9]+px$/.test(large.trim()) ? 'ok' : 'non ' + vus + ' / ' + encore + ' / ' + large);",
                              ["<title>dossier ok</title>", 'id="ctDossier"', "Ajouter le dossier", "déjà sous ce dossier"]),
+                            # plusieurs arrivages d'un coup : un second zip d'exemple (son contenu illisible), nom du zip retouché, dossier ajouté à tous, un envoi
+                            ("lot", "const cv = JSON.parse(JSON.stringify(D.convention)); const x = cv.lignes.find((r) => !r.convertir);"
+                                    "cv.lignes.push(Object.assign({}, x, {cle: x.cle.replace(/\\.zip$/i, ' B.zip'), nom: x.nom.replace(/\\.zip$/i, ' B.zip'), maj_de: []}));"
+                                    "document.getElementById('arriv').click(); recoit({t:'convention', data: cv});"
+                                    "const t = document.getElementById('arrTout'); if (!t.checked) t.click();"
+                                    "document.getElementById('arrContenu').click();"
+                                    "const cles = window.POSTES.filter((p) => p.t === 'contenuLot').pop().cles; const data = {};"
+                                    "cles.forEach((c, i) => { data[c] = i === 0 ? {cle: c, etat: 'a_renommer', base: 'Exemple', notes: [], gardes: [], fichiers: ['archive/pc/mod/Exemple.archive'],"
+                                    " ops: [{de: 'r6/tweaks/exemple.yaml', vers: 'r6/tweaks/Exemple.yaml'}]} : {erreur: 'zip illisible'}; });"
+                                    "recoit({t:'contenuLot', data});"
+                                    "const champ = document.querySelector('input[data-lotnom]'); champ.value = 'Exemple Voulu.zip'; champ.dispatchEvent(new Event('input', {bubbles: true}));"
+                                    "const dz = document.getElementById('lotDossier'); dz.value = 'Famille'; dz.dispatchEvent(new Event('input', {bubbles: true}));"
+                                    "document.getElementById('lotAjoute').click();"
+                                    "const chemin = document.querySelector('input[data-lotvers]').value, b = document.getElementById('lotRenomme'), pret = !b.disabled;"
+                                    "b.click(); const envoi = window.POSTES.filter((p) => p.t === 'arriveeLot').pop(), l = (envoi && envoi.lignes) || [];"
+                                    "const bon = cles.length === 2 && pret && chemin === 'r6/tweaks/Famille/Exemple.yaml' && l[0] && l[0].cle === cles[0] && l[0].nom === 'Exemple Voulu.zip'"
+                                    " && l[0].ops.some((o) => o.vers === 'r6/tweaks/Famille/Exemple.yaml') && !l.some((y) => y.cle === cles[1] && y.ops);"
+                                    "document.title = 'lot ' + (bon ? 'ok' : 'non ' + JSON.stringify([cles.length, pret, chemin, l]));",
+                             ["<title>lot ok</title>", 'id="lotRenomme"', 'id="lotFerme"', 'data-lotnom="', 'data-lotvers="', "Nom du zip", "Contenu illisible", "Ajouter le dossier", "rangé sous « Famille »"]),
                             ("maj", "document.getElementById('maj').click(); recoit({t:'maj', data: D.maj, compte: D.majCompte, dit: ''});",
                              ["Zip du dépôt", "Nouvelle version", "Relire Nexus", "← Liste des mods", "compte gratuit", "Changer la clé…", "Mod manager download", "Le lien arrive seul si Red Stack est inscrit", 'id="majPrend"',
                               'id="majTout"', "à jour</span>", "Ignorer", "Ne plus ignorer", 'class="ignore"', "non comparés"]),

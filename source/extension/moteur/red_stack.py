@@ -5086,7 +5086,8 @@ def main():
     ap.add_argument("--tenu-par", help="prerequis on --requis IDENT --tenu-par CLE : ce prérequis est tenu, pour tous les mods, par ce zip "
                     "(une reprise sous un autre numéro Nexus, un pack) ; prerequis off --requis IDENT --tenu-par - : l'oublie")
     ap.add_argument("--lot", help="bascule --lot JSON : [{\"mod\": CLE ou \"section\": PILE, \"valeur\": \"on\"|\"off\"}, …] joués dans "
-                    "l'ordre, un seul profil écrit (« - » : lu sur l'entrée standard)")
+                    "l'ordre, un seul profil écrit (« - » : lu sur l'entrée standard) ; contenu --lot JSON : [{\"cle\": CLE, \"nom\": NOM?}, …], "
+                    "la proposition de chaque zip en un appel, lecture seule")
     ap.add_argument("--partie", help="objets : la sauvegarde de partie à lire (nom de son dossier, ou chemin du dossier ou de son sav.dat) ; "
                     "défaut : la plus récente du dossier des parties")
     ap.add_argument("--si-plan", help="applique : empreinte du plan vu à l'aperçu ; refuse si le plan a changé")
@@ -5594,6 +5595,27 @@ def main():
                     "cle_api": bool(os.environ.get(NEXUS_CLE, "").strip())}, "\n".join(txt))
 
     if a.action == "contenu":                        # contenu d'UN zip : propose ; --fixe récrit le zip aux noms validés
+        if a.lot:                                    # la proposition de plusieurs zips en un appel (lecture seule) : un refus reste à son zip
+            try:
+                lot = json.loads(sys.stdin.buffer.read().decode("utf-8") if a.lot == "-" else a.lot)
+            except ValueError as e:
+                sys.exit(T("contenu --lot : JSON illisible ({0})", e))
+            if not isinstance(lot, list) or not all(isinstance(d, dict) for d in lot):
+                sys.exit(T("contenu --lot : JSON illisible ({0})", "[{cle, nom}, …]"))
+            refs, cfg, plans = references(index, data), {**CONTENU, **conf.get("contenu", {})}, {}
+            for d in lot:
+                cle, nom = d.get("cle") or "", (d.get("nom") or "").strip() or None
+                m = index.get(cle)
+                if not m or m["genre"] == "retiré":
+                    plans[cle] = {"erreur": T("contenu : --cle <clé exacte d'un zip de l'index> ; clé inconnue : {0}", cle)}
+                elif nom and (INTERDITS.search(nom) or " " in nom):
+                    plans[cle] = {"erreur": T("Nom du mod refusé : « {0} » (ni espace, ni barre oblique, ni : * ? < > |)", nom)}
+                else:
+                    try:
+                        plans[cle] = plan_contenu(cle, index, refs, cfg, nom)
+                    except (SystemExit, Exception) as e:  # zip illisible : dit à son zip, les autres sont lus
+                        plans[cle] = {"erreur": str(e)}
+            return out({"plans": plans}, "\n".join(f"{c} : {p.get('erreur') or p.get('etat')}" for c, p in plans.items()))
         m = index.get(a.cle or "")
         if not m or m["genre"] == "retiré":
             sys.exit(T("contenu : --cle <clé exacte d'un zip de l'index> ; clé inconnue : {0}", a.cle))

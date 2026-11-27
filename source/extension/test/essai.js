@@ -495,19 +495,30 @@ const instantane = () => {
   n = recus.length;
   await libre(); versPage({ t: 'contenuRenomme', cle: '5_World/Arrivages/Arrive.zip', ops: [{ de: 'archive/pc/mod/Arrive_Voulu.archive', vers: de }] });
   await attend('contenu', n);
-  m0 = modales.length; reponse = 'Entree';         // contenu en lot : une seule liste à choix, aux noms proposés par le moteur
-  await libre(); versPage({ t: 'contenuRenommeLot', cles: ['5_World/Arrivages/Arrive.zip', '5_World/absent.zip'] });
+  n = recus.length;                                // lot : la proposition de plusieurs zips en un appel, un zip inconnu le dit seul
+  versPage({ t: 'contenuLot', cles: ['5_World/Arrivages/Arrive.zip', '5_World/absent.zip'] });
+  const cLot = (await attend('contenuLot', n)).data;
+  controle('contenu de plusieurs zips : chaque zip a sa proposition, le zip inconnu son erreur',
+    cLot['5_World/Arrivages/Arrive.zip'].ops.some((o) => o.de === de) && /absent\.zip/.test(cLot['5_World/absent.zip'].erreur), cLot);
+  const ARRIVE_LOT = path.join(DEPOT, '5_World', 'Arrivages', 'Arrive Lot.zip');
+  const lot = (avecAbsent) => [{ cle: '5_World/Arrivages/Arrive.zip', nom: 'Arrive Lot.zip', ops: [{ de, vers: 'archive/pc/mod/Arrive_Lot.archive' }] }]
+    .concat(avecAbsent ? [{ cle: '5_World/absent.zip', nom: 'x.zip' }] : []);
+  m0 = modales.length; reponse = 'Entree';         // nom et contenu ensemble : une seule liste à choix, Entrée n'écrit rien
+  await libre(); versPage({ t: 'arriveeLot', lignes: lot(true) });
   await jusqua(() => modales.length === m0 + 1);
   await pause(300);
-  controle("contenu en lot : une seule confirmation, le zip inconnu laissé de côté, Entrée n'écrit rien",
-    modales.length === m0 + 1 && /Renommer le contenu de 1 zip/.test(modales[m0].texte) && lus() === de, [modales[m0], lus()]);
+  controle("nom et contenu en lot : une seule confirmation, le zip inconnu laissé de côté, Entrée n'écrit rien",
+    modales.length === m0 + 1 && /Renommer 1 zip et son contenu/.test(modales[m0].texte) && lus() === de && !fs.existsSync(ARRIVE_LOT), [modales[m0], lus()]);
   n = recus.length; reponse = 'Appliquer';
-  await libre(); versPage({ t: 'contenuRenommeLot', cles: ['5_World/Arrivages/Arrive.zip'] });
+  await libre(); versPage({ t: 'arriveeLot', lignes: lot(false) });
   const cl = await attend('convention', n);
-  controle('contenu en lot confirmé : le zip porte le nom proposé, la vue est prévenue', lus() === 'archive/pc/mod/Arrive.archive' && /1 zip/.test(cl.dit), [lus(), cl.dit]);
+  const lusLot = () => require('child_process').execFileSync('python', ['-I', '-c', 'import zipfile,sys;print("|".join(zipfile.ZipFile(sys.argv[1]).namelist()))', ARRIVE_LOT]).toString().trim();
+  controle('nom et contenu confirmés : le zip porte son nouveau nom et le chemin retouché, la page sait quel zip est sorti du lot',
+    !fs.existsSync(ARRIVE) && fs.existsSync(ARRIVE_LOT) && lusLot() === 'archive/pc/mod/Arrive_Lot.archive' && /1 zip/.test(cl.dit) && (cl.sortis || []).includes('5_World/Arrivages/Arrive.zip'), [cl.dit, cl.sortis]);
   n = recus.length;
-  await libre(); versPage({ t: 'contenuRenomme', cle: '5_World/Arrivages/Arrive.zip', ops: [{ de: 'archive/pc/mod/Arrive.archive', vers: de }] });
-  await attend('contenu', n);
+  await libre(); versPage({ t: 'arriveeLot', lignes: [{ cle: '5_World/Arrivages/Arrive Lot.zip', nom: 'Arrive.zip', ops: [{ de: 'archive/pc/mod/Arrive_Lot.archive', vers: de }] }] });
+  await attend('convention', n);
+  controle('lot rejoué à l\'envers : nom et chemin d\'origine rendus', fs.existsSync(ARRIVE) && lus() === de, lus());
   reponse = undefined;
   fs.rmSync(path.join(DONNEES, 'references.json'), { force: true });
   fs.writeFileSync(path.join(DONNEES, 'config.json'), confAvant, 'utf8');
@@ -535,6 +546,15 @@ const instantane = () => {
   await jusqua(() => recus.slice(iv).filter((x) => x.t === 'verrou').length === 2);
   const vs = recus.slice(iv).filter((x) => x.t === 'verrou');
   controle('un geste qui écrit verrouille la page du début à la fin', vs.length === 2 && vs[0].on === true && vs[1].on === false && fs.existsSync(ARRIVE), vs);
+  const ir = recus.length;                          // coches validées pendant qu'un geste écrit : refusées et rendues à la page, jamais perdues ni bloquées
+  m0 = modales.length;
+  await libre(); versPage({ t: 'deplace', cle: '5_World/Arrivages/Arrive.zip', vers: 'parques' });
+  versPage({ t: 'basculeLot', gestes: [{ mod: monde.cle, valeur: false }] });
+  await jusqua(() => modales.length === m0 + 1);
+  await jusqua(() => recus.slice(ir).filter((x) => x.t === 'verrou').length === 2);
+  const rr = recus.slice(ir).map((x) => x.t);
+  controle('coches envoyées pendant un geste qui écrit : refusées, rendues à la page (« basculeRefus »), sans « basculeFait »',
+    rr.includes('basculeRefus') && rr.includes('erreur') && !rr.includes('basculeFait') && fs.existsSync(ARRIVE), rr);
   const ne2 = recus.length;                           // supprimer : les seuls zips des retirés ; un arrivage est refusé, rien n'est supprimé
   await libre(); versPage({ t: 'supprime', cles: ['5_World/Arrivages/Arrive.zip'] });
   await jusqua(() => recus.slice(ne2).some((x) => x.t === 'erreur'));
