@@ -6,6 +6,7 @@ node_modules/
 # documents de travail (passation, journal, roadmap) : jamais au dépôt
 /HANDOVER.md
 /LOG.md
+/LOG_passations.md
 /ROADMAP.md
 # logo et ses sources de travail
 releases/
