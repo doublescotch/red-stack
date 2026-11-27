@@ -115,22 +115,28 @@ td { padding: 3px 8px; border-bottom: 1px solid var(--trait); overflow: hidden; 
 tr:hover td { background: var(--survol); }
 tr.choisi td { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }
 td.case, th.case { width: 38px; padding: 3px 0 3px 14px; text-overflow: clip; }
-th.version { width: 92px; }
-td.version { width: 92px; color: var(--pale); font-variant-numeric: tabular-nums; }
-td.etat, th.etat { width: 190px; }
+th.version { width: var(--l-version, 92px); }
+td.version { width: var(--l-version, 92px); color: var(--pale); font-variant-numeric: tabular-nums; }
+td.etat, th.etat { width: var(--l-etat, 190px); }
 td.etat .puce { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 #majs td.et .puce, #arrivages td.et .puce { max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; }
-td.nature, th.nature { width: 230px; white-space: nowrap; overflow: hidden; }
+td.nature, th.nature { width: var(--l-nature, 230px); white-space: nowrap; overflow: hidden; }
 body.sansnature td.nature, body.sansnature th.nature { display: none; }
 #volet details.choisis > summary h3 { display: inline-block; width: calc(100% - 24px); margin-top: 0; vertical-align: middle; }
 #volet details.choisis { margin-top: 16px; }
 button.nat { font-size: 10px; line-height: 15px; padding: 0 6px; margin-right: 4px; border-radius: 2px; text-transform: uppercase; letter-spacing: .08em; color: var(--pale); border-color: var(--trait); }
 button.nat.socle { color: var(--accent); border-color: var(--accent); font-weight: 700; }
 button.nat.on { color: var(--fond); background: var(--bleu); border-color: var(--bleu); }
-td.actions, th.actions { width: 160px; }
+td.actions, th.actions { width: var(--l-actions, 160px); }
 td.actions { padding: 0 6px; text-overflow: clip; }
-th.nb { width: 76px; }
-td.nb { width: 76px; text-align: right; color: var(--pale); font-variant-numeric: tabular-nums; }
+th.nb { width: var(--l-nb, 76px); }
+td.nb { width: var(--l-nb, 76px); text-align: right; color: var(--pale); font-variant-numeric: tabular-nums; }
+td.nb + td.nb, th.nb + th.nb { width: var(--l-nb2, 76px); }
+#sonde { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; contain: strict; }
+#sonde table { table-layout: auto; width: max-content; }
+#sonde td, #sonde th { width: auto; }
+#sonde td.etat .puce { max-width: none; }
+body.sansnature #sonde td.nature, body.sansnature #sonde th.nature { display: table-cell; }
 td.mod { cursor: pointer; }
 td.mod small { color: var(--pale); margin-left: 6px; }
 tr.hors td { color: var(--pale); }
@@ -579,9 +585,13 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
         + (lot.some((r) => r.genre === 'retiré') ? `<button data-lotsuppr="1" title="${T`Supprimer les zips retirés cochés : ils quittent le dépôt pour la corbeille de Windows (après confirmation)`}">${T`Supprimer…`}</button>` : '')
         + `<button data-lotvide="1">${T`Tout décocher`}</button></span>`);
     const fleche = (c) => (E.tri.col === c ? (E.tri.sens > 0 ? ' ▲' : ' ▼') : '');
-    const html = ['<table class="entete"><thead><tr><th class="case"></th>'
-      + COLS.map(([c, mot, cl]) => `<th class="${cl}${E.tri.col === c ? ' tri' : ''}" data-tri="${c}" title="${T`Trier par ${mot.toLowerCase()} ; le troisième clic rend l&#39;ordre du dépôt`}">${mot}${fleche(c)}</th>`).join('')
-      + `<th class="actions">${T`Actions`}</th></tr></thead></table>`];
+    // cellules des colonnes mesurées (nom, version, état, nature, fichiers, taille, actions), titres compris : `ajusteListe` en
+    // tire la largeur de chaque colonne. Une table par colonne : clé de mesure → cellule ; la clé est la cellule elle-même, sauf
+    // pour les actions (chaque ligne porte son numéro Nexus, seule la suite de boutons compte).
+    const tetes = COLS.map(([c, mot, cl]) => `<th class="${cl}${E.tri.col === c ? ' tri' : ''}" data-tri="${c}" title="${T`Trier par ${mot.toLowerCase()} ; le troisième clic rend l&#39;ordre du dépôt`}">${mot}${fleche(c)}</th>`)
+      .concat([`<th class="actions">${T`Actions`}</th>`]);
+    const cellules = tetes.map((c) => Object.assign(new Map([[c, c]]), { rangs: [] }));   // rangs : la clé de chaque ligne
+    const html = [`<table class="entete"><thead><tr><th class="case"></th>${tetes.join('')}</tr></thead></table>`];
     let lignes = 0;
     for (const s of d.sections) {
       const tous = d.mods.filter((r) => r.section === s);
@@ -609,31 +619,92 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       const motEtat = (r) => r.lieu ? dit(r.genre) + (E.dossiers ? ` (${r.lieu})` : '') : dit(r.etat);
       for (const r of vus) {
         const fo = r.fomod && r.fomod.actif, l = lit(r.nom), pack = !fo && Object.keys(r.options).some((o) => o !== '');
-        html.push(`<tr data-cle="${h(r.cle)}" class="${r.lieu ? 'hors' : r.actif ? '' : 'coupe'}${r.cle === E.choisi ? ' choisi' : ''}">`
-          + `<td class="case">${cochable(r) ? `<input type="checkbox" data-lot="${h(r.cle)}"${E.lot.has(r.cle) ? ' checked' : ''} title="${r.lieu ? T`Cocher ce zip rangé pour le remonter, le parquer ou le retirer avec d'autres` : T`Cocher ce mod coupé pour l'activer, le parquer ou le retirer avec d'autres`}" aria-label="${h(l.titre)}">` : `<input type="checkbox" data-case="${h(r.cle)}"${r.actif ? ' checked' : ''} aria-label="${h(l.titre)}">`}</td>`
-          + `<td class="mod" title="${h(r.nom)}">${E.complets ? h(r.nom.replace(/\.zip$/i, '')) : h(l.titre) + (l.variante ? `<small>${h(l.variante)}</small>` : '')}${pack ? '<span class="puce pack">pack</span>' : ''}${fo ? `<span class="puce pack" title="${r.fomod.regle ? T`Posé par son installateur FOMOD. Ses choix : détail du mod, « Installateur… ».` : T`Posé par son installateur FOMOD : choix par défaut, jamais réglés. Ses choix : détail du mod, « Installateur… ».`}">FOMOD</span>` : ''}${pucePrerequis(r)}${pastilleConflits(r.cle)}</td>`
-          + `<td class="version">${h(r.version)}</td>`
-          + `<td class="etat"><span class="puce ${classe(r)}" title="${h(motEtat(r))}">${h(motEtat(r))}</span></td>`
-          + `<td class="nature">${(r.natures || []).map((x) => `<button class="nat ${x}${E.nature === x ? ' on' : ''}" data-nature="${x}" title="${T`${h(NATURE[x][1])} Clic : ne montrer que ces mods ; second clic : tous.`}">${NATURE[x][0]}</button>`).join('')}</td>`
-          + `<td class="nb" title="${r.hors ? T`Fichiers posés dans le jeu / fichiers que le zip peut poser ; ${r.hors} hors Red Stack (installateur tiers), non comptés` : T`Fichiers posés dans le jeu / fichiers que le zip peut poser`}">${r.fichiers_poses} / ${r.posables}</td>`
-          + `<td class="nb">${taille(r.taille)}</td>`
-          + `<td class="actions">${ico('detail', T('Détail : fichiers, options, priorités'))}${ico('zip', T('Montrer le zip dans le dépôt'))}`
+        const debut = `<tr data-cle="${h(r.cle)}" class="${r.lieu ? 'hors' : r.actif ? '' : 'coupe'}${r.cle === E.choisi ? ' choisi' : ''}">`
+          + `<td class="case">${cochable(r) ? `<input type="checkbox" data-lot="${h(r.cle)}"${E.lot.has(r.cle) ? ' checked' : ''} title="${r.lieu ? T`Cocher ce zip rangé pour le remonter, le parquer ou le retirer avec d'autres` : T`Cocher ce mod coupé pour l'activer, le parquer ou le retirer avec d'autres`}" aria-label="${h(l.titre)}">` : `<input type="checkbox" data-case="${h(r.cle)}"${r.actif ? ' checked' : ''} aria-label="${h(l.titre)}">`}</td>`;
+        const cel = [`<td class="mod" title="${h(r.nom)}">${E.complets ? h(r.nom.replace(/\.zip$/i, '')) : h(l.titre) + (l.variante ? `<small>${h(l.variante)}</small>` : '')}${pack ? '<span class="puce pack">pack</span>' : ''}${fo ? `<span class="puce pack" title="${r.fomod.regle ? T`Posé par son installateur FOMOD. Ses choix : détail du mod, « Installateur… ».` : T`Posé par son installateur FOMOD : choix par défaut, jamais réglés. Ses choix : détail du mod, « Installateur… ».`}">FOMOD</span>` : ''}${pucePrerequis(r)}${pastilleConflits(r.cle)}</td>`,
+          `<td class="version">${h(r.version)}</td>`,
+          `<td class="etat"><span class="puce ${classe(r)}" title="${h(motEtat(r))}">${h(motEtat(r))}</span></td>`,
+          `<td class="nature">${(r.natures || []).map((x) => `<button class="nat ${x}${E.nature === x ? ' on' : ''}" data-nature="${x}" title="${T`${h(NATURE[x][1])} Clic : ne montrer que ces mods ; second clic : tous.`}">${NATURE[x][0]}</button>`).join('')}</td>`,
+          `<td class="nb" title="${r.hors ? T`Fichiers posés dans le jeu / fichiers que le zip peut poser ; ${r.hors} hors Red Stack (installateur tiers), non comptés` : T`Fichiers posés dans le jeu / fichiers que le zip peut poser`}">${r.fichiers_poses} / ${r.posables}</td>`,
+          `<td class="nb">${taille(r.taille)}</td>`,
+          `<td class="actions">${ico('detail', T('Détail : fichiers, options, priorités'))}${ico('zip', T('Montrer le zip dans le dépôt'))}`
           + `${ico('arbre', r.arbre ? T('Ouvrir son arbre dans le magasin') : T('Aucun arbre : mod parqué ou magasin absent'), r.arbre ? '' : ' disabled')}`
           + `${ico('nexus', l.nexus ? T('Page Nexus du mod') : T('Aucun numéro Nexus dans le nom du zip'), l.nexus ? ` data-id="${h(l.nexus)}"` : ' disabled')}`
           + `${r.lieu ? ico('remonte', T('Remonter ce zip à la racine de sa pile (écrit le dépôt, après confirmation)'))
               + (r.genre === 'nouveau' ? ico('parque', T('Parquer ce zip : il passe dans le dossier des parqués de sa pile (écrit le dépôt, après confirmation)')) : '')
               + (r.genre === 'retiré' ? ico('supprime', T('Supprimer ce zip retiré : il quitte le dépôt pour la corbeille de Windows (après confirmation)')) : ico('retire', T('Retirer ce zip : il passe dans le dossier des retirés de sa pile, rien n\'est effacé (écrit le dépôt, après confirmation)')))
             : ico('parque', r.fichiers_poses ? T('Parquer : d\'abord le couper et appliquer le plan (ses fichiers sont encore dans le jeu)')
-              : T('Parquer ce mod : le zip passe dans le dossier des parqués de sa pile (écrit le dépôt, après confirmation)'), r.fichiers_poses ? ' disabled' : '')}</td></tr>`);
+              : T('Parquer ce mod : le zip passe dans le dossier des parqués de sa pile (écrit le dépôt, après confirmation)'), r.fichiers_poses ? ' disabled' : '')}</td>`];
+        cel.forEach((c, i) => { const k = i < 6 ? c : 'actions ' + c.split('<button').length; cellules[i].set(k, c); cellules[i].rangs.push(k); });
+        html.push(debut + cel.join('') + '</tr>');
       }
       html.push('</tbody></table></details>');
     }
     const haut = $('liste').scrollTop;
+    ajusteListe(cellules);
     $('liste').innerHTML = html.join('') + (lignes ? '' : d.mods.length ? `<p class="vide">${T`Aucun mod ne correspond à ce filtre.`}</p>`
       : `<div class="vide"><p>${T`Aucun zip trouvé dans le dépôt.`} ${T`Red Stack lit les zips posés à la racine du dépôt, dans ses piles et dans leurs dossiers de convention.`}</p>${ecartsHtml(E.ecarts)}</div>`);
     $('liste').querySelectorAll('[data-mi]').forEach((c) => { c.indeterminate = true; });
     $('liste').scrollTop = haut;
   }
+  /** Liste des mods : chaque colonne (version, état, nature, fichiers, taille, actions) prend la largeur de son contenu le plus
+      long parmi les lignes de la liste, titre de colonne compris ; le nom du mod reçoit le reste. Les tables sont à largeurs
+      fixes (une par pile, alignées sur l'en-tête) : la largeur naturelle d'une cellule se mesure donc à part, dans une sonde
+      cachée, une table à une cellule par contenu jamais vu. Chaque largeur est gardée : un dessin qui ne montre rien de neuf ne
+      mesure rien (basculer la liste entière en largeurs automatiques coûtait une demi-seconde par dessin sur 800 lignes).
+      Appelée AVANT d'écrire la liste : ses largeurs sont en place quand le navigateur la met en page, une seule fois. */
+  const COLS_MESUREES = ['mod', 'version', 'etat', 'nature', 'nb', 'nb2', 'actions'], LARGE_CASE = 38;   // 38 px : `th.case`
+  const naturelles = new Map();                     // clé de mesure d'une cellule → sa largeur naturelle, en pixels
+  let police = '', largeListe = null, largeurListe = 0;   // largeListe : par colonne, largeurs { max, courant } du dernier dessin
+  const sonde = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'sonde' }));
+  sonde.setAttribute('aria-hidden', 'true');
+  function ajusteListe(cellules) {
+    const p = getComputedStyle(document.body).font;  // police ou taille changée dans VS Code : tout est à remesurer
+    if (p !== police) { naturelles.clear(); police = p; }
+    const neuves = [];
+    for (const col of cellules) for (const [k, c] of col) if (!naturelles.has(k)) neuves.push([k, c]);
+    if (neuves.length) {
+      sonde.innerHTML = neuves.map(([, c]) => `<table><tbody><tr>${c}</tr></tbody></table>`).join('');
+      [...sonde.children].forEach((t, i) => naturelles.set(neuves[i][0], t.rows[0].cells[0].getBoundingClientRect().width));
+      sonde.innerHTML = '';
+    }
+    // par colonne : la largeur de sa cellule la plus large, et sa largeur courante (neuf lignes sur dix y tiennent) ; le titre compte
+    largeListe = {};
+    cellules.forEach((col, i) => {
+      const tete = naturelles.get(col.keys().next().value), l = col.rangs.map((k) => naturelles.get(k)).sort((a, b) => a - b);
+      largeListe[COLS_MESUREES[i]] = { max: Math.max(tete, l.length ? l[l.length - 1] : 0), courant: Math.max(tete, l.length ? l[Math.floor((l.length - 1) * 0.9)] : 0) };
+    });
+    reparteListe();
+  }
+  /** Partage de la largeur de la liste entre les colonnes mesurées. Version, fichiers, taille et actions ont toujours la largeur
+      de leur contenu. Le nom, l'état et la nature sont souples, quelques lignes y sont bien plus larges que les autres (un mod
+      à huit natures, un état long) : chacune a sa largeur entière tant que la liste a la place ; sinon chacune vise sa largeur
+      courante, ce qui reste allant aux lignes larges au prorata de leur manque ; sinon encore, l'état garde sa largeur courante
+      (un mot abrégé sur toutes les lignes ne dit plus rien), le nom et la nature se partagent le reste au prorata des leurs.
+      Aucune ne respire pendant qu'une autre est coupée. L'état garde un plafond. Rejoué sans rien mesurer quand la liste
+      change de largeur (fenêtre, volet) : l'observateur la donne, la lire à chaque dessin forcerait une mise en page. */
+  function reparteListe() {
+    const L = $('liste'), m = largeListe, large = {};
+    if (!m) return;
+    const souples = ['mod', 'etat', 'nature'].filter((k) => k !== 'nature' || !document.body.classList.contains('sansnature'));
+    const max = {}, courant = {}, somme = (o) => souples.reduce((a, k) => a + o[k], 0);
+    for (const k of COLS_MESUREES.slice(1)) large[k] = Math.ceil(m[k].max) + 1;
+    for (const k of souples) { max[k] = Math.min(Math.ceil(m[k].max) + 1, k === 'etat' ? 240 : Infinity); courant[k] = Math.min(Math.ceil(m[k].courant) + 1, max[k]); }
+    const reste = (largeurListe || L.clientWidth) - LARGE_CASE - large.version - large.nb - large.nb2 - large.actions - (souples.includes('nature') ? 0 : large.nature);
+    const sMax = somme(max), sCourant = somme(courant);
+    const part = (k) => sMax <= reste ? max[k]
+      : sCourant <= reste ? courant[k] + (reste - sCourant) * (max[k] - courant[k]) / (sMax - sCourant)
+        : k === 'etat' ? courant.etat : Math.max(40, (reste - courant.etat) * courant[k] / (sCourant - courant.etat));
+    for (const k of souples.slice(1)) large[k] = Math.round(part(k));   // le nom n'a pas de largeur écrite : il reçoit ce qui reste
+    for (const [k, v] of Object.entries(large)) if (L.style.getPropertyValue('--l-' + k) !== v + 'px') L.style.setProperty('--l-' + k, v + 'px');
+  }
+  // le partage attend l'image suivante : changer des largeurs pendant que l'observateur livre ses mesures lui fait signaler une boucle
+  new ResizeObserver((e) => {
+    const l = e[e.length - 1].contentRect.width;
+    if (l === largeurListe) return;
+    largeurListe = l;
+    requestAnimationFrame(reparteListe);
+  }).observe($('liste'));
 
   // ---------------------------------------------------------------- volet : détail, plan, fichiers
   function ferme() { E.volet = null; E.choisi = ''; $('volet').className = ''; $('volet').innerHTML = ''; dessine(); }
@@ -2846,7 +2917,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   $('dossiers').checked = E.dossiers;
   $('dossiers').addEventListener('change', (e) => { E.dossiers = e.target.checked; memorise(); dessine(); });
   $('natures').checked = E.natures;
-  $('natures').addEventListener('change', (e) => { E.natures = e.target.checked; document.body.classList.toggle('sansnature', !E.natures); memorise(); });
+  $('natures').addEventListener('change', (e) => { E.natures = e.target.checked; document.body.classList.toggle('sansnature', !E.natures); memorise(); reparteListe(); });
   $('puces').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-filtre]'), l = e.target.closest('button[data-lotvers]');
     if (b) { E.filtre = b.dataset.filtre; E.lot.clear(); dessine(); }

@@ -1,7 +1,7 @@
 """Rendu de la page hors VS Code : Chrome sans tête, vrai état lu du moteur (lecture seule), faux `acquireVsCodeApi`.
 
   python -I test/rendu.py <red_stack.py> <dossier de sortie> <dossier des données> [chrome.exe]
-Écrit une capture par vue (scripts et tweaks, liste, filtre par ressource, puces des conflits (paires d'archives, copies identiques), noms dans le jeu, conflits, ordre de chargement, paires de mods, ressources (onglet d'analyse), détail d'un pack, plan, tri, arrivages, réglages) et le DOM de chacune ; échoue si la table est vide, si la console
+Écrit une capture par vue (scripts et tweaks, liste, filtre par ressource, puces des conflits (paires d'archives, copies identiques), noms dans le jeu, conflits, ordre de chargement, paires de mods, ressources (onglet d'analyse), détail d'un pack, plan, tri, colonnes de la liste, arrivages, réglages) et le DOM de chacune ; échoue si la table est vide, si la console
 porte une erreur (CSP comprise) ou si un texte attendu manque. La politique de sécurité de la page est gardée telle quelle.
 """
 import json, os, re, subprocess, sys
@@ -237,6 +237,24 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                             ("tri", "for (const i of [1, 2]) document.querySelector('th[data-tri=taille]').click();"
                                     "document.querySelector('button[data-filtre=actifs]').click();",
                              ["Taille ▼", 'data-filtre="actifs" class="on"', 'data-act="nexus"']),
+                            # colonnes de la liste : largeurs prises au contenu ; aucune cellule coupée hors nom, état et nature (plafonnés),
+                            # le reste aux noms ; une recherche qui ne garde que des lignes courtes resserre les colonnes
+                            ("colonnes", "const L = document.getElementById('liste'), v = (n) => parseInt(getComputedStyle(L).getPropertyValue('--l-' + n), 10) || 0;"
+                                         "const cols = ['version', 'etat', 'nature', 'nb', 'nb2', 'actions'], avant = cols.map(v);"
+                                         "const coupees = [...L.querySelectorAll('th.version, th.etat, th.nature, th.nb, th.actions, td.version, td.nb, td.actions')].filter((c) => c.scrollWidth > c.clientWidth + 1).length;"
+                                         "const noms = Math.round(L.querySelector('th.mod').getBoundingClientRect().width);"
+                                         "const sobre = D.etat.mods.find((r) => !r.lieu && (r.natures || []).length < 2) || D.etat.mods[0];"
+                                         "document.getElementById('cherche').value = sobre.nom; document.getElementById('cherche').dispatchEvent(new Event('input'));"
+                                         "const apres = cols.map(v), lignes = L.querySelectorAll('tr[data-cle]').length;"
+                                         "document.getElementById('cherche').value = ''; document.getElementById('cherche').dispatchEvent(new Event('input'));"
+                                         "const bon = !L.classList.contains('mesure') && avant.every((x) => x > 30) && avant[1] <= 241 && coupees === 0 && noms > 300 && lignes > 0 && apres[2] < avant[2] && cols.map(v).join() === avant.join();"
+                                         # liste étroite (un volet ouvert) : nom, état et nature se partagent le reste, aucune des trois n'est écrasée ;
+                                         # les autres colonnes ne bougent pas
+                                         "L.style.flex = '0 0 900px';"
+                                         "setTimeout(() => { const e = cols.map(v), n = Math.round(L.querySelector('th.mod').getBoundingClientRect().width), fixes = (t) => [0, 3, 4, 5].map((i) => t[i]).join();"
+                                         "document.title = 'colonnes ' + (bon && e[2] < avant[2] && e[2] >= 40 && e[1] <= avant[1] && e[1] >= 40 && n > 120 && fixes(e) === fixes(avant) ? 'ok ' : 'non ')"
+                                         " + avant + ' / ' + apres + ' / étroite ' + e + ' noms ' + n + ' / coupées ' + coupees + ' / noms ' + noms + ' / lignes ' + lignes; }, 300);",
+                             ["<title>colonnes ok ", 'id="liste"']),
                             ("filtre_neufs", "document.querySelector('button[data-filtre=neufs]').click();"
                                              "const n = D.etat.mods.filter((r) => (r.lieu ? r.genre === 'nouveau' : r.etat === 'nouveau dans le dépôt')).length;"
                                              "document.title = 'neufs ' + (document.querySelectorAll('#liste tr[data-cle]').length === n ? 'ok' : 'non ' + n);",
