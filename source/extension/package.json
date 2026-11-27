@@ -2,7 +2,7 @@
   "name": "red-stack",
   "displayName": "Red Stack",
   "description": "%description%",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "publisher": "doublescotch",
   "license": "MIT",
   "icon": "media/icone.png",
@@ -94,6 +94,26 @@
           "type": "boolean",
           "default": false,
           "description": "%conf.barreEnCouleur%"
+        },
+        "redStack.unites": {
+          "type": "string",
+          "default": "langue",
+          "enum": [
+            "langue",
+            "octets",
+            "bytes"
+          ],
+          "enumDescriptions": [
+            "%conf.unites.langue%",
+            "%conf.unites.octets%",
+            "%conf.unites.bytes%"
+          ],
+          "description": "%conf.unites%"
+        },
+        "redStack.cochesAuto": {
+          "type": "boolean",
+          "default": false,
+          "description": "%conf.cochesAuto%"
         },
         "redStack.langue": {
           "type": "string",

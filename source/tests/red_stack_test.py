@@ -1611,7 +1611,7 @@ for z in (CADRE, FOURNI):
 R = lit()
 et = {r["cle"]: r["prerequis"] for r in rs("etat", "--profil", "q")["mods"]}
 check("cadre et mod requis activés : plus rien ne manque, l'état de la liste le porte, le plan ne dit plus que le cadre absent",
-      R[BESOIN]["manque"] == R[BESOIN]["a_voir"] == 0 and R[LUA]["manque"] == 0 and et[BESOIN] == {"manque": 0, "a_voir": 0, "optionnels": 1, "requis_par_actifs": 0}
+      R[BESOIN]["manque"] == R[BESOIN]["a_voir"] == 0 and R[LUA]["manque"] == 0 and et[BESOIN] == {"manque": 0, "a_voir": 0, "optionnels": 1, "requis_par_actifs": 0, "noms": []}
       and et[SANS]["manque"] == 1 and [x["zip"] for x in rs("plan", "--profil", "q")["prerequis"] if x["zip"].startswith(Q)] == [SANS], str(et.get(BESOIN)))
 d = rs("detail", "--profil", "q", "--mod", FOURNI)
 check("fiche d'un mod : ses prérequis et qui l'exige", d["prerequis"]["requis_par"] == [BESOIN] and d["prerequis"]["requis"] == [], str(d.get("prerequis")))
@@ -1842,18 +1842,26 @@ check("module importé, nom global, $base de TweakXL, GetMod non testé : prére
       all(lib(k).get("sources") == ["code"] and lib(k)["optionnel"] is False and lib(k)["etat"] == "actif" for k in (IMP, GLO, LUF, TWK))
       and lib(IMP)["preuves"][0]["fichier"] == "r6/scripts/Imp/Imp.reds" and lib(IMP)["preuves"][0]["ligne"] == 1
       and lib(TWK)["preuves"][0]["cible"] == "Items.LibBase" and lib(GLO)["preuves"][0]["cible"] == "GlobalHelper", str([lib(k) for k in (IMP, GLO, LUF, TWK)]))
-check("@if(ModuleExists) et GetMod testé : lus dans le code, optionnels (le mod s'en passe), pas comptés à voir",
-      lib(SOU).get("optionnel") is True and lib(SOU)["souple"] is True and lib(LUS).get("optionnel") is True and R[SOU]["a_voir"] == R[LUS]["a_voir"] == 0,
+check("@if(ModuleExists) et GetMod testé : lus dans le code, des compatibilités (le mod s'en passe), ni à voir ni optionnels comptés",
+      lib(SOU).get("optionnel") is True and lib(SOU)["souple"] is True and lib(SOU)["compat"] is True and lib(LUS).get("compat") is True
+      and lib(IMP)["compat"] is False and R[SOU]["a_voir"] == R[LUS]["a_voir"] == 0 and R[SOU]["optionnels"] == 0,
       str([lib(SOU), lib(LUS)]))
 check("nom du jeu redéclaré (FTLog), module partagé (LibMod.Extra importe LibMod.*), nom en commentaire : aucun lien",
       not de(UFT) and not de(AUT) and not de(RED) and not lib(LIB), str([de(UFT), de(AUT), de(RED)]))
 check("chaîne de second rang : Second exige Importe (nom global d'Importe), qui exige Lib ; Lib dit qui l'exige",
-      next(iter(de(CH2).values()), {}).get("par") == [IMP] and set(R[LIB]["requis_par"]) >= {IMP, GLO, LUF, TWK, SOU, LUS}, str(de(CH2)) + str(R[LIB]["requis_par"]))
+      next(iter(de(CH2).values()), {}).get("par") == [IMP] and set(R[LIB]["requis_par"]) >= {IMP, GLO, LUF, TWK}
+      and not {SOU, LUS} & set(R[LIB]["requis_par"]), str(de(CH2)) + str(R[LIB]["requis_par"]))
 ch = rs("prerequis", "--profil", "d", "--mod", LIB[:-4], "--chute")
 pal = {k: n["palier"] for k, n in ch["noeuds"].items()}
-check("ce qui tombe si Lib part : palier 1 les fermes, palier 2 Second (par Importe), les optionnels amputés sans tomber",
-      pal == {LIB: 0, IMP: 1, GLO: 1, LUF: 1, TWK: 1, CH2: 2} and sorted(a["cle"] for a in ch["amputes"]) == sorted([SOU, LUS])
+check("ce qui tombe si Lib part : palier 1 les fermes, palier 2 Second (par Importe) ; les usages gardés sont des compatibilités, ni tombés ni amputés",
+      pal == {LIB: 0, IMP: 1, GLO: 1, LUF: 1, TWK: 1, CH2: 2} and ch["amputes"] == [] and sorted(c["vers"] for c in ch["compat"]) == sorted([SOU, LUS])
       and ch["noeuds"][CH2]["via"] == [IMP] and any(l["de"] == IMP and l["vers"] == CH2 and l["ferme"] for l in ch["liens"]), str(ch))
+l1 = next(l for l in ch["liens"] if l["de"] == LIB and l["vers"] == IMP)
+check("chaque lien de la chaîne dit sa source et sa première preuve (fichier, ligne)",
+      l1["sources"] == ["code"] and l1["preuve"] == {"fichier": "r6/scripts/Imp/Imp.reds", "ligne": 1, "cible": "LibMod"} and l1["raison"] == "", str(l1))
+bs = rs("prerequis", "--profil", "d", "--mod", SOU[:-4], "--besoin")
+check("ce qu'il faut à Souple : Lib n'y est pas (compatibilité, dite à part avec sa preuve)",
+      LIB not in bs["noeuds"] and any(c["de"] == LIB and c["vers"] == SOU and c["preuve"]["fichier"] == "r6/scripts/Sou/Sou.reds" for c in bs["compat"]), str(bs))
 be = rs("prerequis", "--profil", "d", "--mod", CH2[:-4], "--besoin")
 pb = {k: n["palier"] for k, n in be["noeuds"].items() if not k.startswith(("c:", "x:"))}
 check("ce qu'il faut à Second : Importe au palier 1, Lib au palier 2, et le cadre redscript déduit des fichiers",
@@ -1880,11 +1888,12 @@ mkzip(OPT, {"r6/scripts/Opt/Opt.reds": "@if(ModuleExists(\"Codeware\"))\nimport 
 rs("bascule", "on", "--profil", "d", "--mod", OPT[:-4])
 R = {r["cle"]: r for r in rs("prerequis", "--profil", "d")["mods"]}
 cw = next((e for e in R[OPT]["requis"] if e["cadre"] == "codeware"), {})
-check("cadre vu seulement dans du code gardé, et coupé : optionnel, pas compté parmi les cadres qui manquent (redscript seul l'est)",
-      cw.get("optionnel") is True and cw["etat"] == "coupé" and cw["sources"] == ["code"] and R[OPT]["manque"] == 1 and R[OPT]["optionnels"] == 1, str(R[OPT]))
+check("cadre vu seulement dans du code gardé, et coupé : une compatibilité, pas comptée parmi les cadres qui manquent (redscript seul l'est)",
+      cw.get("optionnel") is True and cw["compat"] is True and cw["etat"] == "coupé" and cw["sources"] == ["code"] and R[OPT]["manque"] == 1
+      and R[OPT]["optionnels"] == 0, str(R[OPT]))
 txt = subprocess.run([sys.executable, "-I", TOOL, "prerequis", "--profil", "d", "--mod", LIB[:-4], "--chute", "--depot", DEPOT, "--jeu", JEU,
                       "--donnees", DONNEES, *MODE], capture_output=True, text=True, encoding="utf-8").stdout
-check("mode texte de la chaîne : le compte, les paliers, les amputés", "palier 2" in txt and "Second" in txt and "Souple" in txt, txt)
+check("mode texte de la chaîne : le compte, les paliers, les compatibilités", "palier 2" in txt and "Second" in txt and "Souple" in txt and "Sou.reds" in txt, txt)
 shutil.rmtree(os.path.join(DEPOT, "12_Deps"))
 os.remove(os.path.join(JEU, "r6", "cache", "final.redscripts"))
 rs("profils", "--profil", "d", "--supprime")
@@ -1923,6 +1932,76 @@ check("changer de pile un zip rangé : refusé, à remonter d'abord", isinstance
 shutil.rmtree(os.path.dirname(rp["vers"]))
 c = plan_counts()
 check("profil « t » intact après l'essai (31)", c["pose"] == c["remplace"] == c["retire"] == c["conflit"] == 0, str(c))
+
+# ---------------------------------------------------------------- 32. coches validées en un appel ; prérequis tenus par un autre mod, ignorés partout
+print("32. bascule --lot (mods et piles, dans l'ordre) ; prérequis « tenu par » et « ignoré partout » ; noms au survol ; compte du plan")
+L32 = "13_Lot/"
+VIEUX, VIEUX2, ABAND, REPRISE = (L32 + x for x in ("Vieux-9001-1-0-1700000901.zip", "Vieux Deux-9002-1-0-1700000902.zip",
+                                                   "Abandon-9003-1-0-1700000903.zip", "Reprise-9101-1-0-1700000904.zip"))
+for z in (VIEUX, VIEUX2, ABAND, REPRISE):
+    mkzip(z, {A + os.path.basename(z)[:-4].split("-")[0].lower().replace(" ", "_") + ".archive": z})
+NX = os.path.join(DONNEES, "nexus.json")
+nx_avant = open(NX, encoding="utf-8").read() if os.path.isfile(NX) else None
+cache = json.loads(nx_avant) if nx_avant else {}
+fiche = lambda titre, requis: {"lu": 1795000000.0, "fichiers": [], "titre": titre, "requis": requis, "dlc": []}
+cache.update({"9001": fiche("Vieux", [{"mod": 9100, "nom": "Ancien Cadre", "notes": "", "url": ""}]),
+              "9002": fiche("Vieux Deux", [{"mod": 9100, "nom": "Ancien Cadre", "notes": "", "url": ""}]),
+              "9003": fiche("Abandon", [{"mod": 9200, "nom": "Disparu", "notes": "", "url": ""}]),
+              "9101": fiche("Reprise", [])})
+json.dump(cache, open(NX, "w", encoding="utf-8"))
+conf_avant = open(os.path.join(DONNEES, "config.json"), encoding="utf-8").read()
+rs("profils", "--profil", "l", "--copie", "t")
+lot = [{"mod": VIEUX, "valeur": "on"}, {"mod": VIEUX2, "valeur": "on"}, {"mod": ABAND, "valeur": "on"},
+       {"section": "13_Lot", "valeur": "off"}, {"section": "13_Lot", "valeur": "on"}]
+rs("bascule", "--profil", "l", "--lot", json.dumps(lot))
+act = {r["cle"]: r["actif"] for r in rs("etat", "--profil", "l")["mods"] if r["cle"].startswith(L32)}
+check("bascule --lot : trois mods cochés, la pile coupée puis remise ; ce qui était coupé avant la pile le reste",
+      act == {VIEUX: True, VIEUX2: True, ABAND: True, REPRISE: False}, str(act))
+refus = rs("bascule", "--profil", "l", "--lot", json.dumps([{"mod": VIEUX, "valeur": "peut-être"}]), ok=False)
+refus2 = rs("bascule", "--profil", "l", "--lot", "pas du JSON", ok=False)
+act = {r["cle"]: r["actif"] for r in rs("etat", "--profil", "l")["mods"] if r["cle"].startswith(L32)}
+check("bascule --lot : une valeur hors on / off, ou un JSON illisible, est refusé sans rien écrire",
+      "--lot" in str(refus) and "--lot" in str(refus2) and act[VIEUX] is True, str(refus) + str(refus2))
+lit32 = lambda: {r["cle"]: r for r in rs("prerequis", "--profil", "l")["mods"] if r["cle"].startswith(L32)}
+R = lit32()
+et = {r["cle"]: r["prerequis"] for r in rs("etat", "--profil", "l")["mods"] if r["cle"].startswith(L32)}
+pl = rs("plan", "--profil", "l")
+check("prérequis absent du dépôt : à voir dans la liste, nommé pour le survol ; le plan ne s'arrête pas, il les compte à part",
+      R[VIEUX]["a_voir"] == 1 and et[VIEUX]["noms"] == [{"nom": "Ancien Cadre", "etat": "absent", "cadre": None}]
+      and not [x for x in pl["prerequis"] if x["zip"].startswith(L32)] and pl["prerequis_ailleurs"] >= 3, str(et.get(VIEUX)) + str(pl.get("prerequis_ailleurs")))
+r = rs("prerequis", "on", "--profil", "l", "--requis", "m:9100", "--tenu-par", REPRISE)
+R = lit32()
+e = next(x for x in R[VIEUX]["requis"] if x["ident"] == "m:9100")
+check("tenu par Reprise, pour tous les mods : le prérequis prend l'état de Reprise (coupée), noté à config.json",
+      r["tenu_par"] == "9101" and e["tenu_par"] == "9101" and e["par"] == [REPRISE] and e["etat"] == "coupé"
+      and next(x for x in R[VIEUX2]["requis"] if x["ident"] == "m:9100")["par"] == [REPRISE]
+      and json.load(open(os.path.join(DONNEES, "config.json"), encoding="utf-8"))["requis_tenus"] == {"m:9100": "9101"}, str(e))
+rs("bascule", "--profil", "l", "--lot", json.dumps([{"mod": REPRISE, "valeur": "on"}]))
+R = lit32()
+check("Reprise activée : plus rien n'est à voir pour les deux vieux mods ; Reprise dit qui l'exige",
+      R[VIEUX]["a_voir"] == R[VIEUX2]["a_voir"] == 0 and sorted(R[REPRISE]["requis_par"]) == sorted([VIEUX, VIEUX2]), str(R[VIEUX]))
+refus = rs("prerequis", "on", "--profil", "l", "--requis", "c:cet", "--tenu-par", REPRISE, ok=False)
+refus2 = rs("prerequis", "on", "--profil", "l", "--requis", "m:424242", "--tenu-par", REPRISE, ok=False)
+check("tenu par : un cadre ne se désigne pas, un prérequis que personne n'a est refusé", "cadre" in str(refus) and "m:424242" in str(refus2), str(refus) + str(refus2))
+rs("prerequis", "on", "--profil", "l", "--ignore", "--partout", "--requis", "m:9200")
+R = lit32()
+e = next(x for x in R[ABAND]["requis"] if x["ident"] == "m:9200")
+check("ignoré partout : marqué ignoré et partout, plus compté, sans --cle",
+      e["ignore"] is True and e["partout"] is True and R[ABAND]["a_voir"] == 0, str(e))
+rs("prerequis", "off", "--profil", "l", "--ignore", "--partout", "--requis", "m:9200")
+rs("prerequis", "off", "--profil", "l", "--requis", "m:9100", "--tenu-par", "-")
+R = lit32()
+check("repris : ignoré partout puis tenu par, oubliés, les deux comptent de nouveau",
+      R[ABAND]["a_voir"] == 1 and R[VIEUX]["a_voir"] == 1 and not json.load(open(os.path.join(DONNEES, "config.json"), encoding="utf-8")).get("requis_tenus"), str(R[VIEUX]))
+shutil.rmtree(os.path.join(DEPOT, "13_Lot"))
+if nx_avant is None:
+    os.remove(NX)
+else:
+    open(NX, "w", encoding="utf-8").write(nx_avant)
+open(os.path.join(DONNEES, "config.json"), "w", encoding="utf-8").write(conf_avant)
+rs("profils", "--profil", "l", "--supprime")
+c = plan_counts()
+check("profil « t » intact après l'essai (32)", c["pose"] == c["remplace"] == c["retire"] == c["conflit"] == 0, str(c))
 
 print(f"\n{'TOUT VERT' if not fails else str(len(fails)) + ' KO : ' + ', '.join(fails)}")
 sys.exit(1 if fails else 0)

@@ -78,7 +78,9 @@ bibliothèque : Red Stack lit les zips là où vous les rangez, ne les copie pas
   liste et dans l'aperçu du plan. Les prérequis se lisent aussi dans le code des zips : un module
   Redscript importé, une classe ou une fonction globale qu'un autre zip déclare, `ModuleExists`, un
   mod CET appelé par `GetMod`, un objet TweakXL bâti sur celui d'un autre mod ; chacun dit le fichier
-  et la ligne où il est vu, et un usage gardé par `@if` ou un `GetMod` testé compte pour optionnel.
+  et la ligne où il est vu. Un usage gardé par `@if` ou un `GetMod` testé est une compatibilité, pas
+  un prérequis : il est dit à part et ne compte nulle part. Un prérequis s'ignore pour un mod ou pour
+  tous, et se dit tenu par un autre zip pour tous les mods (une reprise sous un autre numéro Nexus).
 - « Dépendances » : une analyse à part de la chaîne des prérequis d'un mod, en liste ou en graphe.
   Ce qui tombe sans lui : les mods actifs qui ne se chargeraient plus, palier par palier (ceux qui
   l'exigent, puis ceux qui exigent ceux-là…), et ceux qui ne perdent qu'une partie optionnelle.
@@ -110,8 +112,8 @@ bibliothèque : Red Stack lit les zips là où vous les rangez, ne les copie pas
 - Le manuel complet, vue par vue, s'ouvre dans un onglet : bouton « ? » de la page, ligne « Manuel »
   de la barre latérale, ou commande « Red Stack : manuel ».
 
-Cocher une case ne change que le profil. Le jeu n'est écrit qu'après l'aperçu du plan et une
-confirmation, et seul le plan que vous avez vu est appliqué.
+Cocher une case ne change que le profil, et seulement quand vous validez vos coches. Le jeu n'est
+écrit qu'après l'aperçu du plan et une confirmation, et seul le plan que vous avez vu est appliqué.
 
 ## Mise en route
 
@@ -154,6 +156,8 @@ poste et se trouvent aussi dans les réglages de VS Code :
 | `redStack.moteur` | Un autre `red_stack.py` que celui du paquet (développement) |
 | `redStack.actualisationAuto` | Relire seul le dépôt et le jeu quand le disque change (coché d'office) |
 | `redStack.barreEnCouleur` | Thèmes Red Stack : toutes les icônes de la barre d'activité à la couleur d'accent |
+| `redStack.unites` | Unités des poids : `langue` (celles de la page), `octets` (Ko, Mo, Go) ou `bytes` (KB, MB, GB) |
+| `redStack.cochesAuto` | Coches de la liste envoyées seules après une seconde de pause (décoché d'office : bouton « Valider ») |
 | `redStack.langue` | Langue de l'interface : `auto` (celle de VS Code), `fr`, `en`, `de`, `es`, `pt-br`, `it`, `pl`, `ru`, `zh-cn`, `ja` ou `ko` |
 
 ## Langues

@@ -1886,7 +1886,6 @@
  "Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.": "この MOD でこの前提を数えないようにします。不要な場合、または別の zip で持っている場合です。元に戻せます。",
  "Convertir en .zip les archives .7z / .rar cochées, en une confirmation": "チェックした .7z / .rar アーカイブを .zip に変換します (確認は 1 回)",
  "Convertir {0}…": "{0} を変換…",
- "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip>, --requis <identifiant du prérequis>": "prerequis --ignore: on (数えない) または off (再び数える)、--cle <zip のキー>、--requis <前提の識別子>",
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: この MOD に前提「{0}」はありません",
  "{0} : prérequis « {1} » ignoré.": "{0}: 前提「{1}」を無視します。",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: 前提「{1}」を再び数えます。",
@@ -2104,5 +2103,69 @@
  "{n} objet, {0} montrés : affinez par le champ de filtre.": {
   "other": "アイテム {n} 個、{0} 個を表示：フィルター欄で絞り込んでください。"
  },
- "Cocher ou décocher les objets de ce mod montrés ici": "ここに表示されているこの MOD のアイテムを選択または選択解除"
+ "Cocher ou décocher les objets de ce mod montrés ici": "ここに表示されているこの MOD のアイテムを選択または選択解除",
+ "Quel zip tient « {0} » ?": "「{0}」を提供する zip はどれですか?",
+ "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "すべての MOD について、この前提はこの zip が提供するものとします (元に戻せます)",
+ "Validez ou annulez d'abord les coches en attente": "先に保留中のチェックを確定またはキャンセルしてください",
+ "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "スタック全体: {1} のうち有効 {0} 個、有効な zip の合計 {2}",
+ "{n} montré": {
+  "other": "{n} 個を表示"
+ },
+ "Ce prérequis ne sera plus tenu par ce zip, pour aucun mod": "どの MOD についても、この前提をこの zip が提供するものとは見なさなくなります",
+ "Oublier « tenu par »": "「提供元」を解除",
+ "Compter de nouveau ce prérequis, pour tous les mods": "すべての MOD でこの前提を再び数える",
+ "Ne plus ignorer partout": "すべてでの無視をやめる",
+ "Ne plus compter ce prérequis pour aucun mod (un mod abandonné, un prérequis dont vous n'avez pas l'usage). Réversible.": "どの MOD でもこの前提を数えないようにします (放棄された MOD、使わない前提)。元に戻せます。",
+ "Ignorer partout": "すべてで無視",
+ "Désigner le zip qui tient ce prérequis, pour tous les mods : une reprise sous un autre numéro Nexus, un pack. Réversible.": "すべての MOD について、この前提を提供する zip を指定します: 別の Nexus 番号で引き継がれた版、パック。元に戻せます。",
+ "Tenu par…": "提供元…",
+ "tenu, pour tous les mods, par {0} (votre choix)": "すべての MOD について {0} が提供 (ユーザーの選択)",
+ "ignoré partout": "すべてで無視済み",
+ "Compatible avec {n} mod (lu dans son code : il s'en sert s'il est là, s'en passe sinon)": {
+  "other": "{n} 個の MOD と互換 (コードから読み取り: 相手があれば使い、なければ使わない)"
+ },
+ "{n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s'arrête pas pour lui : ce prérequis est souvent tenu sous un autre nom.": {
+  "other": "ほかに有効な MOD {n} 個が、リポジトリのどの有効な zip にも含まれていない前提を宣言しています (存在しないか、退避されているだけ)。プランはこれで止まりません。この前提は別の名前で提供されていることがよくあります。"
+ },
+ "Les voir dans la liste": "リストで表示",
+ "{0}, ligne {1}": "{0}、{1} 行目",
+ "optionnel d'après la note de l'auteur": "作者のメモによると任意",
+ "Compatibilités, hors de la chaîne": "互換性、チェーン外",
+ "{n} lien lu dans le code, sous garde": {
+  "other": "コードから読み取った条件付きのリンク {n} 個"
+ },
+ "Le code teste si l'autre mod est là (ModuleExists, @if, GetMod) et s'en passe sinon : ce n'est pas un prérequis.": "コードは相手の MOD があるかを確認し (ModuleExists、@if、GetMod)、なければ使わずに済ませます。これは前提ではありません。",
+ "Affichage": "表示",
+ "Celles de la langue de la page (Ko, Mo, Go, base 1000)": "ページの言語の単位 (KB, MB, GB, 基数 1000)",
+ "Octets, comme l'Explorateur de Windows (Ko, Mo, Go, base 1024)": "Octets、フランス語版の Windows エクスプローラーと同じ (Ko, Mo, Go, 基数 1024)",
+ "Bytes (KB, MB, GB, base 1024)": "Bytes (KB, MB, GB, 基数 1024)",
+ "Unités des poids": "サイズの単位",
+ "(Réglage <code>redStack.unites</code> de VS Code.)": "(VS Code の設定 <code>redStack.unites</code>)",
+ "Envoyer les coches de la liste seules, après une seconde de pause": "1 秒の間を置いて、リストのチェックを自動で送信",
+ "Décoché : les cases cochées ou décochées s'accumulent, une barre les compte, et rien ne change au profil avant « Valider ». Le plan ne se recalcule qu'une fois.": "オフ: チェックまたはチェック解除したボックスは蓄積され、バーにその数が表示されます。「確定」まではプロファイルは変わりません。プランの再計算は 1 回だけです。",
+ "(Réglage <code>redStack.cochesAuto</code> de VS Code.)": "(VS Code の設定 <code>redStack.cochesAuto</code>)",
+ "Coches envoyées au profil…": "チェックをプロファイルに送信中…",
+ "{n} changement en attente": {
+  "other": "保留中の変更 {n} 件"
+ },
+ "Le profil ne change pas avant « Valider » ; le plan et les analyses non plus.": "「確定」まではプロファイルは変わりません。プランと分析も同様です。",
+ "Valider": "確定",
+ "Annuler": "キャンセル",
+ "  {n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »": {
+  "other": "  ほかに有効な MOD {n} 個が、リポジトリのどの有効な zip にも含まれていない前提を宣言しています: 「要確認の前提」フィルター"
+ },
+ "prerequis --tenu-par : on --requis <identifiant du prérequis> --tenu-par <clé du zip qui le tient>, ou off --requis <identifiant> --tenu-par -": "prerequis --tenu-par: on --requis <前提の識別子> --tenu-par <それを提供する zip のキー>、または off --requis <識別子> --tenu-par -",
+ "Prérequis « {0} » tenu par {1}, pour tous les mods.": "前提「{0}」は、すべての MOD について {1} が提供します。",
+ "Prérequis « {0} » : plus tenu par un autre mod.": "前提「{0}」: 他の MOD による提供を解除しました。",
+ "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip> ou --partout, --requis <identifiant du prérequis>": "prerequis --ignore: on (数えない) または off (再び数える)、--cle <zip のキー> または --partout、--requis <前提の識別子>",
+ "prerequis --tenu-par : un cadre (CET, RED4ext…) se reconnaît à ses fichiers, il ne se désigne pas": "prerequis --tenu-par: フレームワーク (CET、RED4ext…) はファイルで識別されるため、指定できません",
+ "prerequis --tenu-par : aucun mod n'a de prérequis « {0} »": "prerequis --tenu-par: 前提「{0}」を持つ MOD はありません",
+ "prerequis --ignore : aucun mod n'a de prérequis « {0} »": "prerequis --ignore: 前提「{0}」を持つ MOD はありません",
+ "Prérequis « {0} » ignoré pour tous les mods.": "前提「{0}」をすべての MOD で無視します。",
+ "Prérequis « {0} » compté de nouveau pour tous les mods.": "前提「{0}」をすべての MOD で再び数えます。",
+ "bascule --lot : chaque geste porte mod ou section, et valeur on | off": "bascule --lot: 各操作には mod または section と、valeur on | off が必要です",
+ "bascule --lot : liste JSON illisible ({0})": "bascule --lot: JSON のリストを読み取れません ({0})",
+ "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
+  "other": "コード内で読み取った互換性 {n} 件（条件付き、チェーン外）:"
+ }
 }

@@ -1886,7 +1886,6 @@
  "Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.": "不再为此模组计入这项前置：你不需要它，或者它在另一个 zip 中。可恢复。",
  "Convertir en .zip les archives .7z / .rar cochées, en une confirmation": "将勾选的 .7z / .rar 压缩包转换为 .zip，只需确认一次",
  "Convertir {0}…": "转换 {0}…",
- "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip>, --requis <identifiant du prérequis>": "prerequis --ignore：on（不再计入）或 off（重新计入），--cle <zip 的键>，--requis <前置的标识>",
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore：此模组没有前置“{0}”",
  "{0} : prérequis « {1} » ignoré.": "{0}：已忽略前置“{1}”。",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}：已重新计入前置“{1}”。",
@@ -2104,5 +2103,69 @@
  "{n} objet, {0} montrés : affinez par le champ de filtre.": {
   "other": "{n} 个物品，显示 {0} 个：请用筛选框缩小范围。"
  },
- "Cocher ou décocher les objets de ce mod montrés ici": "勾选或取消勾选此处显示的该模组的物品"
+ "Cocher ou décocher les objets de ce mod montrés ici": "勾选或取消勾选此处显示的该模组的物品",
+ "Quel zip tient « {0} » ?": "哪个 zip 提供“{0}”？",
+ "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "此前置将对所有模组由此 zip 提供（可撤销）",
+ "Validez ou annulez d'abord les coches en attente": "请先确认或取消待处理的勾选",
+ "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "整个栈：{1} 中已启用 {0} 个，已启用的 zip 共 {2}",
+ "{n} montré": {
+  "other": "显示 {n} 个"
+ },
+ "Ce prérequis ne sera plus tenu par ce zip, pour aucun mod": "此 zip 将不再为任何模组提供此前置",
+ "Oublier « tenu par »": "清除“提供方”",
+ "Compter de nouveau ce prérequis, pour tous les mods": "对所有模组重新计入这项前置",
+ "Ne plus ignorer partout": "取消全局忽略",
+ "Ne plus compter ce prérequis pour aucun mod (un mod abandonné, un prérequis dont vous n'avez pas l'usage). Réversible.": "不再为任何模组计入这项前置（已弃用的模组、您用不到的前置）。可撤销。",
+ "Ignorer partout": "全局忽略",
+ "Désigner le zip qui tient ce prérequis, pour tous les mods : une reprise sous un autre numéro Nexus, un pack. Réversible.": "指定为所有模组提供此前置的 zip：以另一个 Nexus 编号重新发布的版本、合集。可撤销。",
+ "Tenu par…": "提供方…",
+ "tenu, pour tous les mods, par {0} (votre choix)": "对所有模组均由 {0} 提供（您的选择）",
+ "ignoré partout": "已全局忽略",
+ "Compatible avec {n} mod (lu dans son code : il s'en sert s'il est là, s'en passe sinon)": {
+  "other": "与 {n} 个模组兼容（从其代码中读取：对方存在时使用，否则不使用）"
+ },
+ "{n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s'arrête pas pour lui : ce prérequis est souvent tenu sous un autre nom.": {
+  "other": "另有 {n} 个已启用的模组声明了仓库中没有任何已启用 zip 提供的前置（不存在，或仅被停放）。计划不会因此停止：这类前置常以其他名称提供。"
+ },
+ "Les voir dans la liste": "在列表中查看",
+ "{0}, ligne {1}": "{0} 第 {1} 行",
+ "optionnel d'après la note de l'auteur": "依据作者备注为可选",
+ "Compatibilités, hors de la chaîne": "兼容性，不在前置链中",
+ "{n} lien lu dans le code, sous garde": {
+  "other": "代码中读取到 {n} 个带条件判断的链接"
+ },
+ "Le code teste si l'autre mod est là (ModuleExists, @if, GetMod) et s'en passe sinon : ce n'est pas un prérequis.": "代码会检测另一个模组是否存在（ModuleExists、@if、GetMod），不存在时则不使用它：这不是前置。",
+ "Affichage": "显示",
+ "Celles de la langue de la page (Ko, Mo, Go, base 1000)": "页面语言的单位（KB, MB, GB，基数 1000）",
+ "Octets, comme l'Explorateur de Windows (Ko, Mo, Go, base 1024)": "Octets，与法语版 Windows 资源管理器相同（Ko, Mo, Go，基数 1024）",
+ "Bytes (KB, MB, GB, base 1024)": "Bytes（KB, MB, GB，基数 1024）",
+ "Unités des poids": "大小单位",
+ "(Réglage <code>redStack.unites</code> de VS Code.)": "（VS Code 设置 <code>redStack.unites</code>。）",
+ "Envoyer les coches de la liste seules, après une seconde de pause": "暂停一秒后自动发送列表中的勾选",
+ "Décoché : les cases cochées ou décochées s'accumulent, une barre les compte, et rien ne change au profil avant « Valider ». Le plan ne se recalcule qu'une fois.": "取消勾选时：勾选或取消勾选的复选框会累积，由一个栏计数，在“确认”之前配置文件不会改变。计划只重新计算一次。",
+ "(Réglage <code>redStack.cochesAuto</code> de VS Code.)": "（VS Code 设置 <code>redStack.cochesAuto</code>。）",
+ "Coches envoyées au profil…": "正在将勾选发送到配置文件…",
+ "{n} changement en attente": {
+  "other": "{n} 项更改待处理"
+ },
+ "Le profil ne change pas avant « Valider » ; le plan et les analyses non plus.": "在“确认”之前配置文件不会改变；计划和分析也不会。",
+ "Valider": "确认",
+ "Annuler": "取消",
+ "  {n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »": {
+  "other": "  另有 {n} 个已启用的模组声明了仓库中没有任何已启用 zip 提供的前置：筛选“待查看的前置”"
+ },
+ "prerequis --tenu-par : on --requis <identifiant du prérequis> --tenu-par <clé du zip qui le tient>, ou off --requis <identifiant> --tenu-par -": "prerequis --tenu-par：on --requis <前置的标识> --tenu-par <提供它的 zip 的键>，或 off --requis <标识> --tenu-par -",
+ "Prérequis « {0} » tenu par {1}, pour tous les mods.": "前置“{0}”由 {1} 提供，适用于所有模组。",
+ "Prérequis « {0} » : plus tenu par un autre mod.": "前置“{0}”：不再由其他模组提供。",
+ "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip> ou --partout, --requis <identifiant du prérequis>": "prerequis --ignore：on（不再计入）或 off（重新计入），--cle <zip 的键> 或 --partout，--requis <前置的标识>",
+ "prerequis --tenu-par : un cadre (CET, RED4ext…) se reconnaît à ses fichiers, il ne se désigne pas": "prerequis --tenu-par：框架（CET、RED4ext…）通过其文件识别，无法指定",
+ "prerequis --tenu-par : aucun mod n'a de prérequis « {0} »": "prerequis --tenu-par：没有任何模组有前置“{0}”",
+ "prerequis --ignore : aucun mod n'a de prérequis « {0} »": "prerequis --ignore：没有任何模组有前置“{0}”",
+ "Prérequis « {0} » ignoré pour tous les mods.": "前置“{0}”已对所有模组忽略。",
+ "Prérequis « {0} » compté de nouveau pour tous les mods.": "前置“{0}”已对所有模组重新计入。",
+ "bascule --lot : chaque geste porte mod ou section, et valeur on | off": "bascule --lot：每个操作需带 mod 或 section，以及 valeur on | off",
+ "bascule --lot : liste JSON illisible ({0})": "bascule --lot：JSON 列表无法读取（{0}）",
+ "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
+  "other": "在代码中读到 {n} 项兼容（带条件判断，不在链中）："
+ }
 }

@@ -48,10 +48,13 @@
 </ul>
 <h3>The checkboxes</h3>
 <ul>
-<li>The checkbox of a row enables or disables a mod. The checkbox of a stack title enables or disables the whole stack.</li>
-<li>You can tick several mods in a row: Red Stack waits for a short silence, then plays all your ticks together and re-reads the state only once. No tick is undone on the way.</li>
+<li>The checkbox of a row enables or disables a mod. The checkbox of a stack title enables or disables the whole stack; ticked again, the stack comes back as it was, and a mod you had disabled before it stays disabled.</li>
+<li>Your ticks wait: the screen shows them at once, and a bar under the chips counts the changes. Nothing changes in the profile before <b class="b">Confirm</b>; <b class="b">Cancel</b> brings the screen back to the profile. Tick and untick as many mods and stacks as you like: nothing is computed on the way, the plan is computed again only once, and no tick is undone. While ticks are waiting, <b class="b">Plan preview</b> and the profile choice are greyed out.</li>
+<li>To have the ticks sent by themselves after a one-second pause, tick the box of the <a href="#reglages">“Display”</a> section of the Settings.</li>
+<li>Disabling a mod for a test does not lose its settings. A settings file modified in game stays in the game; a change made by the mod stays in its store tree, and comes back when you tick it again. Its choices (options of a pack, FOMOD installer, names) stay in the profile: ticked again, it comes back as it was installed.</li>
 <li><b>While an action is writing</b> (park, move into the stack, retire, rename, apply…), a banner says so and the page is locked from the confirmation to the end of the action: nothing can be ticked or clicked. It unlocks on its own.</li>
 <li>A click on the title of a stack folds or unfolds it. A click on a row opens <a href="#detail">the detail of the mod</a>.</li>
+<li>The title of a stack counts its active mods out of its zips, and the size of the active ones. Under a filter or a search that hides rows, it counts what is shown and its size; hovering it gives the figures of the whole stack again.</li>
 </ul>
 <h3>The “State” column</h3>
 <table>
@@ -71,7 +74,7 @@
 <ul>
 <li><b>▼ ▲</b> on a row: this mod loses or wins resources against other archives. <b>⇄</b>: its own archives overlap each other. Hovering gives the detail, a click opens <a href="#conflits">the conflict analysis</a> on this mod.</li>
 <li>The <b>FOMOD</b> chip marks a zip installed by <a href="#fomod">its installer</a>.</li>
-<li>The <b>⚠ requirement</b> chip (red) marks an active mod that lacks a framework (Cyber Engine Tweaks, RED4ext, redscript…): it will not load. The <b>requirement?</b> chip (amber) marks that a mod the author lists as required on Nexus is not active. The <b>Requirements to check</b> filter shows only these mods; <a href="#prerequis">the detail of the mod</a> says what is missing.</li>
+<li>The <b>⚠ requirement</b> chip (red) marks an active mod that lacks a framework (Cyber Engine Tweaks, RED4ext, redscript…): it will not load. The <b>requirement?</b> chip (amber) marks that a mod the author lists as required on Nexus is not active. Hovering a chip names what is missing. The <b>Requirements to check</b> filter shows only these mods; <a href="#prerequis">the detail of the mod</a> says what is missing and where each requirement comes from.</li>
 <li>The chips under the header filter by state; the line of figures sums up the profile. <b>New</b> shows the zips of the arrival folders and those of the stack that the profile does not know yet; <b>Parked</b> and <b>Retired</b> show the content of the parked and retired folders.</li>
 <li>A click on a column header sorts; the third click restores the order of the repository.</li>
 <li><b class="b">⇕ Fold / unfold all</b>, on the line of figures, folds every stack at once; if everything is already folded, it unfolds everything. In “Updates” and “Arrivals”, it folds the stack bands. The same button folds the rows of the “Conflicts” and “Scripts and tweaks” tabs, and a <b class="b">⇕</b> at the top of a panel does the same for its rows (history, plan, folders in the detail of a mod).</li>
@@ -118,7 +121,7 @@
 <ul>
 <li><b>Listed on Nexus</b>: the list the author gives on the mod page. It is read along with the updates (“Updates” view), or for a single mod with <b class="b">Read on Nexus</b>; no API key is asked for. Nexus gives no minimum version, and authors also file there what they merely recommend: only their note tells. Red Stack marks as “optional” a requirement whose note suggests so, and never counts it as a fault.</li>
 <li><b>Deduced from its files</b>: a framework is recognised by where the zip puts its files (a Lua script in the mods folder of Cyber Engine Tweaks, a <code>.reds</code> under <code>r6/scripts</code>, a tweak under <code>r6/tweaks</code>, an <code>.xl</code>, a plugin under <code>red4ext/plugins</code>, an entry under <code>r6/input</code>, a sound under <code>r6/audioware</code>, a REDmod). This reading does without Nexus: it also holds for a mod with no number.</li>
-<li><b>Read in its code</b>: what the zip's scripts call from another zip of the repository. A Redscript module imported (<code>import Module.*</code>), a global class or function another zip declares, a <code>ModuleExists("…")</code>, a CET mod called by <code>GetMod("…")</code>, a TweakXL item built (<code>$base</code>) on another mod's item or citing it. The line says where it is seen: file of the zip, line, name called. A use that is always guarded (<code>@if(ModuleExists(…))</code>, <code>ModuleExists</code>, a <code>GetMod</code> tested before use) makes the requirement optional: the mod does without it. What the base game already carries (its scripts, its database, Phantom Liberty included) is nobody's requirement.</li>
+<li><b>Read in its code</b>: what the zip's scripts call from another zip of the repository. A Redscript module imported (<code>import Module.*</code>), a global class or function another zip declares, a <code>ModuleExists("…")</code>, a CET mod called by <code>GetMod("…")</code>, a TweakXL item built (<code>$base</code>) on another mod's item or citing it. The line says where it is seen: file of the zip, line, name called. A use that is always guarded (<code>@if(ModuleExists(…))</code>, <code>ModuleExists</code>, a <code>GetMod</code> tested before use) is not a requirement but a <b>compatibility</b>: the mod uses the other one when it is there, and does without it otherwise. Compatibilities are listed apart, folded under “Compatible with…”, with their proof; they count in no warning and in no chain. What the base game already carries (its scripts, its database, Phantom Liberty included) is nobody's requirement.</li>
 </ul>
 <table>
 <tr><th>active</th><td>An active zip of the profile provides it.</td></tr>
@@ -129,6 +132,7 @@
 <tr><th>outside Nexus</th><td>A requirement from outside Nexus (ReShade…) or from another game: Red Stack cannot check it.</td></tr>
 </table>
 <p>“Required by” lists, the other way round, the mods of the repository that need this one; a disabled mod that active mods require says so in red. A requirement you hold under another zip (a pack, an edited version with no Nexus number) is still shown as “missing”: Red Stack recognises a Nexus mod only by the number carried in the zip name. In that case, or if you do not want it, <b class="b">Ignore</b> on its line silences it for this mod: it stays listed, marked “ignored”, raises no chip and no warning in the plan any more, and the choice follows the mod from one version to the next; <b class="b">Stop ignoring</b> brings it back.</p>
+<p>Two actions hold for <b>all</b> the mods that list this requirement. <b class="b">Ignore everywhere</b> silences it for all of them (an abandoned mod that old mods still cite); <b class="b">Stop ignoring everywhere</b> brings it back. <b class="b">Provided by…</b> names the zip that holds it: a continuation under another Nexus number (old mods ask for “Material and Texture Override”, which its continuation “Crashes Resolved” replaces), or a pack. You pick the zip in a VS Code list; the requirement then takes the state of that zip, for all the mods, and the line says so. <b class="b">Forget “provided by”</b> undoes the choice. A framework (Cyber Engine Tweaks, RED4ext…) cannot be named: it is recognised by its files. These choices are noted in <code>config.json</code> (<code>requis_ignores</code>, <code>requis_tenus</code>).</p>
 <p><b class="b">What falls without it…</b> and <b class="b">Everything it needs…</b> open the <a href="#dependances">chain of requirements</a> of this mod, as a list or as a graph.</p>
 <h3>The buttons of the detail</h3>
 <ul>
@@ -154,7 +158,7 @@
 <tr><th>modlist.txt</th><td>The load order file to write or to remove, if the profile holds it.</td></tr>
 <tr><th>conflicts</th><td>Two enabled mods want the same file, different content, with no priority given. To settle before applying.</td></tr>
 <tr><th>disabled mods</th><td>One line per disabled mod: what leaves the game, what another mod takes over as it is, what another already holds.</td></tr>
-<tr><th>requirements</th><td>The active mods that lack a framework, and those for which a mod listed as required is disabled in this profile. Nothing is blocked: it is a warning before writing.</td></tr>
+<tr><th>requirements</th><td>The active mods that lack a framework, and those for which a mod listed as required is disabled in this profile. Nothing is blocked: it is a warning before writing. A listed requirement that no active zip of the repository carries (missing, or only parked) is not named there, but counted on a line of its own, with <b class="b">Show them in the list</b>: it is often held under another name, and the “Requirements to check” filter shows it.</td></tr>
 </table>
 <h3>Apply</h3>
 <ul>
@@ -348,7 +352,7 @@
 <li>When it opens, the list of <b>foundations</b>: the mods other active mods depend on, from the most required to the least. A click on a name shows its chain; <b class="b">← Foundations</b> comes back to the list. From the detail of a mod, <b class="b">What falls without it…</b> and <b class="b">Everything it needs…</b> open its chain directly.</li>
 <li><b class="b">What falls without it</b>: tier 1, the active mods that require it; tier 2, those that require a tier-1 mod; and so on. A mod falls when <b>all</b> the active zips holding one of its firm requirements have fallen: if another active zip provides the same thing, it stays. The <b>weakened</b> ones only lose an optional requirement: they load, without the part that uses it.</li>
 <li><b class="b">What it needs</b>: what the mod requires, then what its requirements require. A requirement that nothing in the repository provides is a leaf, with its state (missing, disabled, outside Nexus).</li>
-<li><b class="b">List</b>: one block per tier, each mod with what it falls with (or who requires it) and the name of the requirement; <b class="b">Its chain</b> starts again from it. <b class="b">Graph</b>: one column per tier, the starting mod on the left; a solid line is a firm requirement, a dotted line an optional one. Hovering a mod brings out its lines, a click starts again from it; <b>−</b> and <b>+</b> set the size.</li>
+<li><b class="b">List</b>: one block per tier, each mod with what it falls with (or who requires it), the name of the requirement, where the link comes from (listed on Nexus, deduced from its files, read in its code) and, when read in the code, its file and line; <b class="b">Its chain</b> starts again from it. <b>Compatibilities</b> (a guarded use in the code) are outside the chain, in a folded block of their own. The search at the top filters the rows, unless it names the starting mod; a filtered tier says how many it shows. <b class="b">Graph</b>: one column per tier, the starting mod on the left; a solid line is a firm requirement, a dotted line an optional one. Hovering a mod brings out its lines, a click starts again from it; <b>−</b> and <b>+</b> set the size.</li>
 <li>Only the active mods of the profile count: a disabled mod does not run already, losing it changes nothing.</li>
 </ul>
 <div class="note garde">The chain is only as good as its three sources. Nexus files under the same word what is required and what is recommended; only the author's note tells. The code is read without compiling it: two mods that declare the same name are both named, and a name cited without being used counts. Not read: <code>.tweak</code> files of the old format, ArchiveXL <code>.xl</code> files, resources of an archive taken from another, Lua that calls Redscript by a name written as text. The first reading of the code of the whole repository takes half a minute to a minute (<b class="b">Read the code</b>); after that only new or changed zips are read again.</div>
@@ -380,7 +384,7 @@
 
 <section id="reglages" data-groupe="Settings">
 <h2>Settings</h2>
-<p><b class="b">Settings</b> opens a full page. Almost everything is confirmed by <b class="b">Save</b>, at the bottom; the first two sections, “Language” and “Theme”, and the action buttons (backups, reference, nxm:// links) act right away.</p>
+<p><b class="b">Settings</b> opens a full page. Almost everything is confirmed by <b class="b">Save</b>, at the bottom; the first three sections, “Language”, “Theme” and “Display”, and the action buttons (backups, reference, nxm:// links) act right away.</p>
 <h3 id="langue">Language</h3>
 <ul>
 <li>The page, the side bar and the messages of Red Stack exist in eleven languages: <b>French</b>, <b>English</b>, German, Spanish, Brazilian Portuguese, Italian, Polish, Russian, Simplified Chinese, Japanese and Korean. <b>Automatic</b> follows the display language of VS Code; a language Red Stack does not have falls back to English.</li>
@@ -394,6 +398,11 @@
 <li>Two complete colour themes come with the extension: <b>Red Stack Rouge</b> (red) and <b>Red Stack Jaune</b> (yellow). A button activates each one, right away, for all your VS Code windows.</li>
 <li><b class="b">Other theme…</b> opens the list of all installed themes (the one of <kbd>Ctrl</kbd>+<kbd>K</kbd> <kbd>Ctrl</kbd>+<kbd>T</kbd>), to go back to yours. The Red Stack page follows any theme.</li>
 <li><b>Coloured activity bar icons</b>: with a Red Stack theme, all the icons of the left bar take the accent colour, the same as the buttons; the active icon is recognised by its line. Unticked, only the active icon is coloured.</li>
+</ul>
+<h3 id="affichage">Display</h3>
+<ul>
+<li><b>Size units</b>: those of the page language, in base 1000 (by default); octets, as in Windows Explorer in French (Ko, Mo, Go, in base 1024); or bytes (KB, MB, GB, in base 1024). The whole page follows at once.</li>
+<li><b>Send the list's ticks by themselves, after a one-second pause</b>: unticked by default, your ticks wait for <b class="b">Confirm</b> in the bar under the chips. Ticked, they leave by themselves as soon as you stop for a second.</li>
 </ul>
 <h3>Folders</h3>
 <ul>
@@ -452,6 +461,8 @@
 <tr><th><code>redStack.donnees</code></th><td>Data folder. Empty: the storage folder of the extension.</td></tr>
 <tr><th><code>redStack.actualisationAuto</code></th><td>Re-read on its own when the disk changes (ticked by default).</td></tr>
 <tr><th><code>redStack.barreEnCouleur</code></th><td>Activity bar icons in the accent colour (also in “Settings”, “Theme”).</td></tr>
+<tr><th><code>redStack.unites</code></th><td>Size units: <code>langue</code>, <code>octets</code> (Ko, Mo, Go) or <code>bytes</code> (KB, MB, GB); also in “Settings”, “Display”.</td></tr>
+<tr><th><code>redStack.cochesAuto</code></th><td>List ticks sent by themselves after a one-second pause, instead of waiting for “Confirm” (also in “Settings”, “Display”).</td></tr>
 <tr><th><code>redStack.langue</code></th><td>Interface language: <code>auto</code> (that of VS Code), <code>fr</code>, <code>en</code>, <code>de</code>, <code>es</code>, <code>pt-br</code>, <code>it</code>, <code>pl</code>, <code>ru</code>, <code>zh-cn</code>, <code>ja</code> or <code>ko</code> (also in “Settings”, “Language”).</td></tr>
 <tr><th><code>redStack.moteur</code></th><td>Another engine than the packaged one (development).</td></tr>
 </table>

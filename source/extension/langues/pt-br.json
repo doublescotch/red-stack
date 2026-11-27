@@ -2071,7 +2071,6 @@
  "Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.": "Deixar de contar este requisito para este mod: você não precisa dele, ou o tem em outro zip. Reversível.",
  "Convertir en .zip les archives .7z / .rar cochées, en une confirmation": "Converter em .zip os arquivos .7z / .rar marcados, com uma única confirmação",
  "Convertir {0}…": "Converter {0}…",
- "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip>, --requis <identifiant du prérequis>": "prerequis --ignore: on (deixar de contar) ou off (voltar a contar), --cle <chave do zip>, --requis <identificador do requisito>",
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: este mod não tem o requisito “{0}”",
  "{0} : prérequis « {1} » ignoré.": "{0}: requisito “{1}” ignorado.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: requisito “{1}” contado novamente.",
@@ -2315,5 +2314,76 @@
   "one": "{n} item, {0} mostrados: refine com o campo de filtro.",
   "other": "{n} itens, {0} mostrados: refine com o campo de filtro."
  },
- "Cocher ou décocher les objets de ce mod montrés ici": "Marcar ou desmarcar os itens deste mod mostrados aqui"
+ "Cocher ou décocher les objets de ce mod montrés ici": "Marcar ou desmarcar os itens deste mod mostrados aqui",
+ "Quel zip tient « {0} » ?": "Qual zip fornece “{0}”?",
+ "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "Este requisito será fornecido por este zip para todos os mods (reversível)",
+ "Validez ou annulez d'abord les coches en attente": "Confirme ou cancele primeiro as marcações pendentes",
+ "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Pilha inteira: {0} ativos de {1}, {2} de zips ativos",
+ "{n} montré": {
+  "one": "{n} mostrado",
+  "other": "{n} mostrados"
+ },
+ "Ce prérequis ne sera plus tenu par ce zip, pour aucun mod": "Este requisito não será mais fornecido por este zip, para nenhum mod",
+ "Oublier « tenu par »": "Esquecer “fornecido por”",
+ "Compter de nouveau ce prérequis, pour tous les mods": "Voltar a contar este requisito, para todos os mods",
+ "Ne plus ignorer partout": "Deixar de ignorar em toda parte",
+ "Ne plus compter ce prérequis pour aucun mod (un mod abandonné, un prérequis dont vous n'avez pas l'usage). Réversible.": "Deixar de contar este requisito para todos os mods (um mod abandonado, um requisito de que você não precisa). Reversível.",
+ "Ignorer partout": "Ignorar em toda parte",
+ "Désigner le zip qui tient ce prérequis, pour tous les mods : une reprise sous un autre numéro Nexus, un pack. Réversible.": "Indicar o zip que fornece este requisito, para todos os mods: uma retomada sob outro número do Nexus, um pacote. Reversível.",
+ "Tenu par…": "Fornecido por…",
+ "tenu, pour tous les mods, par {0} (votre choix)": "fornecido, para todos os mods, por {0} (sua escolha)",
+ "ignoré partout": "ignorado em toda parte",
+ "Compatible avec {n} mod (lu dans son code : il s'en sert s'il est là, s'en passe sinon)": {
+  "one": "Compatível com {n} mod (lido no código dele: usa-o se estiver presente, funciona sem ele caso contrário)",
+  "other": "Compatível com {n} mods (lido no código dele: usa-os se estiverem presentes, funciona sem eles caso contrário)"
+ },
+ "{n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s'arrête pas pour lui : ce prérequis est souvent tenu sous un autre nom.": {
+  "one": "{n} outro mod ativo declara um requisito que nenhum zip ativo do repositório traz (ausente ou apenas estacionado). O plano não para por causa dele: esse requisito muitas vezes é fornecido sob outro nome.",
+  "other": "{n} outros mods ativos declaram um requisito que nenhum zip ativo do repositório traz (ausente ou apenas estacionado). O plano não para por causa deles: esse requisito muitas vezes é fornecido sob outro nome."
+ },
+ "Les voir dans la liste": "Vê-los na lista",
+ "{0}, ligne {1}": "{0}, linha {1}",
+ "optionnel d'après la note de l'auteur": "opcional segundo a nota do autor",
+ "Compatibilités, hors de la chaîne": "Compatibilidades, fora da cadeia",
+ "{n} lien lu dans le code, sous garde": {
+  "one": "{n} relação lida no código, protegida",
+  "other": "{n} relações lidas no código, protegidas"
+ },
+ "Le code teste si l'autre mod est là (ModuleExists, @if, GetMod) et s'en passe sinon : ce n'est pas un prérequis.": "O código testa se o outro mod está presente (ModuleExists, @if, GetMod) e funciona sem ele caso contrário: não é um requisito.",
+ "Affichage": "Exibição",
+ "Celles de la langue de la page (Ko, Mo, Go, base 1000)": "As da língua da página (KB, MB, GB, base 1000)",
+ "Octets, comme l'Explorateur de Windows (Ko, Mo, Go, base 1024)": "Octetos, como o Explorador do Windows em francês (Ko, Mo, Go, base 1024)",
+ "Bytes (KB, MB, GB, base 1024)": "Bytes (KB, MB, GB, base 1024)",
+ "Unités des poids": "Unidades de tamanho",
+ "(Réglage <code>redStack.unites</code> de VS Code.)": "(Configuração <code>redStack.unites</code> do VS Code.)",
+ "Envoyer les coches de la liste seules, après une seconde de pause": "Enviar as marcações da lista automaticamente, após um segundo de pausa",
+ "Décoché : les cases cochées ou décochées s'accumulent, une barre les compte, et rien ne change au profil avant « Valider ». Le plan ne se recalcule qu'une fois.": "Desmarcado: as caixas marcadas ou desmarcadas se acumulam, uma barra as conta, e nada muda no perfil antes de “Confirmar”. O plano só é recalculado uma vez.",
+ "(Réglage <code>redStack.cochesAuto</code> de VS Code.)": "(Configuração <code>redStack.cochesAuto</code> do VS Code.)",
+ "Coches envoyées au profil…": "Marcações enviadas ao perfil…",
+ "{n} changement en attente": {
+  "one": "{n} mudança pendente",
+  "other": "{n} mudanças pendentes"
+ },
+ "Le profil ne change pas avant « Valider » ; le plan et les analyses non plus.": "O perfil não muda antes de “Confirmar”; o plano e as análises também não.",
+ "Valider": "Confirmar",
+ "Annuler": "Cancelar",
+ "  {n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »": {
+  "one": "  {n} outro mod ativo declara um requisito que nenhum zip ativo do repositório traz: filtro “Requisitos a verificar”",
+  "other": "  {n} outros mods ativos declaram um requisito que nenhum zip ativo do repositório traz: filtro “Requisitos a verificar”"
+ },
+ "prerequis --tenu-par : on --requis <identifiant du prérequis> --tenu-par <clé du zip qui le tient>, ou off --requis <identifiant> --tenu-par -": "prerequis --tenu-par: on --requis <identificador do requisito> --tenu-par <chave do zip que o fornece>, ou off --requis <identificador> --tenu-par -",
+ "Prérequis « {0} » tenu par {1}, pour tous les mods.": "Requisito “{0}” fornecido por {1}, para todos os mods.",
+ "Prérequis « {0} » : plus tenu par un autre mod.": "Requisito “{0}”: não é mais fornecido por outro mod.",
+ "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip> ou --partout, --requis <identifiant du prérequis>": "prerequis --ignore: on (deixar de contar) ou off (voltar a contar), --cle <chave do zip> ou --partout, --requis <identificador do requisito>",
+ "prerequis --tenu-par : un cadre (CET, RED4ext…) se reconnaît à ses fichiers, il ne se désigne pas": "prerequis --tenu-par: um framework (CET, RED4ext…) é reconhecido pelos seus arquivos, não é indicado",
+ "prerequis --tenu-par : aucun mod n'a de prérequis « {0} »": "prerequis --tenu-par: nenhum mod tem o requisito “{0}”",
+ "prerequis --ignore : aucun mod n'a de prérequis « {0} »": "prerequis --ignore: nenhum mod tem o requisito “{0}”",
+ "Prérequis « {0} » ignoré pour tous les mods.": "Requisito “{0}” ignorado para todos os mods.",
+ "Prérequis « {0} » compté de nouveau pour tous les mods.": "Requisito “{0}” contado novamente para todos os mods.",
+ "bascule --lot : chaque geste porte mod ou section, et valeur on | off": "bascule --lot: cada ação deve ter mod ou section, e valeur on | off",
+ "bascule --lot : liste JSON illisible ({0})": "bascule --lot: lista JSON ilegível ({0})",
+ "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
+  "one": "{n} compatibilidade lida no código, protegida (fora da cadeia):",
+  "other": "{n} compatibilidades lidas no código, protegidas (fora da cadeia):"
+ }
 }

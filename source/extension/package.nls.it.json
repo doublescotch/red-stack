@@ -8,6 +8,11 @@
   "conf.donnees": "Cartella dei dati (profili, registro di installazione, config.json). Vuoto: la cartella di archiviazione dell'estensione. Si imposta anche nella pagina, pulsante «Impostazioni».",
   "conf.actualisationAuto": "Rileggere da solo il repository e il gioco quando uno zip arriva, esce o cambia in una pila, quando archive\\pc\\mod cambia, o quando un profilo viene scritto da un'altra finestra o da una sessione di Claude. Se deselezionato: solo il pulsante ↻ della pagina rilegge.",
   "conf.barreEnCouleur": "Temi «Red Stack Rouge» e «Red Stack Jaune»: tutte le icone della barra attività (a sinistra) prendono il colore d'accento, l'icona attiva si riconosce dal suo indicatore. Se deselezionato: solo l'icona attiva è a colori. Scrive una riga per tema nelle impostazioni (workbench.colorCustomizations), rimossa quando la casella viene deselezionata.",
+  "conf.unites": "Unità delle dimensioni mostrate dalla pagina di Red Stack. Si imposta anche nella pagina, pulsante «Impostazioni», sezione «Visualizzazione».",
+  "conf.unites.langue": "Quelle della lingua della pagina (Go in francese, GB in inglese), in base 1000.",
+  "conf.unites.octets": "Ottetti, come Esplora file di Windows in francese: Ko, Mo, Go, in base 1024.",
+  "conf.unites.bytes": "Byte: KB, MB, GB, in base 1024.",
+  "conf.cochesAuto": "Caselle dell'elenco: inviate automaticamente al profilo dopo un secondo di pausa. Deselezionato: si accumulano, una barra le conta, e nel profilo non cambia nulla prima di «Conferma».",
   "conf.langue.auto": "La lingua di visualizzazione di VS Code; una lingua che Red Stack non ha passa all'inglese.",
   "conf.langue": "Lingua della pagina di Red Stack, della sua barra laterale e dei suoi messaggi. Si imposta anche nella pagina, pulsante «Impostazioni», sezione «Lingua».",
   "accueil": "La pagina di Red Stack si apre nell'editor.\n[Apri Red Stack](command:redStack.ouvrir)\n[Leggi il manuale](command:redStack.aide)"

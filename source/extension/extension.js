@@ -56,6 +56,7 @@ function activate(context) {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('workbench.colorTheme') || e.affectsConfiguration('redStack.barreEnCouleur')) envoie({ t: 'theme', data: etatTheme() });
       if (e.affectsConfiguration('redStack.barreEnCouleur')) barreEnCouleur();
+      else if (e.affectsConfiguration('redStack.unites') || e.affectsConfiguration('redStack.cochesAuto')) envoie({ t: 'theme', data: etatTheme() });
       else if (e.affectsConfiguration('redStack.langue')) changeLangue();
       else if (e.affectsConfiguration('redStack')) branche();
     }),
@@ -333,12 +334,26 @@ function habilleAide(p) {
 }
 
 /** Thème de couleurs et icônes de la barre d'activité, depuis la page « Réglages » : écrit les réglages de l'utilisateur, tout de suite. */
+// Affichage (sa demande du 28/11) : unités des poids (`redStack.unites` : celles de la langue, octets Ko / Mo / Go en base 1024
+// comme l'Explorateur de Windows, ou bytes KB / MB / GB) ; coches de la liste envoyées seules après une pause, ou au
+// bouton « Valider » (`redStack.cochesAuto`, décoché d'office).
+const UNITES = ['langue', 'octets', 'bytes'];
+const prefs = () => {
+  const c = vscode.workspace.getConfiguration('redStack');
+  return { unites: UNITES.includes(c.get('unites')) ? c.get('unites') : 'langue', cochesAuto: c.get('cochesAuto') === true };
+};
 const etatTheme = () => ({ theme: vscode.workspace.getConfiguration('workbench').get('colorTheme') || '',
-  barre: vscode.workspace.getConfiguration('redStack').get('barreEnCouleur') === true, themes: Object.keys(ACCENTS) });
+  barre: vscode.workspace.getConfiguration('redStack').get('barreEnCouleur') === true, themes: Object.keys(ACCENTS), ...prefs() });
 async function regleTheme(m) {
   if (m.nom && ACCENTS[m.nom]) await vscode.workspace.getConfiguration('workbench').update('colorTheme', m.nom, vscode.ConfigurationTarget.Global);
   if (typeof m.barre === 'boolean') {                 // déclenche barreEnCouleur() par le changement de réglage
     await vscode.workspace.getConfiguration('redStack').update('barreEnCouleur', m.barre || undefined, vscode.ConfigurationTarget.Global);
+  }
+  if (UNITES.includes(m.unites)) {
+    await vscode.workspace.getConfiguration('redStack').update('unites', m.unites === 'langue' ? undefined : m.unites, vscode.ConfigurationTarget.Global);
+  }
+  if (typeof m.cochesAuto === 'boolean') {
+    await vscode.workspace.getConfiguration('redStack').update('cochesAuto', m.cochesAuto || undefined, vscode.ConfigurationTarget.Global);
   }
   if (m.choisir) return void vscode.commands.executeCommand('workbench.action.selectTheme');
   envoie({ t: 'theme', data: etatTheme() });
@@ -362,6 +377,7 @@ function habille(p, seule = false, cle = '') {
   p.title = seule === 'code' ? T('Red Stack · Scripts et tweaks') : seule === 'objets' ? T('Red Stack · Objets') : seule === 'dependances' ? T('Red Stack · Dépendances') : seule ? T('Red Stack · Conflits') : 'Red Stack';
   p.webview.html = fs.readFileSync(path.join(ctx.extensionPath, 'media', 'page.html'), 'utf8')
     .replace(/\{\{nonce\}\}/g, nonce).replace('{{langue}}', () => langue.pourPage(langue.enCours()))
+    .replace('{{prefs}}', () => JSON.stringify(prefs()))
     .replace('<body>', seule ? `<body class="analyse${seule === 'code' ? ' code' : seule === 'objets' ? ' objets' : seule === 'dependances' ? ' dependances' : ''}" data-cle="${cle.replace(/[&"<>]/g, (c) => '&#' + c.charCodeAt(0) + ';')}">` : '<body>');
 }
 
@@ -525,9 +541,11 @@ async function recoit(m) {
       await moteur.run(['profils', '--profil', nom, '--supprime']);
       return rafraichit();
     }
-    case 'basculeLot':                              // les cases cochées à la suite dans la page : jouées dans l'ordre, UN seul état relu à la fin
+    case 'basculeLot':                              // les coches validées dans la page (mods et piles) : UN appel du moteur, dans l'ordre, UN état relu
       try {
-        for (const [cle, valeur] of m.mods || []) await moteur.run(['bascule', valeur ? 'on' : 'off', ...P, '--mod', cle]);
+        const gestes = (m.gestes || (m.mods || []).map(([cle, valeur]) => ({ mod: cle, valeur })))
+          .map((g) => (g.section ? { section: g.section, valeur: g.valeur ? 'on' : 'off' } : { mod: g.mod, valeur: g.valeur ? 'on' : 'off' }));
+        if (gestes.length) await moteur.run(['bascule', ...P, '--lot', '-'], JSON.stringify(gestes));
       } finally { envoie({ t: 'basculeFait' }); }
       return rafraichit(250);
     case 'supprime': {                              // un zip des retirés part à la corbeille du système ; rien d'autre ne se supprime d'ici
@@ -561,10 +579,26 @@ async function recoit(m) {
       return rafraichit(250);
     case 'detail':
       return envoie({ t: 'detail', data: await moteur.run(['detail', ...P, '--mod', m.cle]) });
-    case 'prerequisIgnore':                         // « ce prérequis ne compte pas pour ce mod » : noté aux réglages, réversible
-      await moteur.run(['prerequis', m.valeur ? 'on' : 'off', ...P, '--cle', m.cle, '--ignore', '--requis', m.requis]);
+    case 'prerequisIgnore':                         // « ce prérequis ne compte pas pour ce mod » (ou pour tous) : noté aux réglages, réversible
+      await moteur.run(['prerequis', m.valeur ? 'on' : 'off', ...P, ...(m.partout ? ['--partout'] : ['--cle', m.cle]), '--ignore', '--requis', m.requis]);
       envoie({ t: 'detail', data: await moteur.run(['detail', ...P, '--mod', m.cle]) });
       return rafraichit(250);
+    case 'prerequisTenu': {                         // « ce prérequis est tenu par ce zip », pour tous les mods : choisi dans VS Code
+      if (!m.valeur) {
+        await moteur.run(['prerequis', 'off', ...P, '--requis', m.requis, '--tenu-par', '-']);
+      } else {
+        const et = await moteur.run(['etat', ...P]);
+        const choix = et.mods.filter((r) => !r.lieu && r.cle !== m.cle).sort((a, b) => (b.actif - a.actif) || a.cle.localeCompare(b.cle))
+          .map((r) => ({ label: r.nom.replace(/\.zip$/i, ''), description: r.section + (r.actif ? '' : ` · ${T('coupé')}`), cle: r.cle }));
+        const pris = await vscode.window.showQuickPick(choix, {
+          title: T`Quel zip tient « ${m.nom} » ?`, placeHolder: T('Ce prérequis sera tenu par ce zip pour tous les mods (réversible)'), matchOnDescription: true,
+        });
+        if (!pris) return;
+        await moteur.run(['prerequis', 'on', ...P, '--requis', m.requis, '--tenu-par', pris.cle]);
+      }
+      envoie({ t: 'detail', data: await moteur.run(['detail', ...P, '--mod', m.cle]) });
+      return rafraichit(250);
+    }
     case 'prerequisLit': {                          // prérequis déclarés sur Nexus, pour ce mod seul : un appel, sans clé d'API
       const r = await moteur.run(['prerequis', ...P, '--mod', m.cle, '--nexus']);
       if (r.erreur) vscode.window.showWarningMessage(r.erreur);

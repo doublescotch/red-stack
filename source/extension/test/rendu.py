@@ -86,7 +86,7 @@ if not contenu["ops"]:                      # la première ligne n'a rien à ren
     contenu = dict(contenu, etat="a_renommer", base="Exemple", ops=[{"de": "archive/pc/mod/exemple.archive", "vers": "archive/pc/mod/Exemple.archive"}],
                    gardes=[{"chemin": "r6/scripts/zz_commun", "raison": "dossier à préfixe d'ordre du créateur"}])
 poste = {"langue": {"voulue": "auto", "enCours": LANGUE, "deVSCode": "en", "langues": [{"code": "fr", "nom": "Français"}, {"code": "en", "nom": "English"}]},
-         "theme": {"theme": "Red Stack Jaune", "barre": False, "themes": ["Red Stack Rouge", "Red Stack Jaune"]}, "python": "python", "donnees": DONNEES, "donneesDefaut": r"C:\Users\vous\AppData\Roaming\Code\User\globalStorage\doublescotch.red-stack\donnees",
+         "theme": {"theme": "Red Stack Jaune", "barre": False, "themes": ["Red Stack Rouge", "Red Stack Jaune"], "unites": "langue", "cochesAuto": False}, "python": "python", "donnees": DONNEES, "donneesDefaut": r"C:\Users\vous\AppData\Roaming\Code\User\globalStorage\doublescotch.red-stack\donnees",
          "moteur": TOOL, "mcp": "claude mcp add red-stack -- python -I \"...\\red_stack_mcp.py\" --donnees \"" + DONNEES + "\""}
 poste["mcpWk"] = poste["mcp"].replace("red-stack --", "red-stack-wolvenkit --").replace("red_stack_mcp.py", "red_stack_wk_mcp.py")
 pack = next((m["cle"] for m in etat["mods"] if not m["lieu"] and m["actif"] and len(m["options"]) > 2), etat["mods"][0]["cle"])
@@ -137,9 +137,10 @@ _lj = open(os.path.join(HERE, "..", "langue.js"), encoding="utf-8").read()
 FABRIQUE = _lj[_lj.index("// <fabrique>") + len("// <fabrique>"):_lj.index("// </fabrique>")].strip()
 TEXTES = json.load(open(os.path.join(HERE, "..", "langues", LANGUE + ".json"), encoding="utf-8")) if LANGUE != "fr" else {}
 page = (open(os.path.join(HERE, "..", "media", "page.html"), encoding="utf-8").read().replace("{{nonce}}", "banc")
-        .replace("{{langue}}", "(" + FABRIQUE + ")(" + json.dumps(LANGUE) + ", " + json.dumps(TEXTES, ensure_ascii=False).replace("</", "<\\/") + ")"))
+        .replace("{{langue}}", "(" + FABRIQUE + ")(" + json.dumps(LANGUE) + ", " + json.dumps(TEXTES, ensure_ascii=False).replace("</", "<\\/") + ")")
+        .replace("{{prefs}}", json.dumps({"unites": "langue", "cochesAuto": False})))   # comme `prefs()` de l'extension, réglages d'office
 # textes attendus dans une autre langue que le français (RED_STACK_LANGUE=en) : quelques-uns par vue, pris au catalogue
-AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfold all", "Full names"], "historique": ["recorded actions", "Applied"],
+AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfold all", "Full names"], "coches": ["2 pending changes", "First confirm or cancel the pending ticks"],"historique": ["recorded actions", "Applied"],
                    "magasin": ["Real size", "Windows Explorer adds up", "Trees without an active mod", "Purge "], "conflits": ["archives loaded", "per archive", "Wins over"],
                    "code": ["to look at", "to review", "Code conflict", "Filter: mod, method"],
                    "objets": ["with no item owned", "Saves folder…", "Filter: mod or item", "Mod detail", "<b>Owned</b>", "Weapon attachments", "Equipment mods"], "detail": ["Pack options", "Show the zip", "Rename the content…"],
@@ -150,7 +151,7 @@ AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfol
                    "graphe": ["Tier 1 · "],
                    "prerequis": ["read in its code", "What falls without it…", "Everything it needs…", "<h3>Requirements</h3>", "deduced from its files", "Read on Nexus", "⚠ requirement", "outside Nexus, not checked", "Required by 1 mod of the repository, 1 of them active"],
                    "noms": ["In-game names of", "Author's name"], "ressource": ["per resource", "taken from", "lost by"],
-                   "reglages": ["<legend>Language</legend>", "Automatic (VS Code: en)", "Settings backups", "Back up now", "Save", "<legend>Theme</legend>", "Current theme: <b>Red Stack Jaune</b>"]}}
+                   "reglages": ["<legend>Display</legend>", "Size units", "<legend>Language</legend>", "Automatic (VS Code: en)", "Settings backups", "Back up now", "Save", "<legend>Theme</legend>", "Current theme: <b>Red Stack Jaune</b>"]}}
 fails = []
 for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan", 'class="pile"', 'class="cf"', 'data-act="parque"', 'id="histo"', 'id="scripts"', "Dernière lecture à", 'aria-label="Actualiser"', 'id="plieTout"', 'id="aide"']),
                             ("plie", "document.getElementById('plieTout').click();"
@@ -255,6 +256,11 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                                "const sur = !window.POSTES.some((x) => x.t === 'bascule') && coches > 0 && barre && lot.length === 1 && lot[0].vers === 'retires' && lot[0].retour === 'liste' && lot[0].cles.length === coches && document.querySelectorAll('#liste input[data-lot]:checked').length === coches;"
                                                "document.title = 'ranges ' + (base && sur ? 'ok' : 'non ' + base + ' ' + sur);",
                              ["<title>ranges ok</title>", 'data-filtre="parques" class="on"', 'data-pile-lot="1"', 'data-act="retire"']),
+                            # coches en attente (1.5.0) : une case de mod et une case de pile, rien envoyé ; la barre compte, « Valider » et « Annuler », le plan grisé
+                            ("coches", "const c = document.querySelector('#liste input[data-case]'); c.checked = !c.checked; c.dispatchEvent(new Event('change', {bubbles: true}));"
+                                       "const p = document.querySelectorAll('#liste input[data-pile-case]')[1]; p.checked = !p.checked; p.dispatchEvent(new Event('change', {bubbles: true}));"
+                                       "document.title = (window.POSTES || []).some((m) => m.t === 'basculeLot' || m.t === 'bascule') ? 'ENVOYE' : 'coches ok';",
+                             ["<title>coches ok</title>", "2 changements en attente", 'data-coches="valide"', 'data-coches="annule"', "Validez ou annulez d'abord les coches en attente"]),
                             # filtre « Coupés » : la case coche un lot, la ligne reste ; « Activer » part par la voie des cases ; un bouton sans objet n'est pas montré
                             ("filtre_coupes", "const deux = D.etat.mods.filter((r) => !r.lieu).slice(0, 2); deux.forEach((r) => { r.actif = false; r.etat = 'coupé'; r.fichiers_poses = 0; });"
                                               "recoit({t:'etat', data: D.etat, profils: D.profils});"
@@ -266,7 +272,7 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                               "const barre = lignes() === n && q('button[data-lotactive]') && q('button[data-lotvers=parques]') && q('button[data-lotvers=retires]') && !q('button[data-lotvers=pile]') && !(window.POSTES || []).some((x) => /^bascule/.test(x.t));"
                                               "document.querySelector('#puces button[data-lotactive]').click();"
                                               "const b = window.POSTES.filter((x) => x.t === 'basculeLot');"
-                                              "const actif = b.length === 1 && b[0].mods.length === 1 && b[0].mods[0][1] === true && lignes() === n - 1 && !q('.lot');"
+                                              "const actif = b.length === 1 && b[0].gestes.length === 1 && b[0].gestes[0].valeur === true && lignes() === n - 1 && !q('.lot');"
                                               "document.querySelector('button[data-filtre=parques]').click();"
                                               "const p = document.querySelector('#liste input[data-lot]'); if (p) coche(p);"
                                               "const sans = !p || (q('button[data-lotvers=pile]') && q('button[data-lotvers=retires]') && !q('button[data-lotvers=parques]') && !q('button[data-lotactive]'));"
@@ -294,11 +300,13 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                        "const pris = document.querySelector('body > main').inert && document.getElementById('puces').inert && getComputedStyle(document.getElementById('verrou')).display === 'block';"
                                        "recoit({t:'verrou', on: false});"
                                        "const rendu = !document.querySelector('body > main').inert && getComputedStyle(document.getElementById('verrou')).display === 'none';"
-                                       # cases cochées à la suite : rien ne part tout de suite, et un état relu entre-temps ne défait pas les coches
-                                       "const cs = [...document.querySelectorAll('#liste input[data-case]:checked')].slice(0, 3);"
-                                       "for (const c of cs) { c.checked = false; c.dispatchEvent(new Event('change', {bubbles: true})); }"
+                                       # cases cochées à la suite : rien ne part avant « Valider », et un état relu entre-temps ne défait pas les coches
+                                       # (chaque coche redessine la liste : la case suivante se cherche dans la liste du moment)
+                                       "const cs = [...document.querySelectorAll('#liste input[data-case]:checked')].slice(0, 3).map((c) => c.dataset.case);"
+                                       "const ici = (k) => [...document.querySelectorAll('#liste input[data-case]')].find((x) => x.dataset.case === k);"
+                                       "for (const k of cs) { const c = ici(k); c.checked = false; c.dispatchEvent(new Event('change', {bubbles: true})); }"
                                        "const rienParti = !window.POSTES.some((x) => x.t === 'bascule' || x.t === 'basculeLot');"
-                                       "const cles = cs.map((c) => c.dataset.case); recoit({t:'etat', data: D.etat, profils: D.profils});"
+                                       "const cles = cs; recoit({t:'etat', data: D.etat, profils: D.profils});"
                                        "const gardees = cles.every((k) => { const c = [...document.querySelectorAll('#liste input[data-case]')].find((x) => x.dataset.case === k); return c && !c.checked; });"
                                        "document.title = 'verrou ' + (pris && rendu && cs.length === 3 && rienParti && gardees ? 'ok' : 'non ' + [pris, rendu, cs.length, rienParti, gardees]);",
                              ["<title>verrou ok</title>", 'id="verrou"']),
@@ -341,7 +349,8 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                          "recoit({t:'nxm', data: D.nxm});",
                              ["Sauvegardes des réglages", "Sauvegarder maintenant", "Comparer au jeu", "Restaurer…", "du jeu diffèrent d'elle", "(jeu lancé)", "Convention du dépôt", "Hors Red Stack", "Créer la référence", "Enregistrer", "Convention du contenu des zips", 'id="k_prefixes"', 'id="c_depot"', 'id="c_nouveaux"', "claude mcp add", 'id="c_wolvenkit"', 'id="c_atelier"', 'id="copieMcpWk"', "claude mcp add red-stack-wolvenkit", "avant d'extraire",
                               "vont aujourd'hui à <b>Vortex.exe</b>", 'id="nxmInscrit"', "Recevoir les liens nxm:// dans Red Stack…",
-                              "<legend>Thème</legend>", "<legend>Langue</legend>", 'id="p_langue"', "Automatique (VS Code : en)", "Thème en cours : <b>Red Stack Jaune</b>", 'data-theme="Red Stack Rouge">Activer Red Stack Rouge', "✓ Red Stack Jaune", 'id="p_barre"', "Autre thème…"])):
+                              "<legend>Thème</legend>", "<legend>Langue</legend>", 'id="p_langue"', "Automatique (VS Code : en)", "Thème en cours : <b>Red Stack Jaune</b>", 'data-theme="Red Stack Rouge">Activer Red Stack Rouge', "✓ Red Stack Jaune", 'id="p_barre"', "Autre thème…",
+                              "<legend>Affichage</legend>", 'id="p_unites"', 'id="p_cochesAuto"', "Unités des poids"])):
     if MAJ_VIDE and vue in ("plie_vues", "maj_verrou"):
         print(f"  --   {vue} : sans objet, aucune mise à jour à montrer dans ce dépôt")
         continue

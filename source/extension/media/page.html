@@ -105,6 +105,11 @@ button.ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; st
 #puces button.on b { color: var(--texte); }
 #puces .lot { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--pale); }
 #puces .lot > b { color: var(--accent); font-weight: 600; margin-right: 4px; }
+#attente { display: none; gap: 8px; align-items: center; padding: 6px 12px; background: var(--survol); border-bottom: 1px solid var(--accent); }
+#attente.on { display: flex; }
+#attente > b { color: var(--accent); font-weight: 600; }
+#attente > span { color: var(--pale); }
+#attente > .pousse { flex: 1; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 td { padding: 3px 8px; border-bottom: 1px solid var(--trait); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 tr:hover td { background: var(--survol); }
@@ -379,6 +384,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   <label title="Montrer, pour un zip parqué, nouveau ou retiré, le dossier où il se trouve"><input type="checkbox" id="dossiers"> Dossiers</label>
   <label title="Montrer la colonne « Nature » ; décochée, elle rend sa largeur aux noms des mods"><input type="checkbox" id="natures"> Natures</label></div>
 <div id="puces" role="toolbar" aria-label="Filtrer par état"></div>
+<div id="attente" role="status" aria-live="polite"></div>
 <main>
   <div id="liste"></div>
   <div id="poignee" role="separator" aria-orientation="vertical"></div>
@@ -390,6 +396,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
 <section id="reglages" aria-label="Réglages"></section>
 <div id="bulle" role="tooltip"></div>
 <script nonce="{{nonce}}">window.RS_L = {{langue}};</script>
+<script nonce="{{nonce}}">window.RS_P = {{prefs}};</script>
 <script nonce="{{nonce}}">
 (function () {
   'use strict';
@@ -413,7 +420,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   const DEP = document.body.classList.contains('dependances');   // onglet « Dépendances » : la chaîne des prérequis, en liste ou en graphe
   if (DEP) { document.getElementById('cherche').placeholder = T('Filtrer : mod…'); document.getElementById('cherche').setAttribute('aria-label', T('Filtrer par nom de mod')); }
   if (CODE) { document.getElementById('cherche').placeholder = T('Filtrer : mod, méthode, propriété ou fichier…'); document.getElementById('cherche').setAttribute('aria-label', T('Filtrer par mod, par méthode, par propriété ou par fichier')); }
-  const E = { profil: '', profils: [], data: null, plies: new Set(), choisi: '', volet: null, sauve: vscode.getState() || {}, filtre: 'tous', tri: { col: '', sens: 1 }, nature: '', lot: new Set(), attente: new Map(), vol: new Map() };
+  const E = { profil: '', profils: [], data: null, plies: new Set(), choisi: '', volet: null, sauve: vscode.getState() || {}, filtre: 'tous', tri: { col: '', sens: 1 }, nature: '', lot: new Set(), attente: [], vol: [],
+    prefs: Object.assign({ unites: 'langue', cochesAuto: false }, window.RS_P || {}) };
   if (E.sauve.tri && E.sauve.tri.col) E.tri = E.sauve.tri;
   const memorise = () => vscode.setState({ plies: [...E.plies], tri: E.tri, complets: E.complets, dossiers: E.dossiers, natures: E.natures, voletL: E.voletL });
   E.complets = !!E.sauve.complets;
@@ -446,10 +454,19 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   (E.sauve.plies || []).forEach((s) => E.plies.add(s));
   const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LANGUE = window.RS_L.langue;
-  const taille = (n) => (n >= 1e9 ? T`${(n / 1e9).toLocaleString(LANGUE, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} Go` : n >= 1e6 ? T`${Math.round(n / 1e6)} Mo`
-    : n >= 1e3 ? T`${Math.round(n / 1e3)} Ko` : T`${n} o`);
+  // poids : unités de la langue en base 1000 (d'office), ou celles choisies aux Réglages (redStack.unites) en base 1024,
+  // comme l'Explorateur de Windows : « octets » Ko / Mo / Go, « bytes » KB / MB / GB
+  const UNITES = { octets: ['o', 'Ko', 'Mo', 'Go'], bytes: ['B', 'KB', 'MB', 'GB'] };
+  const virgule = (v) => v.toLocaleString(LANGUE, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
+  const taille = (n) => {
+    const u = UNITES[E.prefs.unites];
+    if (u) return n >= 1024 ** 3 ? `${virgule(n / 1024 ** 3)} ${u[3]}` : n >= 1024 ** 2 ? `${Math.round(n / 1024 ** 2)} ${u[2]}`
+      : n >= 1024 ? `${Math.round(n / 1024)} ${u[1]}` : `${n} ${u[0]}`;
+    return n >= 1e9 ? T`${virgule(n / 1e9)} Go` : n >= 1e6 ? T`${Math.round(n / 1e6)} Mo` : n >= 1e3 ? T`${Math.round(n / 1e3)} Ko` : T`${n} o`;
+  };
   // avancée d'un téléchargement : reçu sur attendu, débit, temps restant du lot
-  const poids1 = (n) => (n >= 1e9 ? taille(n) : T`${(n / 1e6).toLocaleString(LANGUE, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} Mo`);
+  const poids1 = (n) => (UNITES[E.prefs.unites] ? (n >= 1024 ** 3 ? taille(n) : `${virgule(n / 1024 ** 2)} ${UNITES[E.prefs.unites][2]}`)
+    : n >= 1e9 ? taille(n) : T`${virgule(n / 1e6)} Mo`);
   const duree = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const ditAvance = (a) => (!a || !a.taille ? '' : T('{0} sur {1}', poids1(a.recu), poids1(a.taille)) + ` · ${poids1(a.debit)}/s`
     + (a.debit > 0 && a.lotTotal > a.lotRecu ? ` · ≈ ${duree((a.lotTotal - a.lotRecu) / a.debit)}` : ''));
@@ -507,8 +524,10 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   function pucePrerequis(r) {
     const p = r.actif && !r.lieu && r.prerequis;
     if (!p || !(p.manque || p.a_voir)) return '';
-    return p.manque ? `<span class="puce alerte req" title="${N(p.manque, 'Ce mod a besoin de {n} cadre qui n\'est pas actif : il ne se chargera pas. Sa fiche dit lequel.', 'Ce mod a besoin de {n} cadres qui ne sont pas actifs : il ne se chargera pas. Sa fiche dit lesquels.')}">${T`⚠ prérequis`}</span>`
-      : `<span class="puce attente req" title="${N(p.a_voir, '{n} mod que l\'auteur déclare requis sur Nexus n\'est pas actif. Sa fiche dit lequel, avec la note de l\'auteur.', '{n} mods que l\'auteur déclare requis sur Nexus ne sont pas actifs. Sa fiche dit lesquels, avec la note de l\'auteur.')}">${T`prérequis ?`}</span>`;
+    // au survol, la liste de ce qui manque, sans ouvrir la fiche (sa demande du 28/11)
+    const noms = (p.noms || []).map((e) => `\n• ${e.nom} (${dit(e.etat)})`).join('');
+    return p.manque ? `<span class="puce alerte req" title="${h(N(p.manque, 'Ce mod a besoin de {n} cadre qui n\'est pas actif : il ne se chargera pas. Sa fiche dit lequel.', 'Ce mod a besoin de {n} cadres qui ne sont pas actifs : il ne se chargera pas. Sa fiche dit lesquels.') + noms)}">${T`⚠ prérequis`}</span>`
+      : `<span class="puce attente req" title="${h(N(p.a_voir, '{n} mod que l\'auteur déclare requis sur Nexus n\'est pas actif. Sa fiche dit lequel, avec la note de l\'auteur.', '{n} mods que l\'auteur déclare requis sur Nexus ne sont pas actifs. Sa fiche dit lesquels, avec la note de l\'auteur.') + noms)}">${T`prérequis ?`}</span>`;
   }
 
   function dessine() {
@@ -526,7 +545,13 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     const n = attente.length;
     $('plan').textContent = n ? T`Aperçu du plan (${N(n, '{n} mod', '{n} mods')})` : T('Aperçu du plan');
     $('supprime').disabled = E.profil === 'actuel';
+    // coches en attente : le plan et le profil attendent « Valider » ou « Annuler », sinon ils montreraient autre chose que l'écran
+    const enAttente = E.attente.length > 0 || E.vol.length > 0;
+    $('plan').disabled = enAttente;
+    $('plan').title = enAttente ? T('Validez ou annulez d\'abord les coches en attente') : T('Ce qui serait posé, remplacé, retiré : rien n\'est écrit avant votre confirmation');
     const sel = $('profil');
+    sel.disabled = enAttente;
+    barreAttente();
     sel.innerHTML = E.profils.map((p) => `<option value="${h(p.nom)}"${p.nom === E.profil ? ' selected' : ''}>${h(p.nom)} (${p.actifs})</option>`).join('');
 
     // zips rangés cochés (dossiers d'arrivée, parqués, retirés) : un lot à remonter, parquer ou retirer d'un geste
@@ -561,7 +586,15 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       html.push(`<details class="pile" data-pile="${h(s)}"${E.plies.has(s) ? '' : ' open'}><summary>`
         + (!LOT ? `<input type="checkbox" data-pile-case="${h(s)}" ${etatCase} title="${T`Activer ou couper toute la pile`}" aria-label="${T`Pile ${h(nomPile(s))}`}">`
           : rangesVus.length ? `<input type="checkbox" data-pile-case="${h(s)}" data-pile-lot="1" ${coches === 0 ? '' : coches === rangesVus.length ? 'checked' : 'data-mi="1"'} title="${E.filtre === 'coupes' ? T`Cocher ou décocher les mods coupés de cette pile montrés ici` : T`Cocher ou décocher les zips rangés de cette pile montrés ici`}" aria-label="${T`Pile ${h(nomPile(s))}`}">` : '')
-        + `<span class="nom">${h(nomPile(s))}</span>${ico('arbre', T('Ouvrir le dossier de la pile dans le dépôt'), ` data-chemin="${h(dossier)}"`)}<span class="compte">${actifsPile} / ${pile.length} · ${taille(pile.filter((r) => r.actif).reduce((a, r) => a + r.taille, 0))}</span>`
+        + `<span class="nom">${h(nomPile(s))}</span>${ico('arbre', T('Ouvrir le dossier de la pile dans le dépôt'), ` data-chemin="${h(dossier)}"`)}`
+        // toute la pile : actifs sur zips de la pile et poids des actifs ; un filtre ou une recherche qui en cache : ce qui est montré
+        + (() => {
+          const entiere = T`Pile entière : ${actifsPile} actifs sur ${N(pile.length, '{n} zip', '{n} zips')}, ${taille(pile.filter((r) => r.actif).reduce((a, r) => a + r.taille, 0))} de zips actifs`;
+          // « Tous » sans recherche ni nature : la pile entière (ses zips rangés se voient dans leurs filtres) ; sinon ce qui est montré
+          const filtre = E.filtre !== 'tous' || !!$('cherche').value.trim() || !!E.nature;
+          return !filtre ? `<span class="compte" title="${entiere}">${actifsPile} / ${pile.length} · ${taille(pile.filter((r) => r.actif).reduce((a, r) => a + r.taille, 0))}</span>`
+            : `<span class="compte" title="${entiere}">${T`${N(vus.length, '{n} montré', '{n} montrés')} sur ${tous.length}`} · ${taille(vus.reduce((a, r) => a + r.taille, 0))}</span>`;
+        })()
         + '</summary><table><tbody>');
       const motEtat = (r) => r.lieu ? dit(r.genre) + (E.dossiers ? ` (${r.lieu})` : '') : dit(r.etat);
       for (const r of vus) {
@@ -631,8 +664,17 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     const absent = (e) => ['coupé', 'rangé', 'absent'].includes(e.etat);
     const ton = (e) => (!absent(e) ? (e.etat === 'externe' ? 'gris' : 'vert') : e.ignore ? 'gris' : e.cadre ? 'rouge' : e.optionnel ? 'gris' : 'ambre');
     // un prérequis qui n'est pas là se tait d'un clic (inutile chez vous, ou tenu sous un autre zip) ; réversible
-    const geste = (e) => (!absent(e) ? '' : e.ignore ? ` <button class="mini" data-reqreprend="${h(e.ident)}" title="${T`Compter de nouveau ce prérequis pour ce mod`}">${T`Ne plus ignorer`}</button>`
-      : ` <button class="mini" data-reqignore="${h(e.ident)}" title="${T`Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.`}">${T`Ignorer`}</button>`);
+    // « Ignorer partout » et « Tenu par… » valent pour tous les mods (sa demande du 28/11 : une reprise sous un autre numéro
+    // Nexus, comme Material and Texture Override, réclamée par beaucoup de vieux mods) ; un cadre se reconnaît à ses fichiers
+    const geste = (e) => {
+      if (e.tenu_par) return ` <button class="mini" data-reqoublie="${h(e.ident)}" title="${T`Ce prérequis ne sera plus tenu par ce zip, pour aucun mod`}">${T`Oublier « tenu par »`}</button>`;
+      if (!absent(e)) return '';
+      if (e.ignore) return e.partout ? ` <button class="mini" data-reqreprendpartout="${h(e.ident)}" title="${T`Compter de nouveau ce prérequis, pour tous les mods`}">${T`Ne plus ignorer partout`}</button>`
+        : ` <button class="mini" data-reqreprend="${h(e.ident)}" title="${T`Compter de nouveau ce prérequis pour ce mod`}">${T`Ne plus ignorer`}</button>`;
+      return ` <button class="mini" data-reqignore="${h(e.ident)}" title="${T`Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.`}">${T`Ignorer`}</button>`
+        + ` <button class="mini" data-reqignorepartout="${h(e.ident)}" title="${T`Ne plus compter ce prérequis pour aucun mod (un mod abandonné, un prérequis dont vous n'avez pas l'usage). Réversible.`}">${T`Ignorer partout`}</button>`
+        + (e.cadre ? '' : ` <button class="mini" data-reqtenu="${h(e.ident)}" data-nom="${h(e.nom)}" title="${T`Désigner le zip qui tient ce prérequis, pour tous les mods : une reprise sous un autre numéro Nexus, un pack. Réversible.`}">${T`Tenu par…`}</button>`);
+    };
     const SRC = { nexus: T('déclaré sur Nexus'), fichiers: T('déduit de ses fichiers'), code: T('lu dans son code') };
     const source = (e) => e.sources.map((s) => SRC[s] || s).join(T(', '));
     // lu dans le code : où (fichier du zip, ligne), et ce qui y est appelé
@@ -644,9 +686,14 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       + `<p><button class="mini" data-depfen="${h(d.cle)}|chute" title="${T`Les mods actifs qui ne se chargent plus si ce mod part, palier par palier, en liste ou en graphe`}">${T`Ce qui tombe sans lui…`}</button> `
       + `<button class="mini" data-depfen="${h(d.cle)}|besoin" title="${T`Tout ce que ce mod exige, de proche en proche, en liste ou en graphe`}">${T`Tout ce qu'il lui faut…`}</button></p>`;
     if (!d.actif && q.requis_par_actifs) c += `<p class="avis"><span class="pastille rouge"></span>${N(q.requis_par_actifs, '{n} mod actif exige ce mod, qui n\'est pas actif.', '{n} mods actifs exigent ce mod, qui n\'est pas actif.')}</p>`;
-    if (q.requis.length) c += '<ul class="req">' + q.requis.map((e) => `<li><span class="etatf"><span class="pastille ${ton(e)}"></span><b class="mot ${ton(e)}">${h(dit(e.etat))}</b>${e.optionnel ? ` · ${T('optionnel')}` : ''}${e.ignore ? ` · ${T('ignoré')}` : ''}${geste(e)}</span>`
-      + `${nom(e)} <small>· ${source(e)}</small>${e.notes ? `<div class="faits">${T`Note de l'auteur : ${h(e.notes)}`}</div>` : ''}${preuves(e)}</li>`).join('') + '</ul>';
+    // une compatibilité (lue dans son code, sous garde) n'est pas un prérequis : il s'en sert si l'autre est là, s'en passe sinon
+    const fermes = q.requis.filter((e) => !e.compat), compats = q.requis.filter((e) => e.compat);
+    const tenuDit = (e) => (e.tenu_par ? `<div class="faits">${T`tenu, pour tous les mods, par ${e.par.length ? h(titreZip(e.par[0])) : h(e.tenu_par)} (votre choix)`}</div>` : '');
+    if (fermes.length) c += '<ul class="req">' + fermes.map((e) => `<li><span class="etatf"><span class="pastille ${ton(e)}"></span><b class="mot ${ton(e)}">${h(dit(e.etat))}</b>${e.optionnel ? ` · ${T('optionnel')}` : ''}${e.ignore ? ` · ${e.partout ? T('ignoré partout') : T('ignoré')}` : ''}${geste(e)}</span>`
+      + `${nom(e)} <small>· ${source(e)}</small>${e.notes ? `<div class="faits">${T`Note de l'auteur : ${h(e.notes)}`}</div>` : ''}${tenuDit(e)}${preuves(e)}</li>`).join('') + '</ul>';
     else if (q.nexus === 'lu') c += `<p class="vide">${T`Aucun prérequis connu : rien de déclaré sur Nexus, et ses fichiers ne demandent aucun cadre.`}</p>`;
+    if (compats.length) c += `<details class="plis"><summary>${N(compats.length, 'Compatible avec {n} mod (lu dans son code : il s\'en sert s\'il est là, s\'en passe sinon)', 'Compatible avec {n} mods (lu dans son code : il s\'en sert s\'ils sont là, s\'en passe sinon)')}</summary><ul class="req">`
+      + compats.map((e) => `<li><span class="etatf"><span class="pastille ${e.etat === 'actif' ? 'vert' : 'gris'}"></span><b class="mot ${e.etat === 'actif' ? 'vert' : 'gris'}">${h(dit(e.etat))}</b></span>${nom(e)}${preuves(e)}</li>`).join('') + '</ul></details>';
     if (q.nexus === 'jamais lu') c += `<p class="aide">${T`Les prérequis déclarés sur Nexus n'ont pas encore été lus pour ce mod.`} <button class="mini" data-reqlit="${h(d.cle)}">${T`Lire sur Nexus`}</button></p>`;
     else if (q.nexus === 'sans modId') c += `<p class="aide">${T`Ce zip ne porte pas de numéro Nexus : seuls les cadres déduits de ses fichiers sont connus.`}</p>`;
     else if (q.nexus === 'inconnu') c += `<p class="aide">${T`Nexus ne rend plus ce mod (retiré ou caché) : seuls les cadres déduits de ses fichiers sont connus.`}</p>`;
@@ -742,7 +789,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     E.volet = { t: 'magasin' };
     const j = d.jeu, parMod = {};
     for (const r of d.retouches) (parMod[r.zip] = parMod[r.zip] || []).push(r);
-    const poids = (n) => (n < 1e6 && n > 0 ? T('< 1 Mo') : taille(n));
+    const poids = (n) => (n < 1e6 && n > 0 ? (UNITES[E.prefs.unites] ? `< 1 ${UNITES[E.prefs.unites][2]}` : T('< 1 Mo')) : taille(n));
     let c = `<p class="faits"><span>${N(d.arbres, '{n} arbre', '{n} arbres')}</span><span>${N(d.fichiers, '{n} fichier', '{n} fichiers')}</span><span>${poids(d.octets)}</span>`
       + (d.libre != null ? `<span>${T`${poids(d.libre)} libres sur le disque du jeu`}</span>` : '') + '</p>'
       + `<p><code>${h(d.magasin)}</code> <button class="mini" data-montre="${h(d.magasin)}">${T`Montrer`}</button></p>`;
@@ -904,6 +951,10 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     if (sansRequis.length) b += `<h3>${N(sansRequis.length, '{n} mod actif sans un de ses prérequis', '{n} mods actifs sans un de leurs prérequis')}</h3><ul>`
       + sansRequis.map((k) => `<li><button class="lien" data-va="${h(k.zip)}">${nomMod(k.zip)}</button><div class="faits">`
         + k.requis.map((e) => `<span class="pastille ${e.cadre ? 'rouge' : 'ambre'}"></span>${T`exige ${h(e.nom)} (${h(dit(e.etat))})`}`).join(' · ') + '</div></li>').join('') + '</ul>';
+    // ce que le plan ne bloque pas : un prérequis déclaré qu'aucun zip actif du dépôt ne porte (sa question du 28/11 : la liste
+    // « Prérequis à voir » en montre plus que le plan) ; le filtre les montre, un clic y mène
+    if (p.prerequis_ailleurs) b += `<p class="aide"><span class="pastille ambre"></span>${N(p.prerequis_ailleurs, '{n} autre mod actif déclare un prérequis qu\'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s\'arrête pas pour lui : ce prérequis est souvent tenu sous un autre nom.', '{n} autres mods actifs déclarent un prérequis qu\'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s\'arrête pas pour eux : ce prérequis est souvent tenu sous un autre nom.')} `
+      + `<button class="mini" data-filtre="prerequis">${T`Les voir dans la liste`}</button></p>`;
     const zips = Object.entries(parZip);
     if (zips.length) {
       // un « à lier » qui vient d'un autre mod dit lequel : le fichier commun passe à l'arbre de celui qui le tient désormais
@@ -1246,6 +1297,20 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     for (const l of ch.liens) (requis[sens === 'chute' ? l.vers : l.de] = requis[sens === 'chute' ? l.vers : l.de] || new Set()).add(l.requis);
     const paliers = {};
     for (const [id, n] of Object.entries(ch.noeuds)) if (n.palier > 0) (paliers[n.palier] = paliers[n.palier] || []).push(id);
+    // d'où vient chaque lien (Nexus, place des fichiers, code), et sa première preuve dans le code (sa question du 28/11 :
+    // « GEAR a besoin de MIME, sans explication »)
+    const SRC = { nexus: T('déclaré sur Nexus'), fichiers: T('déduit de ses fichiers'), code: T('lu dans son code') };
+    const dOu = {};
+    for (const l of ch.liens) { const k = sens === 'chute' ? l.vers : l.de; if (!dOu[k] && l.sources) dOu[k] = l; }
+    const origine = (id) => {
+      const l = dOu[id];
+      if (!l) return '';
+      const p = l.preuve ? ` : ${T`${h(l.preuve.fichier)}, ligne ${l.preuve.ligne}`}` : '';
+      return ` · ${l.sources.map((s) => SRC[s] || s).join(T(', '))}${p}${l.raison === 'note' ? ` · ${T('optionnel d\'après la note de l\'auteur')}` : l.raison === 'ignore' ? ` · ${T('ignoré')}` : ''}`;
+    };
+    // la recherche du haut qui désigne le mod de départ (on vient de le chercher) ne filtre pas sa propre chaîne
+    const departs = Object.entries(ch.noeuds).filter(([, n]) => n.palier === 0).map(([id, n]) => nomDep(id, n).toLowerCase());
+    if (t && departs.some((x) => x.includes(t))) t = '';
     const ligne = (id, n, via, ampute) => {
       const zip = !id.startsWith('c:') && !id.startsWith('x:');
       const etat = n.etat ? `<span class="pastille ${n.etat === 'externe' ? 'gris' : 'rouge'}"></span><b class="mot ${n.etat === 'externe' ? 'gris' : 'rouge'}">${h(dit(n.etat))}</b> ` : zip && n.actif === false ? `<b class="mot rouge">${T`coupé`}</b> ` : '';
@@ -1255,14 +1320,22 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
         + (zip || id.startsWith('c:') ? ` <button class="mini" data-ddepart="${h(id)}" title="${T`Montrer la chaîne de ce mod`}">${T`Sa chaîne`}</button>` : '')
         + `<div><small>${(() => { const qui = via.map((v) => h(nomDep(v, ch.noeuds[v]))).join(', ');
           return ampute ? T`perd : ${qui}` : sens === 'chute' ? T`tombe avec : ${qui}` : T`exigé par : ${qui}`; })()}`
-        + (requis[id] && !ampute ? ` · ${T`prérequis : ${[...requis[id]].map(h).join(', ')}`}` : '') + '</small></div></li>';
+        + (requis[id] && !ampute ? ` · ${T`prérequis : ${[...requis[id]].map(h).join(', ')}`}` : '') + (ampute ? '' : origine(id)) + '</small></div></li>';
     };
     const garde = (id, n) => !t || nomDep(id, n).toLowerCase().includes(t);
     let html = Object.keys(paliers).sort((a, b) => a - b).map((p) => {
       const l = paliers[p].filter((id) => garde(id, ch.noeuds[id])).sort((a, b) => nomDep(a, ch.noeuds[a]).localeCompare(nomDep(b, ch.noeuds[b]), LANGUE));
-      return `<details class="arch code" open><summary><b>${T`Palier ${p}`}</b><span class="bilan">${N(paliers[p].length, '{n} mod', '{n} mods')}</span></summary><div class="corps"><ul>`
+      const bilan = l.length === paliers[p].length ? N(paliers[p].length, '{n} mod', '{n} mods') : T('{0} sur {1}', N(l.length, '{n} montré', '{n} montrés'), paliers[p].length);
+      return `<details class="arch code" open><summary><b>${T`Palier ${p}`}</b><span class="bilan">${bilan}</span></summary><div class="corps"><ul>`
         + l.map((id) => ligne(id, ch.noeuds[id], ch.noeuds[id].via, false)).join('') + '</ul></div></details>';
     }).join('');
+    // compatibilités lues dans le code, sous garde : hors de la chaîne, dites à part, avec leur preuve
+    const compat = (ch.compat || []).filter((c) => (sens === 'chute' ? garde(c.vers, ch.noeuds[c.vers] || {}) : true));
+    if (compat.length) {
+      html += `<details class="arch code"><summary><b>${T`Compatibilités, hors de la chaîne`}</b><span class="bilan">${N(compat.length, '{n} lien lu dans le code, sous garde', '{n} liens lus dans le code, sous garde')}</span></summary><div class="corps"><p class="aide">${T`Le code teste si l'autre mod est là (ModuleExists, @if, GetMod) et s'en passe sinon : ce n'est pas un prérequis.`}</p><ul>`
+        + compat.map((c) => `<li class="site"><b>${h(nomDep(c.de, ch.noeuds[c.de] || { nom: c.requis }))}</b> ↔ <b>${h(nomDep(c.vers, ch.noeuds[c.vers] || {}))}</b>`
+          + `<div><small>${c.preuve ? T`${h(c.preuve.fichier)}, ligne ${c.preuve.ligne}` : ''}</small></div></li>`).join('') + '</ul></div></details>';
+    }
     if (ch.amputes.length) {
       html += `<details class="arch code" open><summary><b>${T`Amputés, sans tomber`}</b><span class="bilan">${N(ch.amputes.length, '{n} mod perd un prérequis optionnel', '{n} mods perdent un prérequis optionnel')}</span></summary><div class="corps"><ul>`
         + ch.amputes.filter((a) => garde(a.cle, a)).sort((a, b) => nomDep(a.cle, a).localeCompare(nomDep(b.cle, b), LANGUE)).map((a) => ligne(a.cle, a, a.via, true)).join('') + '</ul></div></details>';
@@ -2250,6 +2323,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     }
     tete.push(`<fieldset><legend>${T`Thème`}</legend><p class="aide">${T`Red Stack vient avec deux thèmes de couleurs complets pour VS Code : fond bleu nuit, un accent rouge ou jaune, un bleu vif en second.`} `
       + `${T`La page suit le thème en cours, le vôtre compris. Un clic l\'active tout de suite, pour toutes vos fenêtres VS Code ; rien à enregistrer.`}</p><div id="etatTheme"></div></fieldset>`);
+    tete.push(`<fieldset><legend>${T`Affichage`}</legend><div id="etatAffichage"></div></fieldset>`);
     html[1] = tete.join('');
     html.push(`<fieldset><legend>${T`Ce poste`}</legend>`
       + `<div class="champ"><label for="p_python">${T`Commande Python`}</label><input type="text" id="p_python" value="${h(p.python)}" spellcheck="false"><span></span><small>${T`Python 3 lance le moteur ; il doit être installé sur ce poste.`}</small></div>`
@@ -2282,6 +2356,20 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       + `<p class="aide"><label><input type="checkbox" id="p_barre"${t.barre ? ' checked' : ''}> ${T`Icônes de la barre d'activité en couleur`}</label><br>`
       + `${T('Avec un thème Red Stack, toutes les icônes de la barre de gauche prennent la couleur d\'accent, l\'icône active se reconnaît à son trait ; décoché, seule l\'icône active est en couleur.')} `
       + `${T`(Réglage <code>redStack.barreEnCouleur</code> de VS Code.)`}</p>`;
+    etatAffichage(t);
+  }
+  /** Section « Affichage » : unités des poids, envoi des coches de la liste. Tout s'applique tout de suite. */
+  function etatAffichage(t) {
+    const z = $('etatAffichage');
+    if (!z || !t) return;
+    const u = t.unites || 'langue';
+    const choix = [['langue', T`Celles de la langue de la page (Ko, Mo, Go, base 1000)`], ['octets', T`Octets, comme l'Explorateur de Windows (Ko, Mo, Go, base 1024)`], ['bytes', T`Bytes (KB, MB, GB, base 1024)`]];
+    z.innerHTML = `<div class="champ"><label for="p_unites">${T`Unités des poids`}</label><select id="p_unites">`
+      + choix.map(([k, mot]) => `<option value="${k}"${k === u ? ' selected' : ''}>${h(mot)}</option>`).join('') + '</select>'
+      + `<small>${T`(Réglage <code>redStack.unites</code> de VS Code.)`}</small></div>`
+      + `<p class="aide"><label><input type="checkbox" id="p_cochesAuto"${t.cochesAuto ? ' checked' : ''}> ${T`Envoyer les coches de la liste seules, après une seconde de pause`}</label><br>`
+      + `${T('Décoché : les cases cochées ou décochées s\'accumulent, une barre les compte, et rien ne change au profil avant « Valider ». Le plan ne se recalcule qu\'une fois.')} `
+      + `${T`(Réglage <code>redStack.cochesAuto</code> de VS Code.)`}</p>`;
   }
   /** Programme des liens nxm:// : ce que dit le registre, et le bouton qui inscrit Red Stack ou défait l'inscription. */
   function etatNxm(e) {
@@ -2352,7 +2440,12 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     $('reglages').querySelector('.pied .dit').textContent = T('Enregistrement…');
     vscode.postMessage({ t: 'reglagesEcrit', conf, poste: { python: $('p_python').value, donnees: $('p_donnees').value } });
   });
-  $('reglages').addEventListener('change', (e) => { if (e.target.id === 'p_barre') vscode.postMessage({ t: 'theme', barre: e.target.checked }); if (e.target.id === 'p_langue') vscode.postMessage({ t: 'langue', code: e.target.value }); });
+  $('reglages').addEventListener('change', (e) => {
+    if (e.target.id === 'p_barre') vscode.postMessage({ t: 'theme', barre: e.target.checked });
+    if (e.target.id === 'p_langue') vscode.postMessage({ t: 'langue', code: e.target.value });
+    if (e.target.id === 'p_unites') vscode.postMessage({ t: 'theme', unites: e.target.value });
+    if (e.target.id === 'p_cochesAuto') vscode.postMessage({ t: 'theme', cochesAuto: e.target.checked });
+  });
   $('reglages').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -2373,11 +2466,49 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   });
 
   // ---------------------------------------------------------------- gestes
-  function envoieBascules() {
-    if (!E.attente.size) return;
-    if (E.vol.size || document.body.classList.contains('verrou')) { E.tBascule = setTimeout(envoieBascules, 300); return; }   // un lot à la fois
-    E.vol = E.attente; E.attente = new Map();
-    vscode.postMessage({ t: 'basculeLot', mods: [...E.vol] });
+  // Coches de la liste, mods et piles (sa demande du 28/11) : une file de gestes, jouée à l'écran tout de suite, envoyée au
+  // moteur en UN appel au bouton « Valider » (ou seule après une seconde de pause, réglage redStack.cochesAuto). Le profil,
+  // le plan et les onglets d'analyse ne bougent pas avant : rien ne se calcule pendant qu'on coche.
+  function joue(gestes) {                           // le même effet que `bascule` du moteur, sur l'état montré
+    for (const g of gestes) {
+      if (g.mod) { const r = E.data.mods.find((x) => x.cle === g.mod); if (r && !r.lieu) { r.actif = g.valeur; r.avant_pile = false; } continue; }
+      const pile = E.data.mods.filter((r) => r.section === g.section && !r.lieu);
+      if (!g.valeur) { for (const r of pile) { if (r.actif) r.avant_pile = true; r.actif = false; } continue; }
+      const marque = pile.some((r) => r.avant_pile);  // une pile coupée en bloc revient comme elle était : ce qui était coupé avant le reste
+      for (const r of pile) { if (marque && !r.avant_pile) continue; r.avant_pile = false; r.actif = true; }
+    }
+  }
+  function coche(g) {
+    E.attente.push(g); joue([g]);
+    clearTimeout(E.tBascule);
+    if (E.prefs.cochesAuto) E.tBascule = setTimeout(valideCoches, 1000);
+    dessine();
+  }
+  function valideCoches() {
+    clearTimeout(E.tBascule);
+    if (!E.attente.length) return;
+    if (E.vol.length || document.body.classList.contains('verrou')) { E.tBascule = setTimeout(valideCoches, 300); return; }   // un lot à la fois
+    E.vol = E.attente; E.attente = [];
+    vscode.postMessage({ t: 'basculeLot', gestes: E.vol });
+    dessine();
+  }
+  function annuleCoches() {                         // l'état relu remet l'écran au profil
+    clearTimeout(E.tBascule);
+    E.attente = [];
+    vscode.postMessage({ t: 'actualise' });
+    dessine();
+  }
+  /** Barre des coches en attente : combien de mods changent, « Valider », « Annuler ». */
+  function barreAttente() {
+    const z = $('attente');
+    if (!z) return;
+    const enVol = E.vol.length > 0, n = E.attente.length;
+    z.classList.toggle('on', n > 0 || enVol);
+    if (!n && !enVol) { z.innerHTML = ''; return; }
+    const touches = new Set(E.attente.map((g) => g.mod || 'pile:' + g.section)).size;
+    z.innerHTML = enVol && !n ? `<span>${T`Coches envoyées au profil…`}</span>`
+      : `<b>${N(touches, '{n} changement en attente', '{n} changements en attente')}</b><span>${T`Le profil ne change pas avant « Valider » ; le plan et les analyses non plus.`}</span><span class="pousse"></span>`
+        + `<button class="plein" data-coches="valide"${enVol ? ' disabled' : ''}>${T`Valider`}</button><button data-coches="annule"${enVol ? ' disabled' : ''}>${T`Annuler`}</button>`;
   }
   $('liste').addEventListener('change', (e) => {
     const t = e.target;
@@ -2388,15 +2519,14 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       for (const r of E.data.mods) if (cochable(r) && r.section === t.dataset.pileCase && garde(r)) { if (t.checked) E.lot.add(r.cle); else E.lot.delete(r.cle); }
       dessine();
     } else if (t.dataset.case) {
-      // les cases cochées à la suite partent ensemble, après un court silence : aucune relecture ne vient défaire une coche
-      const r = E.data.mods.find((x) => x.cle === t.dataset.case);
-      if (r) r.actif = t.checked;
-      E.attente.set(t.dataset.case, t.checked);
-      clearTimeout(E.tBascule);
-      E.tBascule = setTimeout(envoieBascules, 700);
+      coche({ mod: t.dataset.case, valeur: t.checked });   // en attente : aucune relecture ne vient défaire une coche
     } else if (t.dataset.pileCase) {
-      vscode.postMessage({ t: 'bascule', section: t.dataset.pileCase, valeur: t.checked });
+      coche({ section: t.dataset.pileCase, valeur: t.checked });
     }
+  });
+  $('attente').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-coches]');
+    if (b) (b.dataset.coches === 'valide' ? valideCoches : annuleCoches)();
   });
   $('liste').addEventListener('click', (e) => {
     if (e.target.dataset.pileCase) return e.stopPropagation();   // la case de pile ne plie pas la pile
@@ -2491,7 +2621,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   $('volet').addEventListener('click', (e) => {
     const d = e.target.dataset;
     if (d.plie) return plieTout($('volet'));
-    if (d.ferme) ferme();
+    if (d.filtre) { E.filtre = d.filtre; E.lot.clear(); dessine(); }   // « Les voir dans la liste » du plan
+    else if (d.ferme) ferme();
     else if (d.ctmod) { voletContenu({ cle: d.ctmod, data: null, vers: {}, dit: '' }); vscode.postMessage({ t: 'contenu', cle: d.ctmod }); }
     else if (d.fomodmod) ouvreFomod(d.fomodmod);
     else if (d.foimage && E.volet && E.volet.t === 'fomod') {
@@ -2519,6 +2650,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     else if (d.montre) vscode.postMessage({ t: 'montre', chemin: d.montre });
     else if (d.nexus) vscode.postMessage({ t: 'nexus', id: d.nexus });
     else if (d.reqignore || d.reqreprend) { e.target.disabled = true; vscode.postMessage({ t: 'prerequisIgnore', cle: $('volet').dataset.cle, requis: d.reqignore || d.reqreprend, valeur: !!d.reqignore }); }
+    else if (d.reqignorepartout || d.reqreprendpartout) { e.target.disabled = true; vscode.postMessage({ t: 'prerequisIgnore', partout: true, cle: $('volet').dataset.cle, requis: d.reqignorepartout || d.reqreprendpartout, valeur: !!d.reqignorepartout }); }
+    else if (d.reqtenu || d.reqoublie) vscode.postMessage({ t: 'prerequisTenu', cle: $('volet').dataset.cle, requis: d.reqtenu || d.reqoublie, nom: d.nom || '', valeur: !!d.reqtenu });
     else if (d.zipnom) vscode.postMessage({ t: 'zipRenomme', cle: d.zipnom });
     else if (d.zippile) vscode.postMessage({ t: 'changePile', cle: d.zippile });
     else if (d.reqlit) { e.target.disabled = true; e.target.textContent = T('Lecture de Nexus…'); vscode.postMessage({ t: 'prerequisLit', cle: d.reqlit }); }
@@ -2592,12 +2725,12 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       const cles = [...E.lot].filter((k) => { const r = E.data.mods.find((x) => x.cle === k); return r && (genre ? r.genre !== genre : !!r.lieu); });
       vscode.postMessage({ t: 'deplaceLot', vers: l.dataset.lotvers, cles, retour: 'liste' });   // les cases restent : la page se verrouille, puis l'état relu les retire
     } else if (e.target.closest('button[data-lotactive]')) {   // mods coupés cochés : activés au profil par la voie des cases, un seul état relu
-      for (const k of [...E.lot]) {
+      for (const k of [...E.lot]) {                 // un bouton du lot : un geste voulu, envoyé tout de suite avec les coches en attente
         const r = E.data.mods.find((x) => x.cle === k);
         if (!r || r.lieu) continue;
-        r.actif = true; E.attente.set(k, true); E.lot.delete(k);
+        E.attente.push({ mod: k, valeur: true }); joue([{ mod: k, valeur: true }]); E.lot.delete(k);
       }
-      clearTimeout(E.tBascule); envoieBascules(); dessine();
+      valideCoches(); dessine();
     } else if (e.target.closest('button[data-lotsuppr]')) {
       vscode.postMessage({ t: 'supprime', cles: [...E.lot].filter((k) => { const r = E.data.mods.find((x) => x.cle === k); return r && r.genre === 'retiré'; }) });
     } else if (e.target.closest('button[data-lotvide]')) { E.lot.clear(); dessine(); }
@@ -2623,7 +2756,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     } else if (m.t === 'etat') {
       if (E.regle && E.regle.premier) fermeReglages();
       E.data = m.data; E.profil = m.data.profil; E.profils = m.profils; E.ecarts = m.ecarts;
-      for (const P of [E.vol, E.attente]) for (const [k, v] of P) { const r = E.data.mods.find((x) => x.cle === k); if (r && !r.lieu) r.actif = v; }   // coches pas encore jouées : gardées à l'écran
+      joue(E.vol.concat(E.attente));                 // coches pas encore jouées par le moteur : gardées à l'écran
       $('actualise').title = (m.veille === false ? `${T('Actualisation automatique coupée (réglage redStack.actualisationAuto).')} `
         : `${T('Red Stack relit seul quand le dépôt, les archives du jeu ou un profil changent.')} `)
         + T`Dernière lecture à ${new Date().toLocaleTimeString()}${m.auto ? ` ${T('(automatique)')}` : ''}. Clic : relire maintenant.`;
@@ -2690,6 +2823,12 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       if (E.volet && E.volet.t === 'fomod' && E.volet.K.cle === m.cle) { E.volet.K.images[m.entree] = m.image || ''; voletFomod(E.volet.K); }
     } else if (m.t === 'theme') {
       etatTheme(m.data);
+      if (m.data) {                                 // unités et envoi des coches : la liste suit tout de suite
+        const avant = JSON.stringify(E.prefs);
+        E.prefs = { unites: m.data.unites || 'langue', cochesAuto: !!m.data.cochesAuto };
+        if (avant !== JSON.stringify(E.prefs) && E.data) dessine();
+        if (E.prefs.cochesAuto && E.attente.length) { clearTimeout(E.tBascule); E.tBascule = setTimeout(valideCoches, 1000); }
+      }
     } else if (m.t === 'nxm') {
       etatNxm(m.data);
     } else if (m.t === 'majOccupe') {
@@ -2727,7 +2866,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       $('alerte').className = ''; ferme();
       if (E.volet && E.volet.t === 'journal') vscode.postMessage({ t: 'journal' });
     } else if (m.t === 'basculeFait') {
-      E.vol = new Map();
+      E.vol = [];
+      barreAttente();
     } else if (m.t === 'verrou') {                  // un geste écrit le dépôt, le magasin ou le jeu : rien ne se coche ni ne se clique d'ici sa fin
       document.body.classList.toggle('verrou', !!m.on);
       for (const x of document.querySelectorAll('body > header, #resume, #puces, body > main, body > section.vue')) x.inert = !!m.on;

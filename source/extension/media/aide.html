@@ -110,10 +110,13 @@ a { color: var(--bleu); }
 </ul>
 <h3>Les cases</h3>
 <ul>
-<li>La case d'une ligne active ou coupe un mod. La case d'un titre de pile active ou coupe toute la pile.</li>
-<li>Vous pouvez cocher plusieurs mods à la suite : Red Stack attend un court silence, puis joue toutes vos coches ensemble et relit l'état une seule fois. Aucune coche n'est défaite en route.</li>
+<li>La case d'une ligne active ou coupe un mod. La case d'un titre de pile active ou coupe toute la pile ; remise, la pile revient comme elle était, et un mod que vous aviez coupé avant elle le reste.</li>
+<li>Vos coches attendent : l'écran les montre tout de suite, et une barre sous les puces compte les changements. Rien ne change au profil avant <b class="b">Valider</b> ; <b class="b">Annuler</b> rend l'écran au profil. Cochez et décochez autant de mods et de piles que vous voulez : rien ne se calcule en route, le plan ne se recalcule qu'une fois, et aucune coche n'est défaite. Tant que des coches attendent, <b class="b">Aperçu du plan</b> et le choix du profil sont grisés.</li>
+<li>Pour que les coches partent seules après une seconde de pause, cochez la case de la section <a href="#reglages">« Affichage »</a> des Réglages.</li>
+<li>Couper un mod pour un essai ne perd pas ses réglages. Un fichier de réglages modifié en jeu reste dans le jeu ; une retouche faite par le mod reste dans son arbre du magasin, et revient quand vous le recochez. Ses choix (options d'un pack, installateur FOMOD, noms) restent au profil : recoché, il revient tel qu'il était posé.</li>
 <li><b>Pendant qu'un geste écrit</b> (parquer, remonter, retirer, renommer, appliquer…), un bandeau le dit et la page est verrouillée de la confirmation à la fin du geste : rien ne se coche ni ne se clique. Elle se rouvre seule.</li>
 <li>Un clic sur le titre d'une pile la plie ou la déplie. Un clic sur une ligne ouvre <a href="#detail">le détail du mod</a>.</li>
+<li>Le titre d'une pile compte ses mods actifs sur ses zips, et le poids des actifs. Sous un filtre ou une recherche qui cache des lignes, il compte ce qui est montré et son poids ; son survol redonne les chiffres de la pile entière.</li>
 </ul>
 <h3>La colonne « État »</h3>
 <table>
@@ -133,7 +136,7 @@ a { color: var(--bleu); }
 <ul>
 <li><b>▼ ▲</b> sur une ligne : ce mod perd ou gagne des ressources contre d'autres archives. <b>⇄</b> : ses propres archives se recouvrent entre elles. Le survol détaille, le clic ouvre <a href="#conflits">l'analyse des conflits</a> sur ce mod.</li>
 <li>La puce <b>FOMOD</b> signale un zip posé par <a href="#fomod">son installateur</a>.</li>
-<li>La puce <b>⚠ prérequis</b> (rouge) signale un mod actif à qui il manque un cadre (Cyber Engine Tweaks, RED4ext, redscript…) : il ne se chargera pas. La puce <b>prérequis ?</b> (ambre) signale qu'un mod que l'auteur déclare requis sur Nexus n'est pas actif. Le filtre <b>Prérequis à voir</b> ne montre que ces mods ; <a href="#prerequis">le détail du mod</a> dit ce qui manque.</li>
+<li>La puce <b>⚠ prérequis</b> (rouge) signale un mod actif à qui il manque un cadre (Cyber Engine Tweaks, RED4ext, redscript…) : il ne se chargera pas. La puce <b>prérequis ?</b> (ambre) signale qu'un mod que l'auteur déclare requis sur Nexus n'est pas actif. Le survol d'une puce nomme ce qui manque. Le filtre <b>Prérequis à voir</b> ne montre que ces mods ; <a href="#prerequis">le détail du mod</a> dit ce qui manque et d'où vient chaque prérequis.</li>
 <li>Les puces sous l'en-tête filtrent par état ; la ligne de chiffres résume le profil. <b>Nouveaux</b> montre les zips des dossiers d'arrivée et ceux de la pile que le profil ne connaît pas encore ; <b>Parqués</b> et <b>Retirés</b> montrent le contenu des dossiers des parqués et des retirés.</li>
 <li>Un clic sur un en-tête de colonne trie ; le troisième clic rend l'ordre du dépôt.</li>
 <li><b class="b">⇕ Tout plier / déplier</b>, sur la ligne des chiffres, replie toutes les piles d'un coup ; si tout est déjà replié, il déplie tout. Dans « Mises à jour » et « Arrivages », il replie les bandes de pile. Le même bouton replie les lignes des onglets « Conflits » et « Scripts et tweaks », et un <b class="b">⇕</b> en tête d'un volet fait de même pour ses lignes (historique, plan, dossiers du détail d'un mod).</li>
@@ -180,7 +183,7 @@ a { color: var(--bleu); }
 <ul>
 <li><b>Déclaré sur Nexus</b> : la liste que l'auteur donne sur la page du mod. Elle est lue en même temps que les mises à jour (vue « Mises à jour »), ou pour un mod seul par <b class="b">Lire sur Nexus</b> ; aucune clé d'API n'est demandée. Nexus ne donne aucune version minimale, et les auteurs y rangent aussi ce qu'ils conseillent : seule leur note le dit. Red Stack marque « optionnel » un prérequis dont la note le laisse entendre, et ne le compte jamais comme un défaut.</li>
 <li><b>Déduit de ses fichiers</b> : un cadre se reconnaît à la place de ce que le zip pose (un script Lua dans le dossier des mods de Cyber Engine Tweaks, un <code>.reds</code> sous <code>r6/scripts</code>, un tweak sous <code>r6/tweaks</code>, un <code>.xl</code>, un greffon sous <code>red4ext/plugins</code>, une entrée sous <code>r6/input</code>, un son sous <code>r6/audioware</code>, un REDmod). Cette lecture se passe de Nexus : elle vaut aussi pour un mod sans numéro.</li>
-<li><b>Lu dans son code</b> : ce que les scripts du zip appellent d'un autre zip du dépôt. Un module Redscript importé (<code>import Module.*</code>), une classe ou une fonction globale qu'un autre zip déclare, un <code>ModuleExists("…")</code>, un mod CET appelé par <code>GetMod("…")</code>, un objet TweakXL bâti (<code>$base</code>) sur celui d'un autre mod ou qui le cite. La ligne dit où c'est vu : fichier du zip, ligne, nom appelé. Un usage toujours gardé (<code>@if(ModuleExists(…))</code>, <code>ModuleExists</code>, un <code>GetMod</code> testé avant usage) rend le prérequis optionnel : le mod s'en passe. Ce que le jeu de base porte déjà (ses scripts, sa base de données, Phantom Liberty compris) n'est le prérequis de personne.</li>
+<li><b>Lu dans son code</b> : ce que les scripts du zip appellent d'un autre zip du dépôt. Un module Redscript importé (<code>import Module.*</code>), une classe ou une fonction globale qu'un autre zip déclare, un <code>ModuleExists("…")</code>, un mod CET appelé par <code>GetMod("…")</code>, un objet TweakXL bâti (<code>$base</code>) sur celui d'un autre mod ou qui le cite. La ligne dit où c'est vu : fichier du zip, ligne, nom appelé. Un usage toujours gardé (<code>@if(ModuleExists(…))</code>, <code>ModuleExists</code>, un <code>GetMod</code> testé avant usage) n'est pas un prérequis mais une <b>compatibilité</b> : le mod se sert de l'autre s'il est là, et s'en passe sinon. Les compatibilités sont listées à part, repliées sous « Compatible avec… », avec leur preuve ; elles ne comptent dans aucune alerte ni dans aucune chaîne. Ce que le jeu de base porte déjà (ses scripts, sa base de données, Phantom Liberty compris) n'est le prérequis de personne.</li>
 </ul>
 <table>
 <tr><th>actif</th><td>Un zip actif du profil le fournit.</td></tr>
@@ -191,6 +194,7 @@ a { color: var(--bleu); }
 <tr><th>hors Nexus</th><td>Prérequis extérieur à Nexus (ReShade…) ou d'un autre jeu : Red Stack ne peut pas le contrôler.</td></tr>
 </table>
 <p>« Exigé par » liste, à l'inverse, les mods du dépôt qui ont besoin de celui-ci ; un mod coupé que des mods actifs exigent le dit en rouge. Un prérequis que vous avez sous un autre zip (un pack, une version retouchée sans numéro Nexus) reste dit « absent » : Red Stack ne reconnaît un mod de Nexus qu'au numéro porté par le nom du zip. Dans ce cas, ou si vous n'en voulez pas, <b class="b">Ignorer</b> sur sa ligne le fait taire pour ce mod : il reste listé, marqué « ignoré », ne lève plus de puce ni d'alerte au plan, et le choix suit le mod d'une version à l'autre ; <b class="b">Ne plus ignorer</b> le rend.</p>
+<p>Deux gestes valent pour <b>tous</b> les mods qui déclarent ce prérequis. <b class="b">Ignorer partout</b> le fait taire chez tous (un mod abandonné que de vieux mods citent encore) ; <b class="b">Ne plus ignorer partout</b> le rend. <b class="b">Tenu par…</b> désigne le zip qui le tient : une reprise sous un autre numéro Nexus (de vieux mods réclament « Material and Texture Override », que sa reprise « Crashes Resolved » remplace), ou un pack. Vous choisissez le zip dans une liste de VS Code ; le prérequis prend alors l'état de ce zip, pour tous les mods, et la ligne le dit. <b class="b">Oublier « tenu par »</b> défait le choix. Un cadre (Cyber Engine Tweaks, RED4ext…) ne se désigne pas : il se reconnaît à ses fichiers. Ces choix sont notés dans <code>config.json</code> (<code>requis_ignores</code>, <code>requis_tenus</code>).</p>
 <p><b class="b">Ce qui tombe sans lui…</b> et <b class="b">Tout ce qu'il lui faut…</b> ouvrent la <a href="#dependances">chaîne des prérequis</a> de ce mod, en liste ou en graphe.</p>
 <h3>Les boutons du détail</h3>
 <ul>
@@ -216,7 +220,7 @@ a { color: var(--bleu); }
 <tr><th>modlist.txt</th><td>Le fichier d'ordre de chargement à écrire ou à retirer, si le profil le tient.</td></tr>
 <tr><th>conflits</th><td>Deux mods actifs veulent le même fichier, contenu différent, sans priorité dite. À trancher avant d'appliquer.</td></tr>
 <tr><th>mods coupés</th><td>Une ligne par mod coupé : ce qui sort du jeu, ce qu'un autre mod reprend à l'identique, ce qu'un autre tient déjà.</td></tr>
-<tr><th>prérequis</th><td>Les mods actifs à qui il manque un cadre, et ceux dont un mod déclaré requis est coupé dans ce profil. Rien n'est bloqué : c'est un avertissement avant d'écrire.</td></tr>
+<tr><th>prérequis</th><td>Les mods actifs à qui il manque un cadre, et ceux dont un mod déclaré requis est coupé dans ce profil. Rien n'est bloqué : c'est un avertissement avant d'écrire. Un prérequis déclaré qu'aucun zip actif du dépôt ne porte (absent, ou seulement parqué) n'y est pas nommé, mais compté sur une ligne à part, avec <b class="b">Les voir dans la liste</b> : il est souvent tenu sous un autre nom, et le filtre « Prérequis à voir » le montre.</td></tr>
 </table>
 <h3>Appliquer</h3>
 <ul>
@@ -410,7 +414,7 @@ a { color: var(--bleu); }
 <li>À l'ouverture, la liste des <b>socles</b> : les mods dont dépendent d'autres mods actifs, du plus exigé au moins exigé. Un clic sur un nom montre sa chaîne ; <b class="b">← Socles</b> y revient. Depuis le détail d'un mod, <b class="b">Ce qui tombe sans lui…</b> et <b class="b">Tout ce qu'il lui faut…</b> ouvrent directement sa chaîne.</li>
 <li><b class="b">Ce qui tombe sans lui</b> : palier 1, les mods actifs qui l'exigent ; palier 2, ceux qui exigent un mod du palier 1 ; et ainsi de suite. Un mod tombe quand <b>tous</b> les zips actifs qui tiennent un de ses prérequis fermes sont tombés : si un autre zip actif fournit la même chose, il reste. Les <b>amputés</b> perdent seulement un prérequis optionnel : ils se chargent, sans la partie qui s'en sert.</li>
 <li><b class="b">Ce qu'il lui faut</b> : ce que le mod exige, puis ce que ses prérequis exigent. Un prérequis que rien dans le dépôt ne fournit est une feuille, avec son état (absent, coupé, hors Nexus).</li>
-<li><b class="b">Liste</b> : un bloc par palier, chaque mod avec ce par quoi il tombe (ou pour qui il est exigé) et le nom du prérequis ; <b class="b">Sa chaîne</b> repart de lui. <b class="b">Graphe</b> : une colonne par palier, le mod de départ à gauche ; un trait plein est un prérequis ferme, un pointillé un prérequis optionnel. Le survol d'un mod fait ressortir ses traits, un clic repart de lui ; <b>−</b> et <b>+</b> règlent la taille.</li>
+<li><b class="b">Liste</b> : un bloc par palier, chaque mod avec ce par quoi il tombe (ou pour qui il est exigé), le nom du prérequis, d'où vient le lien (déclaré sur Nexus, déduit de ses fichiers, lu dans son code) et, s'il est lu dans le code, son fichier et sa ligne ; <b class="b">Sa chaîne</b> repart de lui. Les <b>compatibilités</b> (usage gardé dans le code) sont hors de la chaîne, dans un bloc replié à part. La recherche du haut filtre les lignes, sauf si elle désigne le mod de départ ; un palier filtré dit combien il en montre. <b class="b">Graphe</b> : une colonne par palier, le mod de départ à gauche ; un trait plein est un prérequis ferme, un pointillé un prérequis optionnel. Le survol d'un mod fait ressortir ses traits, un clic repart de lui ; <b>−</b> et <b>+</b> règlent la taille.</li>
 <li>Seuls comptent les mods actifs du profil : un mod coupé ne tourne pas déjà, sa perte ne change rien.</li>
 </ul>
 <div class="note garde">La chaîne vaut ce que valent ses trois sources. Nexus range sous le même mot ce qui est exigé et ce qui est conseillé ; la note de l'auteur seule le dit. Le code se lit sans le compiler : deux mods qui déclarent le même nom sont dits tous les deux, et un nom cité sans servir compte. Ne sont pas lus : les <code>.tweak</code> de l'ancien format, les <code>.xl</code> d'ArchiveXL, les ressources d'une archive tirées d'une autre, le Lua qui appelle Redscript par un nom écrit en texte. La première lecture du code de tout le dépôt prend une demi-minute à une minute (<b class="b">Lire le code</b>) ; ensuite seuls les zips nouveaux ou changés sont relus.</div>
@@ -442,7 +446,7 @@ a { color: var(--bleu); }
 
 <section id="reglages" data-groupe="Réglages">
 <h2>Réglages</h2>
-<p><b class="b">Réglages</b> ouvre une page pleine. Presque tout se valide par <b class="b">Enregistrer</b>, en bas ; les deux premières sections, « Langue » et « Thème », et les boutons d'action (sauvegardes, référence, liens nxm://) agissent tout de suite.</p>
+<p><b class="b">Réglages</b> ouvre une page pleine. Presque tout se valide par <b class="b">Enregistrer</b>, en bas ; les trois premières sections, « Langue », « Thème » et « Affichage », et les boutons d'action (sauvegardes, référence, liens nxm://) agissent tout de suite.</p>
 <h3 id="langue">Langue</h3>
 <ul>
 <li>La page, la barre latérale et les messages de Red Stack existent en onze langues : <b>français</b>, <b>anglais</b>, allemand, espagnol, portugais du Brésil, italien, polonais, russe, chinois simplifié, japonais et coréen. <b>Automatique</b> suit la langue d'affichage de VS Code ; une langue que Red Stack n'a pas passe en anglais.</li>
@@ -456,6 +460,11 @@ a { color: var(--bleu); }
 <li>Deux thèmes de couleurs complets viennent avec l'extension : <b>Red Stack Rouge</b> et <b>Red Stack Jaune</b>. Un bouton active chacun, tout de suite, pour toutes vos fenêtres VS Code.</li>
 <li><b class="b">Autre thème…</b> ouvre la liste de tous les thèmes installés (celle de <kbd>Ctrl</kbd>+<kbd>K</kbd> <kbd>Ctrl</kbd>+<kbd>T</kbd>), pour revenir au vôtre. La page Red Stack suit n'importe quel thème.</li>
 <li><b>Icônes de la barre d'activité en couleur</b> : avec un thème Red Stack, toutes les icônes de la barre de gauche prennent la couleur d'accent, la même que celle des boutons ; l'icône active se reconnaît à son trait. Décochée, seule l'icône active est en couleur.</li>
+</ul>
+<h3 id="affichage">Affichage</h3>
+<ul>
+<li><b>Unités des poids</b> : celles de la langue de la page, en base 1000 (d'office) ; les octets, comme l'Explorateur de Windows en français (Ko, Mo, Go, en base 1024) ; ou les bytes (KB, MB, GB, en base 1024). Toute la page suit tout de suite.</li>
+<li><b>Envoyer les coches de la liste seules, après une seconde de pause</b> : décochée d'office, vos coches attendent <b class="b">Valider</b> dans la barre sous les puces. Cochée, elles partent seules dès que vous vous arrêtez une seconde.</li>
 </ul>
 <h3>Dossiers</h3>
 <ul>
@@ -514,6 +523,8 @@ a { color: var(--bleu); }
 <tr><th><code>redStack.donnees</code></th><td>Dossier des données. Vide : le dossier de stockage de l'extension.</td></tr>
 <tr><th><code>redStack.actualisationAuto</code></th><td>Relire seul quand le disque change (coché d'office).</td></tr>
 <tr><th><code>redStack.barreEnCouleur</code></th><td>Icônes de la barre d'activité à la couleur d'accent (aussi dans « Réglages », « Thème »).</td></tr>
+<tr><th><code>redStack.unites</code></th><td>Unités des poids : <code>langue</code>, <code>octets</code> (Ko, Mo, Go) ou <code>bytes</code> (KB, MB, GB) ; aussi dans « Réglages », « Affichage ».</td></tr>
+<tr><th><code>redStack.cochesAuto</code></th><td>Coches de la liste envoyées seules après une seconde de pause, au lieu d'attendre « Valider » (aussi dans « Réglages », « Affichage »).</td></tr>
 <tr><th><code>redStack.langue</code></th><td>Langue de l'interface : <code>auto</code> (celle de VS Code), <code>fr</code>, <code>en</code>, <code>de</code>, <code>es</code>, <code>pt-br</code>, <code>it</code>, <code>pl</code>, <code>ru</code>, <code>zh-cn</code>, <code>ja</code> ou <code>ko</code> (aussi dans « Réglages », « Langue »).</td></tr>
 <tr><th><code>redStack.moteur</code></th><td>Un autre moteur que celui du paquet (développement).</td></tr>
 </table>

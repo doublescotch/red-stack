@@ -80,7 +80,9 @@ Red Stack reads the zips where you file them, does not copy them and does not mo
   and in the plan preview. Requirements are also read in the code of the zips: a Redscript module
   imported, a global class or function another zip declares, `ModuleExists`, a CET mod called by
   `GetMod`, a TweakXL item built on another mod's item; each one says the file and line where it is
-  seen, and a use guarded by `@if` or a tested `GetMod` counts as optional.
+  seen. A use guarded by `@if` or a tested `GetMod` is a compatibility, not a requirement: it is
+  shown apart and counts nowhere. A requirement can be ignored for one mod or for all, and said to be
+  provided by another zip for every mod (a continuation under another Nexus number).
 - “Dependencies”: a separate analysis of the chain of requirements of one mod, as a list or as a
   graph. What falls without it: the active mods that would no longer load, tier by tier (those
   requiring it, then those requiring them…), and the ones that only lose an optional part.
@@ -112,8 +114,8 @@ Red Stack reads the zips where you file them, does not copy them and does not mo
 - The full manual, view by view, opens in a tab: the “?” button of the page, the “Manual” line of
   the side bar, or the command “Red Stack: Manual”.
 
-Ticking a box only changes the profile. The game is written only after the plan preview and a
-confirmation, and only the plan you saw is applied.
+Ticking a box only changes the profile, and only when you confirm your ticks. The game is written
+only after the plan preview and a confirmation, and only the plan you saw is applied.
 
 ## Getting started
 
@@ -155,6 +157,8 @@ are also in the VS Code settings:
 | `redStack.moteur` | Another `red_stack.py` than the packaged one (development) |
 | `redStack.actualisationAuto` | Re-read the repository and the game on its own when the disk changes (ticked by default) |
 | `redStack.barreEnCouleur` | Red Stack themes: every activity bar icon in the accent colour |
+| `redStack.unites` | Size units: `langue` (those of the page), `octets` (Ko, Mo, Go) or `bytes` (KB, MB, GB) |
+| `redStack.cochesAuto` | List ticks sent by themselves after a one-second pause (unticked by default: “Confirm” button) |
 | `redStack.langue` | Interface language: `auto` (that of VS Code), `fr`, `en`, `de`, `es`, `pt-br`, `it`, `pl`, `ru`, `zh-cn`, `ja` or `ko` |
 
 ## Languages

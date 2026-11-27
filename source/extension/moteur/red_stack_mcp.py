@@ -144,7 +144,9 @@ TOOLS = [
                                 "without Nexus. `code` = read in the zip's scripts: a Redscript module imported, a global class or function "
                                 "another zip declares, ModuleExists, a CET mod called by GetMod, a TweakXL record built ($base) on another "
                                 "zip's record; `preuves` = file of the zip and line; a use always guarded (@if, ModuleExists, GetMod tested) "
-                                "is `optionnel`. `par` = the zips of the repository that provide it; `etat` (codes): actif = an active zip "
+                                "is a COMPATIBILITY (`compat` true, also `optionnel`): the mod uses the other one when present and works "
+                                "without it, never counted as missing. `tenu_par` = the identity of the mod the user said holds this "
+                                "requirement for every mod. `par` = the zips of the repository that provide it; `etat` (codes): actif = an active zip "
                                 "provides it, dans le jeu = present in the game but not installed by Red Stack, coupé = its zip is disabled, "
                                 "rangé = its zip is only parked or in an arrivals folder, absent = nowhere, externe = outside Nexus, not "
                                 "checkable. Without `mod`: the frameworks, and the ACTIVE mods missing something (`manque` = frameworks, the mod "
@@ -152,14 +154,21 @@ TOOLS = [
                                 "true reads Nexus first for what is not cached yet (public API, no key).",
          {**P_PROFIL, "mod": {"type": "string", "description": "Text that designates ONE active zip, or its exact key (stack/[folder/]name.zip)"},
           "nexus": {"type": "boolean", "description": "Read the declared requirements on Nexus first (only what is not cached)"},
-          "requis": {"type": "string", "description": "With `mod` and `ignore`: the `ident` of ONE requirement of that mod (as returned in its list)"},
-          "ignore": {"type": "boolean", "description": "With `mod` and `requis`: true = stop counting this requirement for this mod (not needed, or held "
-                                                       "under another zip), false = count it again. Noted in the settings, reversible; the game is not touched."}}),
+          "requis": {"type": "string", "description": "With `ignore` or `tenu_par`: the `ident` of ONE requirement (as returned in a list)"},
+          "ignore": {"type": "boolean", "description": "With `mod` (or `partout`) and `requis`: true = stop counting this requirement for this mod "
+                                                       "(not needed, or held under another zip), false = count it again. Noted in the settings, "
+                                                       "reversible; the game is not touched."},
+          "partout": {"type": "boolean", "description": "With `ignore` and `requis`, without `mod`: the ignore applies to EVERY mod"},
+          "tenu_par": {"type": "string", "description": "With `requis`: exact key of the zip that holds this requirement for every mod (a "
+                                                        "re-upload under another Nexus number, a pack); \"-\" forgets it. Noted in the settings, reversible."}}),
     tool("red_stack_dependances", "Chain of requirements of ONE mod or framework (read only). `sens` chute (default): the ACTIVE mods that "
                                   "would no longer load if it went away, tier by tier (`palier` 1 = those requiring it, 2 = those requiring a "
                                   "tier-1 mod, and so on; a mod falls when ALL active providers of one of its firm requirements fell); "
                                   "`amputes` = mods that only lose an optional requirement. `sens` besoin: everything it needs, step by step. "
-                                  "`noeuds` = {key: {palier, via, nom}}, `liens` = [{de, vers, requis, ferme}]. `code` true reads the code of "
+                                  "`noeuds` = {key: {palier, via, nom}}, `liens` = [{de, vers, requis, ferme, sources, preuve, raison}] "
+                                  "(`preuve` = first file and line read in the code; `raison` of a link that is not firm: note = the "
+                                  "author's note, ignore = ignored by the user). `compat` = compatibilities read in the code under a guard, "
+                                  "OUTSIDE the chain (the mod works without them). `code` true reads the code of "
                                   "every zip not read yet first (half a minute to a minute the first time).",
          {**P_PROFIL, "mod": {"type": "string", "description": "Text that designates ONE zip, or its exact key (stack/[folder/]name.zip)"},
           "cadre": {"type": "string", "description": "Instead of `mod`: a framework code (cet, red4ext, redscript, tweakxl, archivexl, codeware, "
@@ -488,11 +497,17 @@ class Serveur:
         return d
 
     def red_stack_prerequis(self, p):
-        if p.get("requis") and "ignore" in p:       # ne plus compter, ou compter de nouveau, UN prérequis de ce mod
-            if not p.get("mod"):
-                raise ValueError("`requis` and `ignore` need `mod`")
-            cle = self.rs("prerequis", "--profil", p.get("profil") or "actuel", "--mod", p["mod"])["mods"][0]["cle"]
-            self.rs("prerequis", "on" if p["ignore"] else "off", "--profil", p.get("profil") or "actuel", "--cle", cle, "--ignore", "--requis", p["requis"])
+        if p.get("requis") and p.get("tenu_par"):   # tenu par un autre zip, pour tous les mods (ou oublié par « - »)
+            off = p["tenu_par"] == "-"
+            self.rs("prerequis", "off" if off else "on", "--profil", p.get("profil") or "actuel", "--requis", p["requis"], "--tenu-par", p["tenu_par"])
+        elif p.get("requis") and "ignore" in p:     # ne plus compter, ou compter de nouveau, UN prérequis de ce mod (ou de tous)
+            if p.get("partout"):
+                self.rs("prerequis", "on" if p["ignore"] else "off", "--profil", p.get("profil") or "actuel", "--partout", "--ignore", "--requis", p["requis"])
+            elif not p.get("mod"):
+                raise ValueError("`requis` and `ignore` need `mod` or `partout`")
+            else:
+                cle = self.rs("prerequis", "--profil", p.get("profil") or "actuel", "--mod", p["mod"])["mods"][0]["cle"]
+                self.rs("prerequis", "on" if p["ignore"] else "off", "--profil", p.get("profil") or "actuel", "--cle", cle, "--ignore", "--requis", p["requis"])
         d = self.rs("prerequis", "--profil", p.get("profil") or "actuel", *(["--mod", p["mod"]] if p.get("mod") else []),
                     *(["--nexus"] if p.get("nexus") else []))
         if p.get("mod"):                             # un mod : sa liste entière, et qui l'exige (soixante noms, le reste compté)
@@ -518,6 +533,7 @@ class Serveur:
             garde = dict(sorted(noeuds.items(), key=lambda i: i[1]["palier"])[:400])
             d["noeuds_total"], d["noeuds"] = len(noeuds), garde
             d["liens"] = [l for l in d["liens"] if l["de"] in garde and l["vers"] in garde]
+            d["compat"] = [c for c in d.get("compat", []) if c["vers"] in garde]
         return d
 
     def red_stack_sauvegardes(self, p):

@@ -2441,7 +2441,6 @@
  "Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.": "Больше не учитывать это требование для этого мода: оно вам не нужно или есть в другом zip. Обратимо.",
  "Convertir en .zip les archives .7z / .rar cochées, en une confirmation": "Преобразовать отмеченные архивы .7z / .rar в .zip с одним подтверждением",
  "Convertir {0}…": "Преобразовать {0}…",
- "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip>, --requis <identifiant du prérequis>": "prerequis --ignore: on (не учитывать) или off (снова учитывать), --cle <ключ zip>, --requis <идентификатор требования>",
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: у этого мода нет требования «{0}»",
  "{0} : prérequis « {1} » ignoré.": "{0}: требование «{1}» игнорируется.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: требование «{1}» снова учитывается.",
@@ -2737,5 +2736,90 @@
   "many": "{n} предметов, показано {0}: уточните полем фильтра.",
   "other": "{n} предмета, показано {0}: уточните полем фильтра."
  },
- "Cocher ou décocher les objets de ce mod montrés ici": "Отметить или снять отметку с показанных здесь предметов этого мода"
+ "Cocher ou décocher les objets de ce mod montrés ici": "Отметить или снять отметку с показанных здесь предметов этого мода",
+ "Quel zip tient « {0} » ?": "Какой zip обеспечивает «{0}»?",
+ "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "Это требование будет обеспечиваться этим zip для всех модов (обратимо)",
+ "Validez ou annulez d'abord les coches en attente": "Сначала подтвердите или отмените ожидающие отметки",
+ "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Вся стопка: активно {0} из {1}, активные zip-файлы: {2}",
+ "{n} montré": {
+  "one": "показано: {n}",
+  "few": "показано: {n}",
+  "many": "показано: {n}",
+  "other": "показано: {n}"
+ },
+ "Ce prérequis ne sera plus tenu par ce zip, pour aucun mod": "Это требование больше не будет обеспечиваться этим zip ни для одного мода",
+ "Oublier « tenu par »": "Забыть «обеспечено»",
+ "Compter de nouveau ce prérequis, pour tous les mods": "Снова учитывать это требование для всех модов",
+ "Ne plus ignorer partout": "Больше не игнорировать нигде",
+ "Ne plus compter ce prérequis pour aucun mod (un mod abandonné, un prérequis dont vous n'avez pas l'usage). Réversible.": "Больше не учитывать это требование ни для одного мода (заброшенный мод, требование, которое вам не нужно). Обратимо.",
+ "Ignorer partout": "Игнорировать везде",
+ "Désigner le zip qui tient ce prérequis, pour tous les mods : une reprise sous un autre numéro Nexus, un pack. Réversible.": "Указать zip, который обеспечивает это требование для всех модов: переиздание под другим номером Nexus, набор. Обратимо.",
+ "Tenu par…": "Обеспечено…",
+ "tenu, pour tous les mods, par {0} (votre choix)": "обеспечено для всех модов: {0} (ваш выбор)",
+ "ignoré partout": "игнорируется везде",
+ "Compatible avec {n} mod (lu dans son code : il s'en sert s'il est là, s'en passe sinon)": {
+  "one": "Совместим с {n} модом (прочитано в его коде: использует его, если он есть, иначе обходится без него)",
+  "few": "Совместим с {n} модами (прочитано в его коде: использует их, если они есть, иначе обходится без них)",
+  "many": "Совместим с {n} модами (прочитано в его коде: использует их, если они есть, иначе обходится без них)",
+  "other": "Совместим с {n} мода (прочитано в его коде: использует их, если они есть, иначе обходится без них)"
+ },
+ "{n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s'arrête pas pour lui : ce prérequis est souvent tenu sous un autre nom.": {
+  "one": "Ещё {n} активный мод объявляет требование, которого нет ни в одном активном zip библиотеки (отсутствует или только отложено). План из-за него не останавливается: это требование часто обеспечивается под другим именем.",
+  "few": "Ещё {n} активных мода объявляют требование, которого нет ни в одном активном zip библиотеки (отсутствует или только отложено). План из-за них не останавливается: это требование часто обеспечивается под другим именем.",
+  "many": "Ещё {n} активных модов объявляют требование, которого нет ни в одном активном zip библиотеки (отсутствует или только отложено). План из-за них не останавливается: это требование часто обеспечивается под другим именем.",
+  "other": "Ещё {n} активного мода объявляют требование, которого нет ни в одном активном zip библиотеки (отсутствует или только отложено). План из-за них не останавливается: это требование часто обеспечивается под другим именем."
+ },
+ "Les voir dans la liste": "Показать их в списке",
+ "{0}, ligne {1}": "{0}, строка {1}",
+ "optionnel d'après la note de l'auteur": "необязательно, судя по примечанию автора",
+ "Compatibilités, hors de la chaîne": "Совместимости, вне цепочки",
+ "{n} lien lu dans le code, sous garde": {
+  "one": "{n} связь прочитана в коде, под условием",
+  "few": "{n} связи прочитаны в коде, под условием",
+  "many": "{n} связей прочитано в коде, под условием",
+  "other": "{n} связи прочитано в коде, под условием"
+ },
+ "Le code teste si l'autre mod est là (ModuleExists, @if, GetMod) et s'en passe sinon : ce n'est pas un prérequis.": "Код проверяет, есть ли другой мод (ModuleExists, @if, GetMod), и иначе обходится без него: это не требование.",
+ "Affichage": "Отображение",
+ "Celles de la langue de la page (Ko, Mo, Go, base 1000)": "Единицы языка страницы (КБ, МБ, ГБ, основание 1000)",
+ "Octets, comme l'Explorateur de Windows (Ko, Mo, Go, base 1024)": "Octets, как Проводник Windows на французском (Ko, Mo, Go, основание 1024)",
+ "Bytes (KB, MB, GB, base 1024)": "Bytes (KB, MB, GB, основание 1024)",
+ "Unités des poids": "Единицы размеров",
+ "(Réglage <code>redStack.unites</code> de VS Code.)": "(Параметр VS Code <code>redStack.unites</code>.)",
+ "Envoyer les coches de la liste seules, après une seconde de pause": "Отправлять отметки списка автоматически, после секундной паузы",
+ "Décoché : les cases cochées ou décochées s'accumulent, une barre les compte, et rien ne change au profil avant « Valider ». Le plan ne se recalcule qu'une fois.": "Если флажок снят: отмеченные или снятые флажки накапливаются, их подсчитывает панель, и профиль не меняется до «Подтвердить». План пересчитывается только один раз.",
+ "(Réglage <code>redStack.cochesAuto</code> de VS Code.)": "(Параметр VS Code <code>redStack.cochesAuto</code>.)",
+ "Coches envoyées au profil…": "Отправка отметок в профиль…",
+ "{n} changement en attente": {
+  "one": "{n} изменение ожидает",
+  "few": "{n} изменения ожидают",
+  "many": "{n} изменений ожидают",
+  "other": "{n} изменения ожидают"
+ },
+ "Le profil ne change pas avant « Valider » ; le plan et les analyses non plus.": "Профиль не меняется до «Подтвердить»; план и анализы тоже.",
+ "Valider": "Подтвердить",
+ "Annuler": "Отменить",
+ "  {n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »": {
+  "one": "  Ещё {n} активный мод объявляет требование, которого нет ни в одном активном zip библиотеки: фильтр «Требования к проверке»",
+  "few": "  Ещё {n} активных мода объявляют требование, которого нет ни в одном активном zip библиотеки: фильтр «Требования к проверке»",
+  "many": "  Ещё {n} активных модов объявляют требование, которого нет ни в одном активном zip библиотеки: фильтр «Требования к проверке»",
+  "other": "  Ещё {n} активного мода объявляют требование, которого нет ни в одном активном zip библиотеки: фильтр «Требования к проверке»"
+ },
+ "prerequis --tenu-par : on --requis <identifiant du prérequis> --tenu-par <clé du zip qui le tient>, ou off --requis <identifiant> --tenu-par -": "prerequis --tenu-par: on --requis <идентификатор требования> --tenu-par <ключ zip, который его обеспечивает>, или off --requis <идентификатор> --tenu-par -",
+ "Prérequis « {0} » tenu par {1}, pour tous les mods.": "Требование «{0}» обеспечивается {1} для всех модов.",
+ "Prérequis « {0} » : plus tenu par un autre mod.": "Требование «{0}»: больше не обеспечивается другим модом.",
+ "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip> ou --partout, --requis <identifiant du prérequis>": "prerequis --ignore: on (не учитывать) или off (снова учитывать), --cle <ключ zip> или --partout, --requis <идентификатор требования>",
+ "prerequis --tenu-par : un cadre (CET, RED4ext…) se reconnaît à ses fichiers, il ne se désigne pas": "prerequis --tenu-par: фреймворк (CET, RED4ext…) распознаётся по своим файлам, его нельзя указать",
+ "prerequis --tenu-par : aucun mod n'a de prérequis « {0} »": "prerequis --tenu-par: ни у одного мода нет требования «{0}»",
+ "prerequis --ignore : aucun mod n'a de prérequis « {0} »": "prerequis --ignore: ни у одного мода нет требования «{0}»",
+ "Prérequis « {0} » ignoré pour tous les mods.": "Требование «{0}» игнорируется для всех модов.",
+ "Prérequis « {0} » compté de nouveau pour tous les mods.": "Требование «{0}» снова учитывается для всех модов.",
+ "bascule --lot : chaque geste porte mod ou section, et valeur on | off": "bascule --lot: каждое действие содержит mod или section и valeur on | off",
+ "bascule --lot : liste JSON illisible ({0})": "bascule --lot: нечитаемый список JSON ({0})",
+ "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
+  "one": "{n} совместимость прочитана в коде, под условием (вне цепочки):",
+  "few": "{n} совместимости прочитаны в коде, под условием (вне цепочки):",
+  "many": "{n} совместимостей прочитано в коде, под условием (вне цепочки):",
+  "other": "{n} совместимости прочитано в коде, под условием (вне цепочки):"
+ }
 }

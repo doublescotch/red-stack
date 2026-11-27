@@ -8,6 +8,11 @@
   "conf.donnees": "データ フォルダー (プロファイル、インストール記録、config.json)。空欄: 拡張機能のストレージ フォルダー。ページの「設定」ボタンからも設定できます。",
   "conf.actualisationAuto": "スタックで zip が追加・削除・変更されたとき、archive\\pc\\mod が変わったとき、または別のウィンドウや Claude のセッションがプロファイルを書き込んだときに、リポジトリとゲームを自動で読み直します。オフ: ページの ↻ ボタンでのみ読み直します。",
   "conf.barreEnCouleur": "「Red Stack Rouge」と「Red Stack Jaune」テーマ: アクティビティ バー (左側) のアイコンがすべてアクセント カラーになり、アクティブなアイコンはマーカーで区別します。オフ: アクティブなアイコンだけがカラーになります。テーマごとに 1 行を設定 (workbench.colorCustomizations) に書き込み、チェックを外すと削除します。",
+  "conf.unites": "Red Stack のページに表示されるサイズの単位。ページの「設定」ボタンの「表示」セクションからも設定できます。",
+  "conf.unites.langue": "ページの言語の単位 (日本語と英語では GB、フランス語では Go)、基数 1000。",
+  "conf.unites.octets": "Octets、フランス語版の Windows エクスプローラーと同じ: Ko, Mo, Go、基数 1024。",
+  "conf.unites.bytes": "Bytes: KB, MB, GB、基数 1024。",
+  "conf.cochesAuto": "リストのチェック ボックス: 1 秒の間を置いて自動でプロファイルに送信します。オフ: チェックは蓄積され、バーにその数が表示されます。「確定」まではプロファイルは変わりません。",
   "conf.langue.auto": "VS Code の表示言語。Red Stack にない言語の場合は英語になります。",
   "conf.langue": "Red Stack のページ、そのサイド バー、メッセージの言語。ページの「設定」ボタンの「言語」セクションからも設定できます。",
   "accueil": "Red Stack のページがエディターで開きます。\n[Red Stack を開く](command:redStack.ouvrir)\n[マニュアルを読む](command:redStack.aide)"

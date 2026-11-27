@@ -555,6 +555,22 @@ const instantane = () => {
   const eb = await attend('etat', n);
   controle('bascules en lot : jouées dans l\'ordre, le mod finit actif', eb.data.mods.find((r) => r.cle === monde.cle).actif === true
     && recus.slice(n).filter((x) => x.t === 'etat').length === 1, recus.slice(n).map((x) => x.t));
+  n = recus.length;                                 // coches validées (1.5.0) : mods et piles dans une file, un seul appel du moteur
+  await libre(); versPage({ t: 'basculeLot', gestes: [{ section: monde.section, valeur: false }, { section: monde.section, valeur: true }, { mod: monde.cle, valeur: true }] });
+  await attend('basculeFait', n);
+  const eg = await attend('etat', n);
+  controle('coches validées : pile coupée puis remise, puis le mod, en un lot ; le mod finit actif, un seul état relu',
+    eg.data.mods.find((r) => r.cle === monde.cle).actif === true && eg.data.mods.find((r) => r.cle === monde.cle).avant_pile === false
+    && recus.slice(n).filter((x) => x.t === 'etat').length === 1, recus.slice(n).map((x) => x.t));
+  n = recus.length;                                 // « Ignorer partout » et « Oublier tenu par » : la voie jusqu'au moteur
+  await libre(); versPage({ t: 'prerequisIgnore', partout: true, cle: monde.cle, requis: 'm:424242', valeur: true });
+  await jusqua(() => recus.slice(n).some((x) => x.t === 'erreur'));
+  controle('ignorer partout un prérequis que personne n\'a : le moteur le refuse, la page le dit',
+    recus.slice(n).some((x) => x.t === 'erreur' && /m:424242/.test(x.message)), recus.slice(n).map((x) => x.message || x.t));
+  n = recus.length;
+  await libre(); versPage({ t: 'prerequisTenu', cle: monde.cle, requis: 'm:424242', valeur: false });
+  await attend('detail', n);
+  controle('oublier « tenu par » : passé au moteur (off, --tenu-par -), la fiche relue', !recus.slice(n).some((x) => x.t === 'erreur'), recus.slice(n).map((x) => x.message || x.t));
   m0 = modales.length; reponse = 'Entree';         // changer de pile : une liste des autres piles, puis la confirmation ; Entrée n'écrit rien
   const ZMONDE = path.join(DEPOT, ...monde.cle.split('/'));
   await libre(); versPage({ t: 'changePile', cle: monde.cle });
@@ -670,6 +686,17 @@ const instantane = () => {
   const th2 = (await attend('theme', n)).data;
   controle('thème inconnu refusé, case des icônes en couleur notée', reglagesPoste.colorTheme === 'Red Stack Rouge' && reglagesPoste.barreEnCouleur === true && th2.barre === true, th2);
   delete reglagesPoste.colorTheme; delete reglagesPoste.barreEnCouleur;
+  n = recus.length;                                 // section « Affichage » (1.5.0) : unités et envoi des coches, écrits dans les réglages
+  versPage({ t: 'theme', unites: 'octets', cochesAuto: true });
+  const th3 = (await attend('theme', n)).data;
+  n = recus.length;
+  versPage({ t: 'theme', unites: 'nimporte' });
+  const th4 = (await attend('theme', n)).data;
+  controle('affichage : unités en octets et coches seules notées, une unité inconnue ignorée ; la page les reçoit',
+    reglagesPoste.unites === 'octets' && reglagesPoste.cochesAuto === true && th3.unites === 'octets' && th3.cochesAuto === true && th4.unites === 'octets', [th3, th4]);
+  versPage({ t: 'theme', unites: 'langue', cochesAuto: false });
+  await jusqua(() => reglagesPoste.unites === undefined && reglagesPoste.cochesAuto === undefined);
+  controle('affichage remis d\'office : les deux réglages retirés', reglagesPoste.unites === undefined && reglagesPoste.cochesAuto === undefined, reglagesPoste);
   // le manuel : un onglet à lui, page entière (ni nonce ni version restés en gabarit), rouvert une seule fois
   const pageMessages = versPage, crees = etat.crees;
   n = recus.length;

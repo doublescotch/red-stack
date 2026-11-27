@@ -8,6 +8,11 @@
   "conf.donnees": "Data folder (profiles, install registry, config.json). Empty: the extension's storage folder. Can also be set from the page, \"Settings\" button.",
   "conf.actualisationAuto": "Re-read the repository and the game on its own when a zip arrives, leaves or changes in a stack, when archive\\pc\\mod changes, or when a profile is written by another window or a Claude session. Unchecked: only the ↻ button of the page re-reads.",
   "conf.barreEnCouleur": "\"Red Stack Rouge\" and \"Red Stack Jaune\" themes: every activity bar icon (on the left) takes the accent colour, the active icon is told by its marker. Unchecked: only the active icon is coloured. Writes one line per theme in your settings (workbench.colorCustomizations), removed when the box is unchecked.",
+  "conf.unites": "Units of the sizes shown by the Red Stack page. Can also be set from the page, \"Settings\" button, \"Display\" section.",
+  "conf.unites.langue": "Those of the page language (Go in French, GB in English), in base 1000.",
+  "conf.unites.octets": "Octets, as in Windows Explorer in French: Ko, Mo, Go, in base 1024.",
+  "conf.unites.bytes": "Bytes: KB, MB, GB, in base 1024.",
+  "conf.cochesAuto": "List boxes: sent to the profile by themselves after a one-second pause. Unchecked: they pile up, a bar counts them, and nothing changes in the profile before \"Confirm\".",
   "conf.langue.auto": "VS Code's display language; a language Red Stack does not have falls back to English.",
   "conf.langue": "Language of the Red Stack page, its side bar and its messages. Can also be set from the page, \"Settings\" button, \"Language\" section.",
   "accueil": "The Red Stack page opens in the editor.\n[Open Red Stack](command:redStack.ouvrir)\n[Read the manual](command:redStack.aide)"

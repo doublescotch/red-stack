@@ -1886,7 +1886,6 @@
  "Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.": "이 mod에서 이 필수 항목을 더 이상 집계하지 않습니다. 필요하지 않거나 다른 zip에 들어 있는 경우입니다. 되돌릴 수 있습니다.",
  "Convertir en .zip les archives .7z / .rar cochées, en une confirmation": "선택한 .7z / .rar 압축 파일을 한 번의 확인으로 .zip으로 변환",
  "Convertir {0}…": "{0} 변환…",
- "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip>, --requis <identifiant du prérequis>": "prerequis --ignore: on(집계 안 함) 또는 off(다시 집계), --cle <zip 키>, --requis <필수 항목 식별자>",
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: 이 mod에는 필수 항목 “{0}”이(가) 없습니다",
  "{0} : prérequis « {1} » ignoré.": "{0}: 필수 항목 “{1}” 무시됨.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: 필수 항목 “{1}” 다시 집계됨.",
@@ -2104,5 +2103,69 @@
  "{n} objet, {0} montrés : affinez par le champ de filtre.": {
   "other": "아이템 {n}개, {0}개 표시: 필터 입력란으로 범위를 좁히세요."
  },
- "Cocher ou décocher les objets de ce mod montrés ici": "여기에 표시된 이 mod의 아이템을 선택하거나 선택 해제"
+ "Cocher ou décocher les objets de ce mod montrés ici": "여기에 표시된 이 mod의 아이템을 선택하거나 선택 해제",
+ "Quel zip tient « {0} » ?": "“{0}”을(를) 제공하는 zip은 무엇입니까?",
+ "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "모든 mod에 대해 이 zip이 이 필수 항목을 제공하는 것으로 합니다(되돌릴 수 있음)",
+ "Validez ou annulez d'abord les coches en attente": "먼저 대기 중인 체크를 확정하거나 취소하십시오",
+ "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "스택 전체: {1} 중 활성 {0}개, 활성 zip {2}",
+ "{n} montré": {
+  "other": "{n}개 표시"
+ },
+ "Ce prérequis ne sera plus tenu par ce zip, pour aucun mod": "이제 어떤 mod에 대해서도 이 zip이 이 필수 항목을 제공하는 것으로 보지 않습니다",
+ "Oublier « tenu par »": "“제공처” 해제",
+ "Compter de nouveau ce prérequis, pour tous les mods": "모든 mod에서 이 필수 항목을 다시 집계",
+ "Ne plus ignorer partout": "전체 무시 해제",
+ "Ne plus compter ce prérequis pour aucun mod (un mod abandonné, un prérequis dont vous n'avez pas l'usage). Réversible.": "어떤 mod에서도 이 필수 항목을 집계하지 않습니다(중단된 mod, 사용하지 않는 필수 항목). 되돌릴 수 있습니다.",
+ "Ignorer partout": "전체 무시",
+ "Désigner le zip qui tient ce prérequis, pour tous les mods : une reprise sous un autre numéro Nexus, un pack. Réversible.": "모든 mod에 대해 이 필수 항목을 제공하는 zip을 지정합니다: 다른 Nexus 번호로 이어받은 버전, 팩. 되돌릴 수 있습니다.",
+ "Tenu par…": "제공처…",
+ "tenu, pour tous les mods, par {0} (votre choix)": "모든 mod에 대해 {0}이(가) 제공(사용자 선택)",
+ "ignoré partout": "전체 무시됨",
+ "Compatible avec {n} mod (lu dans son code : il s'en sert s'il est là, s'en passe sinon)": {
+  "other": "mod {n}개와 호환(코드에서 읽음: 상대가 있으면 사용하고, 없으면 사용하지 않음)"
+ },
+ "{n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s'arrête pas pour lui : ce prérequis est souvent tenu sous un autre nom.": {
+  "other": "그 외 활성 mod {n}개가 저장소의 어떤 활성 zip에도 없는 필수 항목을 선언합니다(없거나 보류되어 있을 뿐). 계획은 이 때문에 멈추지 않습니다. 이 필수 항목은 다른 이름으로 제공되는 경우가 많습니다."
+ },
+ "Les voir dans la liste": "목록에서 보기",
+ "{0}, ligne {1}": "{0}, {1}번째 줄",
+ "optionnel d'après la note de l'auteur": "제작자 메모상 선택 사항",
+ "Compatibilités, hors de la chaîne": "호환성, 체인 밖",
+ "{n} lien lu dans le code, sous garde": {
+  "other": "코드에서 읽은 조건부 링크 {n}개"
+ },
+ "Le code teste si l'autre mod est là (ModuleExists, @if, GetMod) et s'en passe sinon : ce n'est pas un prérequis.": "코드가 다른 mod가 있는지 확인하고(ModuleExists, @if, GetMod) 없으면 사용하지 않습니다. 필수 항목이 아닙니다.",
+ "Affichage": "표시",
+ "Celles de la langue de la page (Ko, Mo, Go, base 1000)": "페이지 언어의 단위(KB, MB, GB, 기준 1000)",
+ "Octets, comme l'Explorateur de Windows (Ko, Mo, Go, base 1024)": "Octets, 프랑스어판 Windows 탐색기와 같음(Ko, Mo, Go, 기준 1024)",
+ "Bytes (KB, MB, GB, base 1024)": "Bytes(KB, MB, GB, 기준 1024)",
+ "Unités des poids": "크기 단위",
+ "(Réglage <code>redStack.unites</code> de VS Code.)": "(VS Code 설정 <code>redStack.unites</code>)",
+ "Envoyer les coches de la liste seules, après une seconde de pause": "1초 동안 멈춘 뒤 목록의 체크를 자동으로 보내기",
+ "Décoché : les cases cochées ou décochées s'accumulent, une barre les compte, et rien ne change au profil avant « Valider ». Le plan ne se recalcule qu'une fois.": "체크 해제: 체크하거나 해제한 상자가 쌓이고 막대에 개수가 표시되며, “확정” 전에는 프로필이 바뀌지 않습니다. 계획은 한 번만 다시 계산됩니다.",
+ "(Réglage <code>redStack.cochesAuto</code> de VS Code.)": "(VS Code 설정 <code>redStack.cochesAuto</code>)",
+ "Coches envoyées au profil…": "체크를 프로필로 보내는 중…",
+ "{n} changement en attente": {
+  "other": "대기 중인 변경 {n}개"
+ },
+ "Le profil ne change pas avant « Valider » ; le plan et les analyses non plus.": "“확정” 전에는 프로필이 바뀌지 않으며, 계획과 분석도 마찬가지입니다.",
+ "Valider": "확정",
+ "Annuler": "취소",
+ "  {n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »": {
+  "other": "  그 외 활성 mod {n}개가 저장소의 어떤 활성 zip에도 없는 필수 항목을 선언합니다: “확인할 필수 항목” 필터"
+ },
+ "prerequis --tenu-par : on --requis <identifiant du prérequis> --tenu-par <clé du zip qui le tient>, ou off --requis <identifiant> --tenu-par -": "prerequis --tenu-par: on --requis <필수 항목 식별자> --tenu-par <이를 제공하는 zip 키>, 또는 off --requis <식별자> --tenu-par -",
+ "Prérequis « {0} » tenu par {1}, pour tous les mods.": "필수 항목 “{0}”은(는) 모든 mod에 대해 {1}이(가) 제공합니다.",
+ "Prérequis « {0} » : plus tenu par un autre mod.": "필수 항목 “{0}”: 더 이상 다른 mod가 제공하지 않습니다.",
+ "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip> ou --partout, --requis <identifiant du prérequis>": "prerequis --ignore: on(집계 안 함) 또는 off(다시 집계), --cle <zip 키> 또는 --partout, --requis <필수 항목 식별자>",
+ "prerequis --tenu-par : un cadre (CET, RED4ext…) se reconnaît à ses fichiers, il ne se désigne pas": "prerequis --tenu-par: 프레임워크(CET, RED4ext…)는 파일로 인식되므로 지정할 수 없습니다",
+ "prerequis --tenu-par : aucun mod n'a de prérequis « {0} »": "prerequis --tenu-par: 필수 항목 “{0}”이(가) 있는 mod가 없습니다",
+ "prerequis --ignore : aucun mod n'a de prérequis « {0} »": "prerequis --ignore: 필수 항목 “{0}”이(가) 있는 mod가 없습니다",
+ "Prérequis « {0} » ignoré pour tous les mods.": "필수 항목 “{0}”을(를) 모든 mod에서 무시합니다.",
+ "Prérequis « {0} » compté de nouveau pour tous les mods.": "필수 항목 “{0}”을(를) 모든 mod에서 다시 집계합니다.",
+ "bascule --lot : chaque geste porte mod ou section, et valeur on | off": "bascule --lot: 각 동작에는 mod 또는 section과 valeur on | off가 있어야 합니다",
+ "bascule --lot : liste JSON illisible ({0})": "bascule --lot: 읽을 수 없는 JSON 목록({0})",
+ "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
+  "other": "코드에서 읽은 호환성 {n}개 (조건부, 체인 밖):"
+ }
 }

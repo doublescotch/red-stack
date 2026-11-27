@@ -2441,7 +2441,6 @@
  "Ne plus compter ce prérequis pour ce mod : vous n'en avez pas besoin, ou vous l'avez sous un autre zip. Réversible.": "Nie uwzględniaj już tego wymagania dla tego moda: nie potrzebujesz go albo masz je w innym zipie. Odwracalne.",
  "Convertir en .zip les archives .7z / .rar cochées, en une confirmation": "Przekonwertuj zaznaczone archiwa .7z / .rar na .zip, jednym potwierdzeniem",
  "Convertir {0}…": "Konwertuj {0}…",
- "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip>, --requis <identifiant du prérequis>": "prerequis --ignore: on (nie uwzględniaj) lub off (uwzględniaj ponownie), --cle <klucz zipa>, --requis <identyfikator wymagania>",
  "prerequis --ignore : ce mod n'a pas de prérequis « {0} »": "prerequis --ignore: ten mod nie ma wymagania „{0}”",
  "{0} : prérequis « {1} » ignoré.": "{0}: wymaganie „{1}” zignorowane.",
  "{0} : prérequis « {1} » compté de nouveau.": "{0}: wymaganie „{1}” ponownie uwzględniane.",
@@ -2737,5 +2736,90 @@
   "many": "{n} przedmiotów, pokazano {0}: zawęź polem filtra.",
   "other": "{n} przedmiotu, pokazano {0}: zawęź polem filtra."
  },
- "Cocher ou décocher les objets de ce mod montrés ici": "Zaznacz lub odznacz pokazane tutaj przedmioty tego moda"
+ "Cocher ou décocher les objets de ce mod montrés ici": "Zaznacz lub odznacz pokazane tutaj przedmioty tego moda",
+ "Quel zip tient « {0} » ?": "Który zip dostarcza „{0}”?",
+ "Ce prérequis sera tenu par ce zip pour tous les mods (réversible)": "To wymaganie będzie dostarczane przez ten zip dla wszystkich modów (odwracalne)",
+ "Validez ou annulez d'abord les coches en attente": "Najpierw zatwierdź lub anuluj oczekujące zaznaczenia",
+ "Pile entière : {0} actifs sur {1}, {2} de zips actifs": "Cały stos: aktywne {0} z {1}, {2} w aktywnych zipach",
+ "{n} montré": {
+  "one": "{n} pokazany",
+  "few": "{n} pokazane",
+  "many": "{n} pokazanych",
+  "other": "{n} pokazanego"
+ },
+ "Ce prérequis ne sera plus tenu par ce zip, pour aucun mod": "To wymaganie nie będzie już dostarczane przez ten zip, dla żadnego moda",
+ "Oublier « tenu par »": "Zapomnij „dostarczane przez”",
+ "Compter de nouveau ce prérequis, pour tous les mods": "Ponownie uwzględniaj to wymaganie, dla wszystkich modów",
+ "Ne plus ignorer partout": "Przestań ignorować wszędzie",
+ "Ne plus compter ce prérequis pour aucun mod (un mod abandonné, un prérequis dont vous n'avez pas l'usage). Réversible.": "Nie uwzględniaj już tego wymagania dla żadnego moda (porzucony mod, wymaganie, którego nie potrzebujesz). Odwracalne.",
+ "Ignorer partout": "Ignoruj wszędzie",
+ "Désigner le zip qui tient ce prérequis, pour tous les mods : une reprise sous un autre numéro Nexus, un pack. Réversible.": "Wskaż zip, który dostarcza to wymaganie, dla wszystkich modów: kontynuację pod innym numerem Nexus, paczkę. Odwracalne.",
+ "Tenu par…": "Dostarczane przez…",
+ "tenu, pour tous les mods, par {0} (votre choix)": "dostarczane, dla wszystkich modów, przez {0} (z Twojego wyboru)",
+ "ignoré partout": "zignorowany wszędzie",
+ "Compatible avec {n} mod (lu dans son code : il s'en sert s'il est là, s'en passe sinon)": {
+  "one": "Zgodny z {n} modem (odczytane z jego kodu: korzysta z niego, jeśli jest obecny, a bez niego się obywa)",
+  "few": "Zgodny z {n} modami (odczytane z jego kodu: korzysta z nich, jeśli są obecne, a bez nich się obywa)",
+  "many": "Zgodny z {n} modami (odczytane z jego kodu: korzysta z nich, jeśli są obecne, a bez nich się obywa)",
+  "other": "Zgodny z {n} moda (odczytane z jego kodu: korzysta z nich, jeśli są obecne, a bez nich się obywa)"
+ },
+ "{n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte (absent, ou seulement parqué). Le plan ne s'arrête pas pour lui : ce prérequis est souvent tenu sous un autre nom.": {
+  "one": "{n} inny aktywny mod podaje wymaganie, którego nie zawiera żaden aktywny zip z repozytorium (nieobecne albo tylko zaparkowane). Plan nie zatrzymuje się z jego powodu: to wymaganie często jest dostarczane pod inną nazwą.",
+  "few": "{n} inne aktywne mody podają wymaganie, którego nie zawiera żaden aktywny zip z repozytorium (nieobecne albo tylko zaparkowane). Plan nie zatrzymuje się z ich powodu: to wymaganie często jest dostarczane pod inną nazwą.",
+  "many": "{n} innych aktywnych modów podaje wymaganie, którego nie zawiera żaden aktywny zip z repozytorium (nieobecne albo tylko zaparkowane). Plan nie zatrzymuje się z ich powodu: to wymaganie często jest dostarczane pod inną nazwą.",
+  "other": "{n} innego aktywnego moda podaje wymaganie, którego nie zawiera żaden aktywny zip z repozytorium (nieobecne albo tylko zaparkowane). Plan nie zatrzymuje się z ich powodu: to wymaganie często jest dostarczane pod inną nazwą."
+ },
+ "Les voir dans la liste": "Pokaż je na liście",
+ "{0}, ligne {1}": "{0}, wiersz {1}",
+ "optionnel d'après la note de l'auteur": "opcjonalne według notatki autora",
+ "Compatibilités, hors de la chaîne": "Zgodności, poza łańcuchem",
+ "{n} lien lu dans le code, sous garde": {
+  "one": "{n} powiązanie odczytane z kodu, chronione",
+  "few": "{n} powiązania odczytane z kodu, chronione",
+  "many": "{n} powiązań odczytanych z kodu, chronionych",
+  "other": "{n} powiązania odczytanego z kodu, chronionego"
+ },
+ "Le code teste si l'autre mod est là (ModuleExists, @if, GetMod) et s'en passe sinon : ce n'est pas un prérequis.": "Kod sprawdza, czy drugi mod jest obecny (ModuleExists, @if, GetMod), a jeśli nie, obywa się bez niego: to nie jest wymaganie.",
+ "Affichage": "Wyświetlanie",
+ "Celles de la langue de la page (Ko, Mo, Go, base 1000)": "Jednostki języka strony (KB, MB, GB, podstawa 1000)",
+ "Octets, comme l'Explorateur de Windows (Ko, Mo, Go, base 1024)": "Oktety, jak Eksplorator Windows po francusku (Ko, Mo, Go, podstawa 1024)",
+ "Bytes (KB, MB, GB, base 1024)": "Bajty (KB, MB, GB, podstawa 1024)",
+ "Unités des poids": "Jednostki rozmiaru",
+ "(Réglage <code>redStack.unites</code> de VS Code.)": "(Ustawienie VS Code <code>redStack.unites</code>.)",
+ "Envoyer les coches de la liste seules, après une seconde de pause": "Wysyłaj zaznaczenia z listy samoczynnie, po sekundzie przerwy",
+ "Décoché : les cases cochées ou décochées s'accumulent, une barre les compte, et rien ne change au profil avant « Valider ». Le plan ne se recalcule qu'une fois.": "Odznaczone: zaznaczane i odznaczane pola się gromadzą, pasek je liczy, a w profilu nic się nie zmienia przed „Zatwierdź”. Plan przelicza się tylko raz.",
+ "(Réglage <code>redStack.cochesAuto</code> de VS Code.)": "(Ustawienie VS Code <code>redStack.cochesAuto</code>.)",
+ "Coches envoyées au profil…": "Zaznaczenia wysłane do profilu…",
+ "{n} changement en attente": {
+  "one": "{n} oczekująca zmiana",
+  "few": "{n} oczekujące zmiany",
+  "many": "{n} oczekujących zmian",
+  "other": "{n} oczekującej zmiany"
+ },
+ "Le profil ne change pas avant « Valider » ; le plan et les analyses non plus.": "Profil nie zmienia się przed „Zatwierdź”; plan i analizy też nie.",
+ "Valider": "Zatwierdź",
+ "Annuler": "Anuluj",
+ "  {n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »": {
+  "one": "  {n} inny aktywny mod podaje wymaganie, którego nie zawiera żaden aktywny zip z repozytorium: filtr „Wymagania do sprawdzenia”",
+  "few": "  {n} inne aktywne mody podają wymaganie, którego nie zawiera żaden aktywny zip z repozytorium: filtr „Wymagania do sprawdzenia”",
+  "many": "  {n} innych aktywnych modów podaje wymaganie, którego nie zawiera żaden aktywny zip z repozytorium: filtr „Wymagania do sprawdzenia”",
+  "other": "  {n} innego aktywnego moda podaje wymaganie, którego nie zawiera żaden aktywny zip z repozytorium: filtr „Wymagania do sprawdzenia”"
+ },
+ "prerequis --tenu-par : on --requis <identifiant du prérequis> --tenu-par <clé du zip qui le tient>, ou off --requis <identifiant> --tenu-par -": "prerequis --tenu-par: on --requis <identyfikator wymagania> --tenu-par <klucz zipa, który je dostarcza>, lub off --requis <identyfikator> --tenu-par -",
+ "Prérequis « {0} » tenu par {1}, pour tous les mods.": "Wymaganie „{0}” dostarczane przez {1}, dla wszystkich modów.",
+ "Prérequis « {0} » : plus tenu par un autre mod.": "Wymaganie „{0}”: nie jest już dostarczane przez inny mod.",
+ "prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip> ou --partout, --requis <identifiant du prérequis>": "prerequis --ignore: on (nie uwzględniaj) lub off (uwzględniaj ponownie), --cle <klucz zipa> lub --partout, --requis <identyfikator wymagania>",
+ "prerequis --tenu-par : un cadre (CET, RED4ext…) se reconnaît à ses fichiers, il ne se désigne pas": "prerequis --tenu-par: framework (CET, RED4ext…) rozpoznaje się po jego plikach, nie wskazuje się go",
+ "prerequis --tenu-par : aucun mod n'a de prérequis « {0} »": "prerequis --tenu-par: żaden mod nie ma wymagania „{0}”",
+ "prerequis --ignore : aucun mod n'a de prérequis « {0} »": "prerequis --ignore: żaden mod nie ma wymagania „{0}”",
+ "Prérequis « {0} » ignoré pour tous les mods.": "Wymaganie „{0}” zignorowane dla wszystkich modów.",
+ "Prérequis « {0} » compté de nouveau pour tous les mods.": "Wymaganie „{0}” ponownie uwzględniane dla wszystkich modów.",
+ "bascule --lot : chaque geste porte mod ou section, et valeur on | off": "bascule --lot: każda operacja musi mieć mod lub section oraz valeur on | off",
+ "bascule --lot : liste JSON illisible ({0})": "bascule --lot: nieczytelna lista JSON ({0})",
+ "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :": {
+  "one": "{n} zgodność odczytana w kodzie, chroniona (poza łańcuchem):",
+  "few": "{n} zgodności odczytane w kodzie, chronione (poza łańcuchem):",
+  "many": "{n} zgodności odczytanych w kodzie, chronionych (poza łańcuchem):",
+  "other": "{n} zgodności odczytanej w kodzie, chronionej (poza łańcuchem):"
+ }
 }

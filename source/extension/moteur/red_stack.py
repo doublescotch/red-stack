@@ -3738,13 +3738,20 @@ def liens_du_depot(index, jeu, data, lire="auto"):
     return liens, non_lus
 
 
-def prerequis(index, prof, jeu, data, ignores=None, lire="auto", sortie=None):
+IGNORE_PARTOUT = "*"                                 # clé de `requis_ignores` : prérequis ignorés pour tous les mods
+
+
+def prerequis(index, prof, jeu, data, ignores=None, lire="auto", sortie=None, tenus=None):
     """({clé: {nexus, requis: [...], requis_par: [clés], manque}}, [cadres]) pour tout zip qui n'est pas retiré. Lecture
     seule, sans réseau : Nexus est lu dans son cache. Un prérequis : {cadre, mod, nom, notes, url, sources, par, etat} ;
     `par` = les zips du dépôt qui le fournissent ; `etat` = actif, dans le jeu (posé hors Red Stack), coupé, rangé (parqué
     ou arrivage seulement), absent, externe (hors Nexus, ou d'un autre jeu : pas contrôlable). `ignores` (config.json
     `requis_ignores`) : {identité du mod: [identifiants de prérequis]} que l'utilisateur a dit ne pas compter pour ce mod
-    (inutile chez lui, ou tenu sous un autre zip) ; ils restent listés, marqués `ignore`, et ne lèvent plus d'alerte."""
+    (inutile chez lui, ou tenu sous un autre zip) ; ils restent listés, marqués `ignore`, et ne lèvent plus d'alerte. La clé
+    `IGNORE_PARTOUT` vaut pour tous les mods. `tenus` (config.json `requis_tenus`) : {identifiant de prérequis: identité du
+    mod qui le tient} pour tous les mods (une reprise sous un autre numéro Nexus) ; le prérequis prend l'état de ce mod-là.
+    Un prérequis lu seulement dans le code, sous garde (`@if`, `ModuleExists`, `GetMod` testé), est une compatibilité
+    (`compat`) : le mod s'en sert s'il est là et s'en passe sinon ; jamais compté, ni dans les alertes ni dans les chaînes."""
     try:
         cache = json.load(open(os.path.join(data, "nexus.json"), encoding="utf-8"))
     except (OSError, ValueError):
@@ -3831,7 +3838,11 @@ def prerequis(index, prof, jeu, data, ignores=None, lire="auto", sortie=None):
         for ident, e in req.items():
             if "etat" in e:
                 continue
-            if e["cadre"]:
+            tenu = (tenus or {}).get(ident)
+            if tenu is not None and not e["cadre"]:  # tenu, pour tous les mods, par un mod désigné par l'utilisateur
+                e["par"] = sorted(x for x in vivants if str(qui[x]) == str(tenu) and x != k)
+                e["etat"], e["tenu_par"] = etat_de(e["par"]), str(tenu)
+            elif e["cadre"]:
                 e["par"], e["etat"] = cadres[e["cadre"]]["par"], cadres[e["cadre"]]["etat"]
                 cadres[e["cadre"]]["exige_par"] += actif(k)
             elif ident[0] in "rk":                   # lu dans le code : fourni par ces zips-là, sans numéro Nexus commun
@@ -3841,20 +3852,27 @@ def prerequis(index, prof, jeu, data, ignores=None, lire="auto", sortie=None):
                 e["etat"] = etat_de(e["par"])
             else:
                 e["par"], e["etat"] = [], "externe"
+            if e["sources"] == ["code"] and e.get("souple", False):
+                continue                             # une compatibilité : le fournisseur n'est pas « exigé » par ce mod
             for p in e["par"]:
                 requis_par[p].add(k)
         tus = set((ignores or {}).get(qui_requiert(m["nom"]), ()))
+        partout = set((ignores or {}).get(IGNORE_PARTOUT, ()))
         for i, e in req.items():                     # Nexus ne dit pas « optionnel » : seule la note de l'auteur le dit ;
-            # lu dans le code seul, un usage toujours gardé (`@if`, `ModuleExists`, `GetMod` testé) : le mod s'en passe
-            e["optionnel"] = ((not e["cadre"] and bool(RX_OPTIONNEL.search(e["notes"])))
-                              or (e["sources"] == ["code"] and e.get("souple", False)))
-            e["ident"], e["ignore"] = i, i in tus
+            # lu dans le code seul, un usage toujours gardé (`@if`, `ModuleExists`, `GetMod` testé) : le mod s'en passe,
+            # c'est une compatibilité, pas un prérequis
+            e["compat"] = e["sources"] == ["code"] and e.get("souple", False)
+            e["optionnel"] = (not e["cadre"] and bool(RX_OPTIONNEL.search(e["notes"]))) or e["compat"]
+            e["ident"], e["ignore"] = i, i in tus or i in partout
+            e["partout"] = i in partout
         rq = sorted(req.values(), key=lambda e: (e["etat"] not in MANQUES, e["ignore"], e["optionnel"], not e["cadre"], e["nom"].lower()))
         absents = [e for e in rq if e["etat"] in MANQUES and not e["ignore"]] if actif(k) else []
         lignes[k] = {"nexus": "sans modId" if not mid else "jamais lu" if not c or ("requis" not in c) else "inconnu" if c["requis"] is None else "lu",
                      "requis": rq, "manque": sum(1 for e in absents if e["cadre"] and not e["optionnel"]),
                      "a_voir": sum(1 for e in absents if not e["cadre"] and not e["optionnel"]),
-                     "optionnels": sum(1 for e in absents if e["optionnel"])}
+                     "optionnels": sum(1 for e in absents if e["optionnel"] and not e["compat"]),
+                     # ce que la puce de la liste nomme au survol : les prérequis qui lèvent l'alerte, rien d'autre
+                     "noms": [{"nom": e["nom"], "etat": e["etat"], "cadre": e["cadre"]} for e in absents if not e["optionnel"]][:12]}
     for k, r in lignes.items():
         qui = sorted(requis_par.get(k, ()), key=str.lower)
         r["requis_par"], r["requis_par_actifs"] = qui, sum(1 for x in qui if actif(x))
@@ -3875,8 +3893,17 @@ def chaine(lignes, cadres, actifs, depart, sens="chute"):
     palier 1…) ; un mod tombe quand TOUS les fournisseurs actifs d'un de ses prérequis fermes sont tombés. Un prérequis
     optionnel ou ignoré ne fait pas tomber : le mod est dit « amputé ». `sens` « besoin » : tout ce qu'il faut à
     `depart`, de proche en proche. Seuls comptent les mods actifs (un mod coupé ne tourne pas déjà).
-    Rend {noeuds: {id: {palier, via}}, liens: [{de, vers, requis, ferme}], amputes: {id: [fournisseurs]}}."""
-    noeuds, liens, amputes = {}, [], {}
+    Rend {noeuds: {id: {palier, via}}, liens: [{de, vers, requis, ferme, sources, preuve, raison}], amputes: {id: [fournisseurs]},
+    compat: [{de, vers, requis, sources, preuve}]} ; `compat` = les compatibilités lues dans le code sous garde, hors chaîne.
+    `raison` d'un lien qui n'est pas ferme : « note » (la note de l'auteur), « ignore » (ignoré par l'utilisateur)."""
+    noeuds, liens, amputes, compats = {}, [], {}, []
+
+    def pourquoi(e):
+        """d'où vient le lien, et sa première preuve dans le code : la page le dit sur chaque ligne de la chaîne"""
+        p = (e.get("preuves") or [None])[0]
+        return {"requis": e["nom"], "sources": list(e["sources"]),
+                "preuve": {x: p[x] for x in ("fichier", "ligne", "cible") if x in p} if p else None,
+                "raison": "ignore" if e["ignore"] else "note" if e["optionnel"] and not e.get("compat") else ""}
     depart = list(dict.fromkeys(depart))
     for d in list(depart):
         if d.startswith("c:") and d[2:] in {c["cadre"] for c in cadres.values()}:
@@ -3901,7 +3928,7 @@ def chaine(lignes, cadres, actifs, depart, sens="chute"):
                     neufs.setdefault(k, []).append((e, sorted(f)))
             for k, es in neufs.items():
                 noeuds[k] = {"palier": palier, "via": sorted({x for _, f in es for x in f})}
-                liens += [{"de": x, "vers": k, "requis": e["nom"], "ferme": True} for e, f in es for x in f]
+                liens += [dict(pourquoi(e), de=x, vers=k, ferme=True) for e, f in es for x in f]
             tombes |= set(neufs)
             front = set(neufs)
         for k, r in lignes.items():                  # ce qui perd un prérequis optionnel sans tomber
@@ -3910,8 +3937,11 @@ def chaine(lignes, cadres, actifs, depart, sens="chute"):
             for e in r["requis"]:
                 f = {x for x in fournisseurs(e, cadres) if tient(x)}
                 if f and f <= tombes:
+                    if e.get("compat"):              # une compatibilité perdue : le mod s'en passe, il n'est pas amputé
+                        compats.append(dict(pourquoi(e), de=sorted(f)[0], vers=k))
+                        continue
                     amputes.setdefault(k, set()).update(f)
-                    liens.append({"de": sorted(f)[0], "vers": k, "requis": e["nom"], "ferme": False})
+                    liens.append(dict(pourquoi(e), de=sorted(f)[0], vers=k, ferme=False))
     else:
         palier, front, vus = 0, list(depart), set(depart)
         while front:
@@ -3922,13 +3952,16 @@ def chaine(lignes, cadres, actifs, depart, sens="chute"):
                     f = sorted(fournisseurs(e, cadres))
                     actifs_f = [x for x in f if tient(x)] or f
                     ferme = not (e["optionnel"] or e["ignore"])
+                    if e.get("compat"):              # lu dans son code sous garde : il s'en sert s'il est là, rien de plus
+                        compats += [dict(pourquoi(e), de=x, vers=k) for x in (actifs_f or ["x:" + e["ident"]])]
+                        continue
                     if not actifs_f:                 # rien dans le dépôt ne le fournit : une feuille, nommée par le prérequis
                         x = "x:" + e["ident"]
                         noeuds.setdefault(x, {"palier": palier, "via": [], "nom": e["nom"], "etat": e["etat"]})["via"].append(k)
-                        liens.append({"de": x, "vers": k, "requis": e["nom"], "ferme": ferme})
+                        liens.append(dict(pourquoi(e), de=x, vers=k, ferme=ferme))
                         continue
                     for x in actifs_f:
-                        liens.append({"de": x, "vers": k, "requis": e["nom"], "ferme": ferme})
+                        liens.append(dict(pourquoi(e), de=x, vers=k, ferme=ferme))
                         if x not in vus:
                             vus.add(x)
                             noeuds[x] = {"palier": palier, "via": [k]}
@@ -3943,7 +3976,12 @@ def chaine(lignes, cadres, actifs, depart, sens="chute"):
         if cle not in vus_l:
             vus_l.add(cle)
             uniques.append(l)
-    return {"noeuds": noeuds, "liens": uniques, "amputes": {k: sorted(v) for k, v in amputes.items()}}
+    vus_c, compat = set(), []
+    for c in compats:
+        if (c["de"], c["vers"]) not in vus_c:
+            vus_c.add((c["de"], c["vers"]))
+            compat.append(c)
+    return {"noeuds": noeuds, "liens": uniques, "amputes": {k: sorted(v) for k, v in amputes.items()}, "compat": compat}
 
 
 def mots(s):
@@ -5043,6 +5081,12 @@ def main():
     ap.add_argument("--designe", action="store_true", help="convention --range : l'utilisateur désigne lui-même le zip remplacé ; ni le modId, "
                     "ni le nom, ni la version ne sont comparés, l'arrivage garde son nom (ou --nom)")
     ap.add_argument("--ignore", action="store_true", help="nexus on|off --cle CLE --ignore : ne plus proposer / reproposer les mises à jour de ce mod")
+    ap.add_argument("--partout", action="store_true", help="prerequis on|off --ignore --requis IDENT --partout : ce prérequis ne compte "
+                    "plus (on) ou compte de nouveau (off) pour TOUS les mods, sans --cle")
+    ap.add_argument("--tenu-par", help="prerequis on --requis IDENT --tenu-par CLE : ce prérequis est tenu, pour tous les mods, par ce zip "
+                    "(une reprise sous un autre numéro Nexus, un pack) ; prerequis off --requis IDENT --tenu-par - : l'oublie")
+    ap.add_argument("--lot", help="bascule --lot JSON : [{\"mod\": CLE ou \"section\": PILE, \"valeur\": \"on\"|\"off\"}, …] joués dans "
+                    "l'ordre, un seul profil écrit (« - » : lu sur l'entrée standard)")
     ap.add_argument("--partie", help="objets : la sauvegarde de partie à lire (nom de son dossier, ou chemin du dossier ou de son sav.dat) ; "
                     "défaut : la plus récente du dossier des parties")
     ap.add_argument("--si-plan", help="applique : empreinte du plan vu à l'aperçu ; refuse si le plan a changé")
@@ -5667,19 +5711,43 @@ def main():
     charge_miens(prof)
 
     if a.action == "prerequis":                      # ce que chaque mod exige, qui le fournit, dans quel état : lecture seule
+        if a.tenu_par:                               # « ce prérequis est tenu par ce zip », pour tous les mods : réversible
+            if a.valeur not in ("on", "off") or not a.requis or (a.valeur == "on" and a.tenu_par not in index):
+                sys.exit(T("prerequis --tenu-par : on --requis <identifiant du prérequis> --tenu-par <clé du zip qui le tient>, ou off --requis <identifiant> --tenu-par -"))
+            tenus = dict(conf.get("requis_tenus") or {})
+            if a.valeur == "on":
+                if a.requis.startswith("c:"):
+                    sys.exit(T("prerequis --tenu-par : un cadre (CET, RED4ext…) se reconnaît à ses fichiers, il ne se désigne pas"))
+                connus = {e["ident"] for r in prerequis(index, prof, jeu, data)[0].values() for e in r["requis"]}
+                if a.requis not in connus:
+                    sys.exit(T("prerequis --tenu-par : aucun mod n'a de prérequis « {0} »", a.requis))
+                tenus[a.requis] = str(qui_requiert(index[a.tenu_par]["nom"]))
+            else:
+                tenus.pop(a.requis, None)
+            conf["requis_tenus"] = tenus
+            save_conf()
+            return out({"requis": a.requis, "tenu_par": tenus.get(a.requis)},
+                       T("Prérequis « {0} » tenu par {1}, pour tous les mods.", a.requis, a.tenu_par) if a.valeur == "on"
+                       else T("Prérequis « {0} » : plus tenu par un autre mod.", a.requis))
         if a.ignore:                                 # « ce prérequis ne compte pas pour ce mod » : noté dans config.json, réversible
-            if a.valeur not in ("on", "off") or a.cle not in index or not a.requis:
-                sys.exit(T("prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip>, --requis <identifiant du prérequis>"))
-            qui, tous = qui_requiert(index[a.cle]["nom"]), dict(conf.get("requis_ignores") or {})
-            connus = {e["ident"] for e in prerequis(index, prof, jeu, data)[0].get(a.cle, {}).get("requis", [])}
+            if a.valeur not in ("on", "off") or (not a.partout and a.cle not in index) or not a.requis:
+                sys.exit(T("prerequis --ignore : on (ne plus compter) ou off (compter de nouveau), --cle <clé du zip> ou --partout, --requis <identifiant du prérequis>"))
+            qui, tous = IGNORE_PARTOUT if a.partout else qui_requiert(index[a.cle]["nom"]), dict(conf.get("requis_ignores") or {})
+            lus = prerequis(index, prof, jeu, data)[0]
+            connus = {e["ident"] for r in (lus.values() if a.partout else [lus.get(a.cle, {})]) for e in r.get("requis", [])}
             if a.valeur == "on" and a.requis not in connus:
-                sys.exit(T("prerequis --ignore : ce mod n'a pas de prérequis « {0} »", a.requis))
+                sys.exit(T("prerequis --ignore : aucun mod n'a de prérequis « {0} »", a.requis) if a.partout
+                         else T("prerequis --ignore : ce mod n'a pas de prérequis « {0} »", a.requis))
             tus = sorted(set(tous.get(qui, [])) | {a.requis} if a.valeur == "on" else set(tous.get(qui, [])) - {a.requis})
             tous.pop(qui, None)
             if tus:
                 tous[qui] = tus
             conf["requis_ignores"] = tous
             save_conf()
+            if a.partout:
+                return out({"partout": True, "requis": a.requis, "ignore": a.valeur == "on"},
+                           T("Prérequis « {0} » ignoré pour tous les mods.", a.requis) if a.valeur == "on"
+                           else T("Prérequis « {0} » compté de nouveau pour tous les mods.", a.requis))
             return out({"cle": a.cle, "requis": a.requis, "ignore": a.valeur == "on"},
                        T("{0} : prérequis « {1} » ignoré.", a.cle, a.requis) if a.valeur == "on" else T("{0} : prérequis « {1} » compté de nouveau.", a.cle, a.requis))
         key = find_mod(index, prof, a.mod, partout=True) if a.mod else None
@@ -5689,7 +5757,7 @@ def main():
                            and (w := RX_ZIP_NEXUS.match(m["nom"]))})
             err = nexus_fichiers(mods, data, a.force, True, True)[1] if mods else None
         sortie = {}
-        lignes, cadres = prerequis(index, prof, jeu, data, conf.get("requis_ignores"), "tout" if a.code else "auto", sortie)
+        lignes, cadres = prerequis(index, prof, jeu, data, conf.get("requis_ignores"), "tout" if a.code else "auto", sortie, conf.get("requis_tenus"))
         jeu.save()
         if a.chute or a.besoin:                      # la chaîne d'un mod (ou d'un cadre) : lecture seule
             cd = {c["cadre"]: c for c in cadres}
@@ -5731,6 +5799,11 @@ def main():
             if ch["amputes"]:
                 txt.append(N(len(ch["amputes"]), "{n} mod perd un prérequis optionnel sans tomber :", "{n} mods perdent un prérequis optionnel sans tomber :"))
                 txt += [f"    {nom(x)}  <- " + T(", ").join(nom(v) for v in f) for x, f in sorted(ch["amputes"].items(), key=lambda i: nom(i[0]).lower())]
+            if ch["compat"]:                         # lu dans le code sous garde : ni prérequis ni amputé, dit à part
+                txt.append(N(len(ch["compat"]), "{n} compatibilité lue dans le code, sous garde (hors de la chaîne) :",
+                             "{n} compatibilités lues dans le code, sous garde (hors de la chaîne) :"))
+                txt += [f"    {nom(c['vers'])}  <> {nom(c['de']) if not c['de'].startswith('x:') else c['requis']}"
+                        + (f"  ({c['preuve']['fichier']}:{c['preuve']['ligne']})" if c["preuve"] else "") for c in ch["compat"]]
             ch["amputes"] = [{"cle": x, "nom": nom(x), "via": f} for x, f in ch["amputes"].items()]
             return out(dict(ch, depart=key or "c:" + a.cadre, sens="besoin" if a.besoin else "chute", code_non_lus=sortie["code_non_lus"]), "\n".join(txt))
         rows = [dict(r, cle=k, actif=bool((prof["mods"].get(k) or {}).get("actif")) and not index[k]["lieu"], lieu=index[k]["lieu"])
@@ -5793,7 +5866,7 @@ def main():
                          "reglage": bool(d and store and store.est_reglage(d))})
         jeu.save()
         return out({"cle": key, "nom": mod["nom"], "section": mod["section"], "lieu": mod["lieu"], "version": version_de(mod),
-                    "redmod": mod.get("redmod") or [], "fomod": fomod_bref(mod, mp), "prerequis": prerequis(index, prof, jeu, data, conf.get("requis_ignores"))[0].get(key),
+                    "redmod": mod.get("redmod") or [], "fomod": fomod_bref(mod, mp), "prerequis": prerequis(index, prof, jeu, data, conf.get("requis_ignores"), tenus=conf.get("requis_tenus"))[0].get(key),
                     "actif": bool(mp and mp.get("actif")), "options": options_of(mod), "sel": (mp or {}).get("sel"),
                     "arbre": store.dir_of(mod) if store and os.path.isdir(store.dir_of(mod)) else None, "zip": mod["zip"], "entrees": rows,
                     "priorites": [p for p in prof["priorites"] if key in p]},
@@ -6016,36 +6089,54 @@ def main():
             if a.mien:
                 msg += T(" (à ce mod : pris au registre au prochain `applique`)") if a.valeur == "on" else T(" (rendu à l'installateur tiers)")
         else:
-            if not a.valeur or not (a.mod or a.section):
-                sys.exit(T("bascule : --mod TEXTE ou --section S, puis on | off"))
-            keys = [find_mod(index, prof, a.mod)] if a.mod else [k for k, m in index.items()
-                                                                 if m["section"] == a.section and not m["lieu"]]
-            if not keys:
-                sys.exit(T("Section inconnue ou vide : {0}", a.section))
-            warn = []
-            marked = bool(a.section) and any(prof["mods"].get(k, {}).get("avant_pile") for k in keys)
-            for k in keys:
-                mp = prof["mods"].setdefault(k, {})
-                if a.section and a.valeur == "off":
-                    if mp.get("actif"):
-                        mp["avant_pile"] = True
+            def bascule_un(mod, section, valeur):
+                """un mod (clé ou texte) ou toute une pile, on | off ; rend (nombre de mods touchés, packs sans choix)"""
+                keys = [find_mod(index, prof, mod)] if mod else [k for k, m in index.items()
+                                                                 if m["section"] == section and not m["lieu"]]
+                if not keys:
+                    sys.exit(T("Section inconnue ou vide : {0}", section))
+                warn = []
+                marked = bool(section) and any(prof["mods"].get(k, {}).get("avant_pile") for k in keys)
+                for k in keys:
+                    mp = prof["mods"].setdefault(k, {})
+                    if section and valeur == "off":
+                        if mp.get("actif"):
+                            mp["avant_pile"] = True
+                            mp["coupe"] = True
+                            mp["a_dire"] = True      # coupé depuis le dernier « Appliquer » : l'aperçu du plan le nomme
+                        mp["actif"] = False
+                        continue
+                    if section and marked and not mp.pop("avant_pile", None):
+                        continue                     # coupé avant la pile : il le reste
+                    mp.pop("avant_pile", None)
+                    mp["actif"] = valeur == "on"
+                    if valeur == "on":
+                        mp.pop("coupe", None)
+                        mp.pop("a_dire", None)
+                    else:
                         mp["coupe"] = True
-                        mp["a_dire"] = True          # coupé depuis le dernier « Appliquer » : l'aperçu du plan le nomme
-                    mp["actif"] = False
-                    continue
-                if a.section and marked and not mp.pop("avant_pile", None):
-                    continue                         # coupé avant la pile : il le reste
-                mp.pop("avant_pile", None)
-                mp["actif"] = a.valeur == "on"
-                if a.valeur == "on":
-                    mp.pop("coupe", None)
-                    mp.pop("a_dire", None)
-                else:
-                    mp["coupe"] = True
-                    mp["a_dire"] = True
-                if a.valeur == "on" and "sel" not in mp and "" not in options_of(index[k]) and not fomod_actif(index[k], mp):
-                    warn.append(k)
-            msg = f"{len(keys)} mod(s) {a.valeur}" + "".join(T("\n  ! pack à piocher, rien de choisi : {0} (commande `option`)", k) for k in warn)
+                        mp["a_dire"] = True
+                    if valeur == "on" and "sel" not in mp and "" not in options_of(index[k]) and not fomod_actif(index[k], mp):
+                        warn.append(k)
+                return len(keys), warn
+
+            if a.lot:                                # les coches validées dans la page : jouées dans l'ordre, un seul profil écrit
+                try:
+                    lot = json.loads(sys.stdin.buffer.read().decode("utf-8") if a.lot == "-" else a.lot)
+                    lot = [(x.get("mod"), x.get("section"), x["valeur"]) for x in lot]
+                except (ValueError, KeyError, TypeError, AttributeError) as e:
+                    sys.exit(T("bascule --lot : liste JSON illisible ({0})", e))
+                if any(v not in ("on", "off") or not (m or s) for m, s, v in lot):
+                    sys.exit(T("bascule --lot : chaque geste porte mod ou section, et valeur on | off"))
+            else:
+                if not a.valeur or not (a.mod or a.section):
+                    sys.exit(T("bascule : --mod TEXTE ou --section S, puis on | off"))
+                lot = [(a.mod, None if a.mod else a.section, a.valeur)]
+            n, warn = 0, []
+            for m, s, v in lot:
+                c, w = bascule_un(m, None if m else s, v)
+                n, warn = n + c, warn + [k for k in w if k not in warn]
+            msg = f"{n} mod(s) " + (a.valeur or "lot") + "".join(T("\n  ! pack à piocher, rien de choisi : {0} (commande `option`)", k) for k in warn)
         save_profil(data, a.profil, prof)
         return out({"ok": True, "message": msg}, msg)
 
@@ -6449,7 +6540,7 @@ def main():
         except (OSError, ValueError):
             cache_refs = {}
         cites = cites_du_depot(index, cache_refs)
-        requis = prerequis(index, prof, jeu, data, conf.get("requis_ignores"))[0]    # Nexus lu dans son cache : jamais d'appel ici
+        requis = prerequis(index, prof, jeu, data, conf.get("requis_ignores"), tenus=conf.get("requis_tenus"))[0]    # Nexus lu dans son cache : jamais d'appel ici
         for k, m in index.items():
             mp = prof["mods"].get(k)
             c = per.get(k, {})
@@ -6469,12 +6560,13 @@ def main():
             rows.append({"cle": k, "section": m["section"], "nom": m["nom"], "version": version_de(m),
                          "lieu": m["lieu"], "genre": m["genre"], "actif": bool(mp and mp.get("actif")) and not m["lieu"],
                          "fomod": fo, "natures": natures(m, k, cites, cache_refs),
-                         "prerequis": {x: requis[k][x] for x in ("manque", "a_voir", "optionnels", "requis_par_actifs")} if k in requis else None,
+                         "prerequis": {x: requis[k][x] for x in ("manque", "a_voir", "optionnels", "requis_par_actifs", "noms")} if k in requis else None,
                          "posables": (fo["fichiers"] if fo and fo["actif"] else sum(1 for e in m["entrees"] if e["o"] is not None)) - ht,
                          "hors": ht,
                          "taille": m["taille"], "etat": etat, "fichiers_poses": posed.get(k, 0),
                          "zip": m["zip"], "arbre": store.dir_of(m) if store and not m["lieu"] and os.path.isdir(store.dir_of(m)) else None,
-                         "options": options_of(m), "sel": (mp or {}).get("sel"), **{x: c.get(x, 0) for x in ("pose", "remplace", "retire")}})
+                         "options": options_of(m), "sel": (mp or {}).get("sel"), "avant_pile": bool((mp or {}).get("avant_pile")),
+                         **{x: c.get(x, 0) for x in ("pose", "remplace", "retire")}})
         old = collections.Counter(r["zip"] for r in pose.values() if r["zip"] not in index)
         c = collections.Counter(r["etat"] for r in rows)
         txt = [T("Profil « {0} », jeu {1}", a.profil, a.jeu), ", ".join(f"{n} {C(e)}" for e, n in c.most_common())]
@@ -6526,13 +6618,19 @@ def main():
     if a.action == "plan":
         # prérequis : ce que l'aperçu doit dire avant d'écrire. Un cadre qui manque à un mod actif, ou un mod déclaré
         # requis sans réserve que ce profil coupe. Un prérequis absent du dépôt se lit dans la liste, pas ici.
-        alertes = []
-        for k, r in prerequis(index, prof, jeu, data, conf.get("requis_ignores"))[0].items():
+        alertes, ailleurs = [], 0
+        for k, r in prerequis(index, prof, jeu, data, conf.get("requis_ignores"), tenus=conf.get("requis_tenus"))[0].items():
             es = [e for e in r["requis"] if e["etat"] in MANQUES and not e["ignore"] and (e["cadre"] or (e["etat"] == "coupé" and not e["optionnel"]))]
             if es and (r["manque"] or r["a_voir"]):
                 alertes.append({"zip": k, "requis": [{x: e[x] for x in ("cadre", "mod", "nom", "etat", "notes", "par")} for e in es]})
                 txt.append(T("  ! prérequis : {0} exige {1}", k, T(", ").join(f"{e['nom']} [{dit_etat(e['etat'])}]" for e in es)))
+            elif r["a_voir"]:                        # ce qu'il exige n'est dans aucun zip, ou seulement rangé : la liste le dit
+                ailleurs += 1
+        if ailleurs:
+            txt.append(N(ailleurs, "  {n} autre mod actif déclare un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »",
+                         "  {n} autres mods actifs déclarent un prérequis qu'aucun zip actif du dépôt ne porte : filtre « Prérequis à voir »"))
         return out({"compte": counts, "empreinte": mark, "reel": real, "jeu_lance": game_running() if real else False, "prerequis": alertes,
+                    "prerequis_ailleurs": ailleurs,
                     "ok": plan["ok"], **{k: plan[k] for k in counts}, "tranche": plan["tranche"], "notes": notes,
                     "tiers": plan["tiers"], "coupes": plan["coupes"]},
                    "\n".join(txt + [T("Rien écrit.")]))
