@@ -85,6 +85,12 @@ bibliothèque : Red Stack lit les zips là où vous les rangez, ne les copie pas
   Ce qui tombe sans lui : les mods actifs qui ne se chargeraient plus, palier par palier (ceux qui
   l'exigent, puis ceux qui exigent ceux-là…), et ceux qui ne perdent qu'une partie optionnelle.
   Ce qu'il lui faut : tout ce qu'il exige, de proche en proche. Lecture seule.
+- « Télémétrie » : une analyse à part des mesures de performance que d'autres outils ont déjà
+  écrites sur le disque, lues si elles sont là : captures de Red Profiler (temps de script par mod),
+  fichiers CSV de PresentMon (fps, temps CPU et GPU par image), rapports d'Advanced Crash Reporter.
+  Par session de jeu, par pile et par mod, avec l'historique de chaque mod ; une colonne optionnelle
+  « ms / image » dans la liste des mods. Chaque mesure est rattachée aux mods posés à ce moment.
+  Scripts seulement : archives, textures et greffons natifs n'ont pas de ligne. Lecture seule.
 - La version d'un REDmod est lue dans son `info.json` quand le nom du zip n'en porte pas.
 - « Mises à jour » : chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés
   de son mod. La nouvelle version se télécharge à la place de l'ancienne, rangée dans le dossier

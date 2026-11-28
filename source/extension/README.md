@@ -87,6 +87,12 @@ Red Stack reads the zips where you file them, does not copy them and does not mo
   graph. What falls without it: the active mods that would no longer load, tier by tier (those
   requiring it, then those requiring them…), and the ones that only lose an optional part.
   What it needs: everything it requires, step by step. Read-only.
+- “Telemetry”: a separate analysis of the performance measurements other tools already wrote to the
+  disk, read when they are there: Red Profiler captures (script time per mod), PresentMon CSV files
+  (fps, CPU and GPU time per frame), Advanced Crash Reporter reports. Per game session, per stack
+  and per mod, with the history of each mod; an optional “ms / frame” column in the list of mods.
+  Each measurement is tied to the mods installed at that moment. Scripts only: archives, textures
+  and native plugins have no row. Read-only.
 - The version of a REDmod is read from its `info.json` when the name of the zip has none.
 - “Updates”: each zip named in the form of the Nexus site is compared with the published files of
   its mod. The new version is downloaded in place of the old one, which is filed in the retired

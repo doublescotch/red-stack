@@ -2009,5 +2009,146 @@ rs("profils", "--profil", "l", "--supprime")
 c = plan_counts()
 check("profil « t » intact après l'essai (32)", c["pose"] == c["remplace"] == c["retire"] == c["conflit"] == 0, str(c))
 
+# ---------------------------------------------------------------- 33. télémétrie : captures Red Profiler, CSV PresentMon, rapports de plantage
+print("33. télémétrie : mesures lues si elles sont là, config de chaque mesure par l'historique, lignes rangées par zip, coût par mod dans `etat`")
+import csv, datetime, time
+TS, TL, TA = (f"14_Tele/{n}" for n in ("Scripte-9301-1-0-1700000301.zip", "Lourd-9302-1-0-1700000302.zip", "Archive-9303-1-0-1700000303.zip"))
+mkzip(TS, {"r6/scripts/Scripte/s.reds": "// s", "bin/x64/plugins/cyber_engine_tweaks/mods/scripte_cet/init.lua": "-- s"})
+mkzip(TL, {"r6/scripts/Lourd/l.reds": "// l"})
+mkzip(TA, {A + "tele.archive": "tele"})
+conf_avant = open(os.path.join(DONNEES, "config.json"), encoding="utf-8").read()
+RP = os.path.join(JEU, "red4ext", "plugins", "RedProfiler", "captures")
+PM = os.path.join(BASE, "presentmon")
+ACR = os.path.join(JEU, "bin", "x64", "plugins", "AdvancedCrashReporter", "reports")
+maintenant = datetime.datetime.now().replace(microsecond=0)
+
+
+def capture(fin, lignes, pics=()):          # une capture Red Profiler de 1 000 images en 20 s ; lignes : (mod, fichier, ms fil principal, ms autres fils)
+    d = os.path.join(RP, fin.strftime("%Y-%m-%d_%H-%M-%S"))
+    os.makedirs(d)
+    open(os.path.join(d, "mods.csv"), "w", encoding="utf-8").write("mod,exclusive_ms,share_pct,inclusive_ms,calls,functions,main_ms,worker_ms\n"
+        + "".join(f"{m},{a + b},1.0,{a + b},3000,2,{a},{b}\n" for m, f, a, b in lignes))
+    open(os.path.join(d, "files.csv"), "w", encoding="utf-8").write("mod,file,exclusive_ms,share_pct,inclusive_ms,calls,functions,main_ms,worker_ms\n"
+        + "".join(f"{m},{f},{a + b},1.0,{a + b},3000,2,{a},{b}\n" for m, f, a, b in lignes if f))
+    open(os.path.join(d, "spikes.csv"), "w", encoding="utf-8").write("frame,time_s,script_ms,cet_ms,main_ms,calls,rank,mod,class,function,entry_ms,entry_calls\n"
+        + "".join(f"{i},1.0,1.0,0.0,{tout},10,{rang},{m},,f,{ms},1\n" for i, (rang, m, ms, tout) in enumerate(pics)))
+    open(os.path.join(d, "summary.txt"), "w", encoding="utf-8").write(f"RedProfiler capture x\nduration_s,20.0\nframes,1000\nfps,50.0\nscript_ms_per_frame,4.2\n\nfiles: mods.csv\n")
+    return "rp:" + os.path.basename(d)
+
+
+LIGNES = [("Scripte", "r6/scripts/Scripte/s.reds", 500.0, 10.0), ("cet:scripte_cet", "", 250.0, 0.0), ("Lourd", "r6/scripts/Lourd/l.reds", 2000.0, 40.0),
+          ("Vanilla", "-", 100.0, 900.0), ("cet:Inconnu", "", 30.0, 0.0)]
+r = rs("telemetrie", "--profil", "t")
+check("aucune source : rien de lu, les trois dossiers dits, aucune mesure, `etat` sans colonne",
+      r["mesures"] == [] and r["sources"]["red_profiler"]["existe"] is False and r["sources"]["presentmon"]["dossier"] == ""
+      and rs("etat", "--profil", "t")["telemetrie"] is None, str(r["sources"]))
+rs("bascule", "on", "--profil", "t", "--mod", "Scripte-9301")
+rs("bascule", "on", "--profil", "t", "--mod", "Archive-9303")
+rs("applique", "--profil", "t", "--go", "--vrai-jeu")
+ida = capture(maintenant + datetime.timedelta(hours=1), LIGNES)          # lue avant la pose de Lourd
+r = rs("telemetrie", "--profil", "t")
+ma = r["mesures"][0]
+par = {x["cle"] or "?" + x["noms"][0]: x for x in ma["mods"]}
+check("capture lue : 1 000 images, 50 fps, coût par image sur le fil principal, scripts et dossier CET d'un même zip réunis",
+      len(r["mesures"]) == 1 and ma["id"] == ida and ma["images"] == 1000 and ma["fps"] == 50.0 and abs(ma["principal"] - 2.88) < 1e-6
+      and abs(par[TS]["ms"] - 0.75) < 1e-6 and sorted(par[TS]["noms"]) == ["Scripte", "cet:scripte_cet"] and par[TS]["fil"] == 0.01, str(ma))
+check("une ligne sans zip garde son nom : le jeu, un mod CET que rien ne pose, un mod pas encore dans le jeu",
+      {"?Vanilla", "?cet:Inconnu", "?Lourd"} <= set(par) and TL not in par and ma["mods"][0]["noms"] == ["Lourd"], str(sorted(par)))
+na = ma["n_mods"]
+rs("bascule", "on", "--profil", "t", "--mod", "Lourd-9302")
+rs("applique", "--profil", "t", "--go", "--vrai-jeu")
+idb = capture(maintenant - datetime.timedelta(days=1), LIGNES)           # datée d'hier : l'historique d'aujourd'hui est rejoué à l'envers
+idc = capture(maintenant + datetime.timedelta(hours=2), LIGNES, pics=[(1, "Lourd", 12.5, 14.0), (2, "Scripte", 0.4, 14.0), (1, "Lourd", 6.0, 7.0)])
+r = rs("telemetrie", "--profil", "t")
+m = {x["id"]: x for x in r["mesures"]}
+pc = {x["cle"] or "?" + x["noms"][0]: x for x in m[idc]["mods"]}
+pb = {x["cle"] or "?" + x["noms"][0]: x for x in m[idb]["mods"]}
+check("config d'une mesure : celle du jour de la lecture pour une capture nouvelle, gardée ensuite ; +1 mod après la pose de Lourd",
+      m[ida]["n_mods"] == na and m[idc]["n_mods"] == na + 1 and abs(pc[TL]["ms"] - 2.0) < 1e-6, f"{na} {m[idc]['n_mods']} {sorted(pc)}")
+check("config d'hier : les « applique » d'aujourd'hui rejoués à l'envers, ni Scripte ni Lourd n'y sont, leurs lignes restent sans zip",
+      m[idb]["n_mods"] < na and "?Scripte" in pb and "?Lourd" in pb and TS not in pb, f"{m[idb]['n_mods']} {sorted(pb)}")
+check("images lentes : comptées à celui qui les mène, son pire temps gardé, la pire image de la capture",
+      pc[TL]["pics"] == 2 and pc[TL]["pic"] == 12.5 and pc[TS]["pics"] == 0 and m[idc]["pics"] == 2 and m[idc]["pire"] == 14.0, str(pc[TL]))
+check("mesures de la plus récente à la plus ancienne ; chaque capture dit qu'elle est encore sur le disque",
+      [x["id"] for x in r["mesures"]] == [idc, ida, idb] and all(x["la"] for x in r["mesures"]), str([x["id"] for x in r["mesures"]]))
+e = rs("etat", "--profil", "t")["telemetrie"]
+check("`etat` : par zip, coût de sa dernière capture, date, moyenne et nombre de captures ; un mod d'archives n'a pas de ligne",
+      e["mesures"] == 3 and e["quand"] == m[idc]["fin"] and e["par"][TL] == [2.0, m[idc]["fin"], 2.0, 1]
+      and e["par"][TS] == [0.75, m[idc]["fin"], 0.75, 2] and TA not in e["par"], str(e))
+# PresentMon : deux versions de colonnes, un autre programme dans le même fichier, un CSV qui n'en est pas un
+os.makedirs(os.path.join(PM, "campagne"))
+rs("config", "--fixe", json.dumps({"presentmon": PM}))
+with open(os.path.join(PM, "campagne", "run_a.csv"), "w", encoding="utf-8-sig", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["Application", "ProcessID", "MsBetweenPresents", "MsCPUBusy", "MsGPUBusy"])
+    for i in range(200):
+        w.writerow(["Cyberpunk2077.exe", 1, 50.0 if i in (7, 99) else 10.0, 8.0, 5.0])
+        w.writerow(["dwm.exe", 2, 16.6, 1.0, 1.0])
+with open(os.path.join(PM, "run_b.csv"), "w", encoding="utf-8", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["Application", "ProcessID", "FrameTime", "CPUBusy", "GPUBusy"])
+    for i in range(100):
+        w.writerow(["cyberpunk2077.exe", 1, 20.0, "NA", 7.0])
+open(os.path.join(PM, "autre.csv"), "w", encoding="utf-8").write("a,b\n1,2\n")
+quand_pm = (maintenant + datetime.timedelta(hours=3)).timestamp()
+for n in ("campagne/run_a.csv", "run_b.csv"):
+    os.utime(os.path.join(PM, n), (quand_pm, quand_pm))
+# session : un journal de RED4ext date le lancement, le rapport de plantage en déduit le même à une seconde près
+lance = maintenant + datetime.timedelta(hours=2, minutes=50)
+os.makedirs(os.path.join(JEU, "red4ext", "logs"), exist_ok=True)
+LOG4 = os.path.join(JEU, "red4ext", "logs", lance.strftime("red4ext-%Y-%m-%d-%H-%M-%S.log"))
+open(LOG4, "w").write("x")
+os.makedirs(ACR)
+chute = lance + datetime.timedelta(minutes=20, seconds=1)
+open(os.path.join(ACR, chute.strftime("%Y%m%d-%H%M%S") + "-crash-tid1-01.txt"), "w", encoding="utf-8").write(
+    "=====\n# ADVANCED CRASH REPORTER - ACCESS VIOLATION\n=====\nGame version   : 2.5\n"
+    f"Generated     : {chute.strftime('%Y-%m-%d %H:%M:%S')}.164\nProcess uptime : 20m 2.461s\nSummary        : The game crashed in a mod.\nVerdict        : Likely culprit: Lourd\n")
+open(os.path.join(ACR, "pas_un_rapport.txt"), "w").write("rien\n")
+r = rs("telemetrie", "--profil", "t")
+m = {x["id"]: x for x in r["mesures"]}
+pa, pb2 = m["pm:campagne/run_a.csv"], m["pm:run_b.csv"]
+check("PresentMon : les images du jeu seules, fps, 1 % bas, CPU et GPU ; les colonnes de l'autre version lues aussi, « NA » ignoré",
+      pa["images"] == 200 and pa["ms"] == 10.4 and pa["fps"] == 96.2 and pa["bas1"] == 20.0 and pa["cpu"] == 8.0 and pa["gpu"] == 5.0
+      and pb2["fps"] == 50.0 and pb2["cpu"] is None and pb2["gpu"] == 7.0 and pa["n_mods"] == na + 1, f"{pa} {pb2}")
+check("un CSV qui n'est pas de PresentMon n'est pas une mesure ; les comptes par source suivent",
+      len(r["mesures"]) == 5 and r["sources"]["presentmon"]["mesures"] == 2 and r["sources"]["red_profiler"]["mesures"] == 3
+      and r["sources"]["plantages"]["rapports"] == 1, str(r["sources"]))
+s0 = r["sessions"][0]
+check("session : le lancement daté par RED4ext réunit ses mesures et son rapport de plantage (déduit à une seconde près)",
+      s0["connue"] is True and s0["debut"] == lance.isoformat() and sorted(s0["mesures"]) == ["pm:campagne/run_a.csv", "pm:run_b.csv"]
+      and len(s0["plantages"]) == 1 and s0["plantages"][0]["genre"] == "plantage" and s0["plantages"][0]["verdict"] == "Likely culprit: Lourd"
+      and s0["plantages"][0]["vie"] == 1202, str(s0))
+check("sans lancement connu : rangée par jour et par config",
+      all(not s["connue"] for s in r["sessions"][1:]) and any(s["debut"] == m[idb]["debut"][:10] and s["mesures"] == [idb] for s in r["sessions"]), str(r["sessions"][1:]))
+rs("telemetrie", "--profil", "t", "--mesure", idc, "--nom", "  balcon de l'appartement  ")
+refus = rs("telemetrie", "--profil", "t", "--mesure", "rp:inconnue", "--nom", "x", ok=False)
+shutil.rmtree(os.path.join(RP, ida[3:]))
+r = rs("telemetrie", "--profil", "t")
+m = {x["id"]: x for x in r["mesures"]}
+check("libellé d'une mesure gardé ; une mesure inconnue est refusée ; une capture effacée reste au résumé, dite absente du disque",
+      m[idc]["libelle"] == "balcon de l'appartement" and "rp:inconnue" in str(refus) and m[ida]["la"] is False and m[idc]["la"] is True
+      and abs(m[ida]["mods"][1]["ms"] - 0.75) < 1e-6, f"{m[idc]['libelle']!r} {refus}")
+v = rs("config")
+check("réglages : les trois dossiers et leurs défauts ; la veille suit les captures et les mesures",
+      v["presentmon"] == PM and v["effectif"]["red_profiler"] == RP and v["existe"]["plantages"] is True
+      and RP in v["veille"]["dossiers"] and PM in v["veille"]["dossiers"], str(v["veille"]))
+txt = subprocess.run([sys.executable, "-I", TOOL, "telemetrie", "--profil", "t", "--depot", DEPOT, "--jeu", JEU, "--donnees", DONNEES, *MODE],
+                     capture_output=True, text=True, encoding="utf-8").stdout
+check("mode texte : le compte par source, une ligne par mesure, le libellé", "2 captures de Red Profiler" not in txt and "3 captures de Red Profiler" in txt
+      and "2 mesures de PresentMon" in txt and "1 rapport de plantage" in txt and "balcon" in txt, txt)
+for z in ("Scripte-9301", "Lourd-9302", "Archive-9303"):
+    rs("bascule", "off", "--profil", "t", "--mod", z)
+rs("applique", "--profil", "t", "--go", "--vrai-jeu")
+shutil.rmtree(os.path.join(DEPOT, "14_Tele"))
+for d in (os.path.join(JEU, "red4ext", "plugins", "RedProfiler"), PM, os.path.dirname(ACR)):
+    shutil.rmtree(d)
+os.remove(LOG4)
+for f in os.listdir(DONNEES):
+    if f.startswith("telemetrie_"):
+        os.remove(os.path.join(DONNEES, f))
+open(os.path.join(DONNEES, "config.json"), "w", encoding="utf-8").write(conf_avant)
+c = plan_counts()
+check("profil « t » intact après l'essai (33)", c["pose"] == c["remplace"] == c["retire"] == c["conflit"] == 0, str(c))
+
 print(f"\n{'TOUT VERT' if not fails else str(len(fails)) + ' KO : ' + ', '.join(fails)}")
 sys.exit(1 if fails else 0)

@@ -67,7 +67,7 @@ priorites = [[gagnant, perdant], …]. Registre de pose : destination -> zip, en
 Règles : un fichier n'est retiré ou remplacé que s'il est encore celui du registre ; modifié en jeu, il est gardé et
 signalé. Un fichier livré par un autre mod actif n'est jamais retiré. Les fichiers créés par les mods ne sont pas touchés.
 """
-import argparse, bisect, collections, datetime, fnmatch, hashlib, json, os, re, shutil, stat, struct, subprocess, sys, zipfile, zlib
+import argparse, bisect, collections, csv, datetime, fnmatch, hashlib, json, os, re, shutil, stat, struct, subprocess, sys, zipfile, zlib
 
 # Avant Python 3.15, la sortie vers un tube suit la page de codes de Windows : refus et JSON sortent en UTF-8, toujours.
 for _f in (sys.stdout, sys.stderr):
@@ -3145,7 +3145,8 @@ def objets_face_partie(par, objets, garde_robe):
 # ---------------------------------------------------------------- configuration
 
 CHEMINS =("depot", "jeu", "magasin", "sauvegardes", "reference", "journal",
-          "wolvenkit", "atelier", "parties")        # parties : dossier des sauvegardes du jeu ; volet WolvenKit (red_stack_wk_mcp.py) : la CLI, et le seul dossier où il écrit
+          "wolvenkit", "atelier", "parties",        # parties : dossier des sauvegardes du jeu ; volet WolvenKit (red_stack_wk_mcp.py) : la CLI, et le seul dossier où il écrit
+          "red_profiler", "presentmon", "plantages")   # télémétrie : captures de Red Profiler, CSV de PresentMon, rapports d'Advanced Crash Reporter (lus, jamais écrits)
 
 
 def conf_fixe(conf, neuf):
@@ -3216,14 +3217,15 @@ def conf_view(conf, data, conf_path):
            "sauvegardes": conf.get("sauvegardes") or os.path.join(data, "sauvegardes"),
            "reference": conf.get("reference") or (jeu.rstrip("\\/") + " - Référence" if jeu else ""),
            "journal": conf.get("journal") or os.path.join(data, "red_stack.log"),
-           "parties": conf.get("parties") or DOSSIER_PARTIES}
+           "parties": conf.get("parties") or DOSSIER_PARTIES, **(tele_dossiers(conf, jeu) if jeu else {})}
     return {"fichier": conf_path, "donnees": data, **{k: conf.get(k, "") for k in CHEMINS}, "effectif": eff,
             "existe": {"depot": os.path.isdir(conf.get("depot", "") or "?"), "jeu": os.path.isdir(jeu or "?"),
                        "magasin": os.path.isdir(eff["magasin"] or "?"),
                        "reference": os.path.isfile(os.path.join(eff["reference"] or "?", REF_MARK)),
                        "wolvenkit": any(os.path.isfile(p) for p in (conf.get("wolvenkit") or "?", os.path.join(conf.get("wolvenkit") or "?", "WolvenKit.CLI.exe"))),
                        "atelier": os.path.isdir(conf.get("atelier") or "?"),
-                       "parties": os.path.isdir(conf.get("parties") or DOSSIER_PARTIES)},
+                       "parties": os.path.isdir(conf.get("parties") or DOSSIER_PARTIES),
+                       **{k: os.path.isdir(eff.get(k) or "?") for k in ("red_profiler", "presentmon", "plantages")}},
             "adopte": bool(jeu) and os.path.isfile(Jeu(jeu, data).pose_path),
             "convention": {k: list(v) for k, v in CONV.items()}, "convention_defaut": CONVENTION,
             "reglages": conf["reglages"], "reglages_defaut": REGLAGES, "hors": conf["hors"],
@@ -3243,6 +3245,8 @@ def veille(conf, data):
     if jeu:
         dossiers.append(os.path.join(jeu, "archive", "pc", "mod"))
         fichiers.append(Jeu(jeu, data).pose_path)
+        tele = tele_dossiers(conf, jeu)              # une capture ou une mesure nouvelle : la colonne des coûts et l'onglet suivent
+        dossiers += [tele[k] for k in ("red_profiler", "presentmon") if tele[k] and os.path.isdir(tele[k])]
     dossiers.append(os.path.join(data, "profils"))
     return {"dossiers": dossiers, "fichiers": fichiers}
 
@@ -3290,6 +3294,374 @@ def mods_du_plan(plan, avant, apres):
                 m.update(fait="mis à jour", depuis=version(nom(vieux[0])) or nom(vieux[0]))
         mods.append(m)
     return mods
+
+
+# ---------------------------------------------------------------- télémétrie
+# Lecture seule de trois sources, « si présentes » : les captures de Red Profiler (un dossier daté par capture, temps passé
+# dans les scripts par mod), les fichiers CSV de PresentMon (une ligne par image : durée, CPU, GPU) et les rapports
+# d'Advanced Crash Reporter. Le relevé garde un RÉSUMÉ de chaque mesure dans `telemetrie_<jeu>.json` du dossier des données :
+# il survit à l'effacement des captures, et porte la liste des zips posés dans le jeu au moment de la mesure (l'historique
+# rejoué à l'envers depuis ce qui est posé aujourd'hui). Rien n'est écrit dans le jeu ni dans les dossiers lus.
+# Ce que les chiffres disent : Red Profiler mesure le temps des scripts (Redscript, Lua de CET), pas celui des archives, des
+# textures ni des greffons natifs ; le coût d'un mod par image est son temps sur le fil principal (`main_ms`) divisé par le
+# nombre d'images de la capture. Le fps et les temps CPU / GPU de PresentMon valent pour le jeu entier.
+
+TELE_V = 1
+TELE_EXE = "cyberpunk2077.exe"                       # PresentMon : seules les images de ce programme comptent
+TELE_PM = (("MsBetweenPresents", "FrameTime"), ("MsCPUBusy", "CPUBusy"), ("MsGPUBusy", "GPUBusy"))   # noms de colonnes, d'une version à l'autre
+TELE_JEU = "Vanilla"                                 # Red Profiler : scripts du jeu, ou que la compilation n'a pas nommés
+RX_TELE_DUREE = re.compile(r"(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?([\d.]+)\s*s")
+
+
+def tele_dossiers(conf, jeu):
+    """dossiers lus : celui réglé, sinon celui que le jeu porte d'office (PresentMon n'en a pas : il se règle)"""
+    return {"red_profiler": conf.get("red_profiler") or os.path.join(jeu, "red4ext", "plugins", "RedProfiler", "captures"),
+            "presentmon": conf.get("presentmon") or "",
+            "plantages": conf.get("plantages") or os.path.join(jeu, "bin", "x64", "plugins", "AdvancedCrashReporter", "reports")}
+
+
+def tele_chemin(data, jeu):
+    return os.path.join(data, f"telemetrie_{Jeu(jeu, data).ident}.json")
+
+
+def tele_charge(data, jeu):
+    try:
+        t = json.load(open(tele_chemin(data, jeu), encoding="utf-8"))
+        if t.get("v") == TELE_V:
+            return t
+    except (OSError, ValueError):
+        pass
+    return {"v": TELE_V, "mesures": {}, "configs": {}, "plantages": {}, "lancements": [], "illisibles": {}}
+
+
+def tele_sauve(data, jeu, t):
+    os.makedirs(data, exist_ok=True)
+    p = tele_chemin(data, jeu)
+    json.dump(t, open(p + ".tmp", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    os.replace(p + ".tmp", p)
+
+
+def tele_lit_rp(dossier):
+    """résumé d'une capture Red Profiler, ou None si elle ne se lit pas (capture en cours, fichiers manquants)"""
+    lit = lambda nom: list(csv.DictReader(open(os.path.join(dossier, nom), encoding="utf-8", errors="replace", newline="")))
+    resume = {}
+    for l in open(os.path.join(dossier, "summary.txt"), encoding="utf-8", errors="replace"):
+        k, _, v = l.strip().partition(",")
+        if v and " " not in k:
+            resume[k] = v
+    images, duree = int(float(resume["frames"])), float(resume["duration_s"])
+    if images <= 0 or duree <= 0:
+        return None
+    fichiers = collections.defaultdict(list)
+    if os.path.isfile(os.path.join(dossier, "files.csv")):
+        for r in lit("files.csv"):
+            fichiers[r["mod"]].append(r["file"].replace("\\", "/").lower())
+    pics, n_pics, pire = collections.defaultdict(lambda: [0, 0.0]), 0, 0.0
+    if os.path.isfile(os.path.join(dossier, "spikes.csv")):
+        for r in lit("spikes.csv"):                  # une image lente = plusieurs lignes ; le rang 1 est celui qui la mène
+            if r.get("rank") == "1":
+                p = pics[r["mod"]]
+                p[0], p[1] = p[0] + 1, max(p[1], float(r["entry_ms"]))
+                n_pics, pire = n_pics + 1, max(pire, float(r["main_ms"]))
+    mods = [{"nom": r["mod"], "ms": float(r["main_ms"]) / images, "fil": float(r["worker_ms"]) / images,
+             "appels": float(r["calls"]) / images, "pics": pics[r["mod"]][0] if r["mod"] in pics else 0,
+             "pic": pics[r["mod"]][1] if r["mod"] in pics else 0.0, "fichiers": fichiers.get(r["mod"], [])} for r in lit("mods.csv")]
+    try:
+        fin = datetime.datetime.strptime(os.path.basename(dossier), "%Y-%m-%d_%H-%M-%S")   # le dossier porte l'heure de fin
+    except ValueError:
+        fin = datetime.datetime.fromtimestamp(os.stat(os.path.join(dossier, "summary.txt")).st_mtime)
+    return {"source": "rp", "fin": fin.isoformat(timespec="seconds"),
+            "debut": (fin - datetime.timedelta(seconds=duree)).isoformat(timespec="seconds"), "duree": round(duree, 1),
+            "images": images, "fps": round(images / duree, 1), "script": round(float(resume.get("script_ms_per_frame") or 0), 3),
+            "principal": round(sum(m["ms"] for m in mods), 4), "pics": n_pics, "pire": round(pire, 2), "mods": mods}
+
+
+def tele_lit_pm(chemin):
+    """résumé d'un fichier de PresentMon pour les images du jeu, ou None (autre CSV, autre programme, trop court)"""
+    ft, cpu, gpu = [], [], []
+    with open(chemin, encoding="utf-8-sig", errors="replace", newline="") as f:
+        lec = csv.reader(f)
+        col = {n: i for i, n in enumerate(next(lec, []))}
+        ci = [next((col[n] for n in noms if n in col), None) for noms in TELE_PM]
+        if "Application" not in col or ci[0] is None:
+            return None
+        app = col["Application"]
+        for l in lec:
+            try:
+                if l[app].lower() != TELE_EXE:
+                    continue
+                ft.append(float(l[ci[0]]))
+            except (ValueError, IndexError):
+                continue
+            for i, serie in ((ci[1], cpu), (ci[2], gpu)):
+                try:
+                    serie.append(float(l[i]))
+                except (ValueError, IndexError, TypeError):
+                    pass
+    if len(ft) < 30:
+        return None
+    tri, moy = sorted(ft), sum(ft) / len(ft)
+    centile = lambda q: tri[min(len(tri) - 1, int(len(tri) * q))]
+    fin = datetime.datetime.fromtimestamp(os.stat(chemin).st_mtime)   # le fichier se ferme à la fin de la mesure
+    return {"source": "pm", "fin": fin.isoformat(timespec="seconds"),
+            "debut": (fin - datetime.timedelta(seconds=sum(ft) / 1000)).isoformat(timespec="seconds"), "duree": round(sum(ft) / 1000, 1),
+            "images": len(ft), "fps": round(1000 / moy, 1), "ms": round(moy, 3),
+            # « 1 % bas » : le fps de l'image au 99e centile des durées (99 images sur 100 sont plus rapides qu'elle)
+            "bas1": round(1000 / centile(0.99), 1), "bas01": round(1000 / centile(0.999), 1),
+            "cpu": round(sum(cpu) / len(cpu), 3) if cpu else None, "gpu": round(sum(gpu) / len(gpu), 3) if gpu else None}
+
+
+def tele_lit_plantage(chemin):
+    """en-tête d'un rapport d'Advanced Crash Reporter : date, durée de vie du jeu, résumé, verdict ; None s'il n'en est pas un"""
+    champs = {}
+    with open(chemin, encoding="utf-8", errors="replace") as f:
+        for l in f.read(6000).splitlines()[:30]:
+            k, sep, v = l.partition(":")
+            if sep and k.strip() and k.strip() not in champs and not k.startswith(("#", "=")):
+                champs[k.strip()] = v.strip()
+    try:
+        date = datetime.datetime.strptime(champs["Generated"][:19], "%Y-%m-%d %H:%M:%S")
+    except (KeyError, ValueError):
+        return None
+    m = RX_TELE_DUREE.search(champs.get("Process uptime", ""))
+    vie = int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + float(m.group(3)) if m else 0
+    return {"date": date.isoformat(timespec="seconds"), "vie": round(vie),
+            "lancement": (date - datetime.timedelta(seconds=vie)).isoformat(timespec="seconds") if vie else "",
+            "genre": "gel" if "-hang-" in os.path.basename(chemin).lower() else "plantage",
+            "resume": champs.get("Summary", "")[:400], "verdict": champs.get("Verdict", "")[:200]}
+
+
+def tele_config(poses, hist, depot, date, reel=True):
+    """zips posés dans le jeu à `date` : ceux d'aujourd'hui, les « applique » de ce jeu rejoués à l'envers (`reel` : le vrai jeu,
+    ou un jeu de banc ; l'historique porte les deux). Un zip est suivi par son NOM : une pile renommée à la main ne laisse rien
+    à l'historique, un zip renommé ou changé de pile par l'outil si."""
+    nom = lambda p: re.split(r"[\\/]", p)[-1].lower()
+    cle = lambda p: os.path.relpath(p, depot).replace("\\", "/") if depot and os.path.isabs(p) else p.replace("\\", "/")
+    s = {nom(k): k for k in poses}
+    for e in reversed(hist):
+        if e.get("date", "") <= date:
+            break
+        g = e.get("geste")
+        if g == "applique" and e.get("reel", True) == reel:
+            mods = e.get("mods", [])
+            partis = {(m["cle"].split("/")[0], ident(nom(m["cle"]))) for m in mods if m.get("fait") == "retiré"}
+            for m in mods:
+                f, k = m.get("fait"), m["cle"]
+                # « mis à jour » : la version d'avant est sur sa ligne « retiré » ; sans elle, le mod était là sous une autre version
+                if f == "posé" or (f == "mis à jour" and (k.split("/")[0], ident(nom(k))) in partis):
+                    s.pop(nom(k), None)
+                elif f == "retiré":
+                    s[nom(k)] = k
+        elif g in ("renomme", "pile") and e.get("de") and e.get("vers") and nom(e["vers"]) in s:
+            del s[nom(e["vers"])]
+            s[nom(e["de"])] = cle(e["de"])
+    return sorted(s.values())
+
+
+def tele_rattache(mods, config, index, pose):
+    """range les lignes d'une capture Red Profiler par zip : le fichier de script qu'elle nomme, ou le dossier du mod CET, est
+    cherché dans ce que posent les zips de la config de la capture (index du dépôt, puis registre de pose). Une ligne sans zip
+    garde son nom (`cle` vide) : mod posé hors Red Stack, ou zip sorti du dépôt depuis."""
+    actuel = tele_actuel(index)                      # un zip mis à jour ou changé de pile depuis : ses entrées d'aujourd'hui
+    dests, cet, reds = {}, {}, {}
+
+    def note(d, k):
+        d = d.lower()
+        dests.setdefault(d, k)
+        if d.startswith(_CETM) and "/" in d[len(_CETM):]:
+            cet.setdefault(d[len(_CETM):].split("/")[0], k)
+        elif d.startswith("r6/scripts/"):
+            reds.setdefault(d[len("r6/scripts/"):].split("/")[0], k)
+        elif d.startswith("red4ext/plugins/") and "/" in d[len("red4ext/plugins/"):]:
+            reds.setdefault(d[len("red4ext/plugins/"):].split("/")[0], k)
+
+    dans = {k.split("/")[-1].lower(): k for k in config}
+    for k in config:
+        for e in index.get(actuel(k), {}).get("entrees", ()):
+            if e.get("d"):
+                note(e["d"], k)
+    for d, r in pose.items():                        # ce qui est posé aujourd'hui : dit aussi un nom changé par le profil
+        k = dans.get(r["zip"].split("/")[-1].lower())
+        if k:
+            note(d, k)
+    par = collections.OrderedDict()
+    for m in mods:
+        n, k = m["nom"], ""
+        if n.startswith("cet:"):
+            k = cet.get(n[4:].lower(), "") or (dests.get("bin/x64/plugins/cyber_engine_tweaks.asi", "") if n == "cet:(CET)" else "")
+        elif n != TELE_JEU:
+            k = next((dests[f] for f in m["fichiers"] if f in dests), "") or reds.get(n.lower(), "")
+        r = par.setdefault(k or "?" + n, {"cle": k, "noms": [], "ms": 0.0, "fil": 0.0, "appels": 0.0, "pics": 0, "pic": 0.0})
+        r["noms"].append(n)
+        for c in ("ms", "fil", "appels", "pics"):
+            r[c] += m[c]
+        r["pic"] = max(r["pic"], m["pic"])
+    return [dict(r, ms=round(r["ms"], 4), fil=round(r["fil"], 4), appels=round(r["appels"], 2), pic=round(r["pic"], 2))
+            for r in sorted(par.values(), key=lambda r: -r["ms"])]
+
+
+def tele_releve(conf, data, jeu, depot, index, plafond=None, reel=True):
+    """lit ce qui est nouveau dans les trois dossiers et l'ajoute au résumé gardé. `plafond` : nombre de mesures nouvelles lues
+    au plus dans cet appel (le reste au suivant). Rend (résumé, dossiers, nombre de mesures restant à lire)."""
+    dossiers, t = tele_dossiers(conf, jeu.root), tele_charge(data, jeu.root)
+    change, neuves, reste = False, [], 0
+    sig = lambda p: [os.stat(p).st_size, os.stat(p).st_mtime_ns]
+    sources = []                                     # (identité, chemin, fichier dont la signature fait foi, lecteur)
+    d = dossiers["red_profiler"]
+    if os.path.isdir(d):
+        for n in sorted(os.listdir(d)):
+            p = os.path.join(d, n)
+            if os.path.isfile(os.path.join(p, "summary.txt")) and os.path.isfile(os.path.join(p, "mods.csv")):
+                sources.append(("rp:" + n, p, os.path.join(p, "summary.txt"), tele_lit_rp))
+    d = dossiers["presentmon"]
+    if d and os.path.isdir(d):
+        for racine, sous, fichiers in os.walk(d):    # le dossier et deux niveaux sous lui : une campagne par sous-dossier
+            if racine[len(d):].count(os.sep) >= 2:
+                sous[:] = []
+            for n in sorted(fichiers):
+                if n.lower().endswith(".csv"):
+                    p = os.path.join(racine, n)
+                    sources.append(("pm:" + os.path.relpath(p, d).replace("\\", "/"), p, p, tele_lit_pm))
+    for ident_, chemin, temoin, lecteur in sources:
+        try:
+            s = sig(temoin)
+        except OSError:
+            continue
+        if t["mesures"].get(ident_, {}).get("sig") == s or t["illisibles"].get(ident_) == s:
+            continue
+        if plafond is not None and len(neuves) >= plafond:
+            reste += 1
+            continue
+        try:
+            m = lecteur(chemin)
+        except (OSError, ValueError, KeyError, csv.Error, UnicodeError):
+            m = None
+        change = True
+        if m is None:                                # pas une mesure, ou pas encore lisible : revue quand le fichier change
+            t["illisibles"][ident_] = s
+            continue
+        t["illisibles"].pop(ident_, None)
+        m.update(id=ident_, chemin=chemin, sig=s, libelle=t["mesures"].get(ident_, {}).get("libelle", ""))
+        t["mesures"][ident_] = m
+        neuves.append(m)
+    if neuves:                                       # la config de chaque mesure nouvelle, puis ses lignes rangées par zip
+        hist, pose = lit_historique(data), jeu.load_pose()
+        poses = {r["zip"] for r in pose.values()}
+        for m in neuves:
+            config = tele_config(poses, hist, depot, m["debut"], reel)
+            h = hashlib.sha1("\n".join(config).encode("utf-8")).hexdigest()[:12]
+            t["configs"][h] = config
+            m["config"] = h
+            if m["source"] == "rp":
+                m["mods"] = tele_rattache(m["mods"], config, index, pose)
+    d = dossiers["plantages"]
+    if os.path.isdir(d):
+        for n in sorted(os.listdir(d)):
+            if n.lower().endswith(".txt") and n not in t["plantages"]:
+                try:
+                    r = tele_lit_plantage(os.path.join(d, n))
+                except OSError:
+                    continue
+                t["plantages"][n], change = r or {}, True   # un rapport illisible est noté vide : il n'est pas relu
+    lances = set(t["lancements"])
+    d = os.path.join(jeu.root, "red4ext", "logs")    # RED4ext date un journal par lancement du jeu, et n'en garde que quelques-uns
+    if os.path.isdir(d):
+        for n in os.listdir(d):
+            m = re.fullmatch(r"red4ext-(\d{4}-\d{2}-\d{2})-(\d{2})-(\d{2})-(\d{2})\.log", n.lower())
+            if m:
+                lances.add(f"{m.group(1)}T{m.group(2)}:{m.group(3)}:{m.group(4)}")
+    quand = datetime.datetime.fromisoformat
+    for r in t["plantages"].values():                # le lancement qu'un rapport déduit (date moins durée de vie) tombe à
+        if r and r.get("lancement") and r["lancement"] not in lances:   # quelques secondes de celui du journal : c'est le même
+            proche = min(lances, key=lambda l: abs((quand(l) - quand(r["lancement"])).total_seconds()), default="")
+            if proche and abs((quand(proche) - quand(r["lancement"])).total_seconds()) <= 120:
+                r["lancement"], change = proche, True
+            else:
+                lances.add(r["lancement"])
+    if sorted(lances) != t["lancements"]:
+        t["lancements"], change = sorted(lances), True
+    if change:
+        tele_sauve(data, jeu.root, t)
+    return t, dossiers, reste
+
+
+def tele_actuel(index):
+    """rend la fonction qui dit sous quelle clé un zip d'une ancienne mesure est dans le dépôt aujourd'hui : la même, sinon le
+    même nom de zip dans une autre pile, sinon le même mod sous une autre version (s'il n'y en a qu'un) ; à défaut la clé d'alors"""
+    par_nom, par_ident = {}, collections.defaultdict(list)
+    for k, m in index.items():
+        n = k.split("/")[-1].lower()
+        if n not in par_nom or not m["lieu"]:
+            par_nom[n] = k
+        par_ident[ident(n)].append(k)
+    memo = {}
+
+    def actuel(k):
+        if k not in memo:
+            n = k.split("/")[-1].lower()
+            memes = par_ident.get(ident(n), [])
+            vifs = [x for x in memes if not index[x]["lieu"]] or memes
+            memo[k] = k if k in index else par_nom.get(n) or (vifs[0] if len(vifs) == 1 else k)
+        return memo[k]
+    return actuel
+
+
+def tele_sessions(t, appliques):
+    """range les mesures par session de jeu, de la plus récente à la plus ancienne. Un lancement connu (journal de RED4ext,
+    rapport de plantage) ouvre une session ; une mesure lui appartient s'il la précède de moins d'un jour, sans « applique »
+    du vrai jeu ni plantage de cette session entre les deux (appliquer exige le jeu fermé). Sinon le lancement n'est pas
+    connu : la mesure est rangée avec celles du même jour et de la même config. `appliques` : leurs dates, triées."""
+    lances = t["lancements"]
+    fins = {r["lancement"]: r["date"] for r in t["plantages"].values() if r and r.get("lancement")}
+    quand = datetime.datetime.fromisoformat
+    par = collections.OrderedDict()
+    for m in sorted(t["mesures"].values(), key=lambda m: m["debut"], reverse=True):
+        i = bisect.bisect_right(lances, m["fin"])
+        cle = lances[i - 1] if i else ""
+        if (not cle or (quand(m["fin"]) - quand(cle)).total_seconds() > 86400 or fins.get(cle, "9") < m["debut"]
+                or bisect.bisect_left(appliques, m["debut"]) > bisect.bisect_right(appliques, cle)):
+            cle = "?" + m["debut"][:10] + "|" + m.get("config", "")
+        par.setdefault(cle, {"debut": cle.lstrip("?").split("|")[0], "connue": not cle.startswith("?"), "mesures": [],
+                             "plantages": []})["mesures"].append(m["id"])
+    for n, r in sorted(t["plantages"].items()):
+        s = par.get(r.get("lancement") or "") if r else None
+        if s is not None:                            # le rapport d'une session sans mesure n'est pas montré
+            s["plantages"].append(dict(r, fichier=n))
+    return list(par.values())
+
+
+def tele_vue(t, dossiers, index, appliques, reste=0):
+    """ce que l'onglet « Télémétrie » montre : sources, mesures (lignes par zip sous la clé d'aujourd'hui), sessions, configs"""
+    actuel = tele_actuel(index)
+    mesures = []
+    for m in sorted(t["mesures"].values(), key=lambda m: m["debut"], reverse=True):
+        v = {k: x for k, x in m.items() if k not in ("sig", "mods")}
+        v["la"] = os.path.exists(m["chemin"])        # la capture est encore sur le disque (le détail par fonction se lit dedans)
+        v["n_mods"] = len(t["configs"].get(m.get("config"), ()))
+        if m["source"] == "rp":
+            v["mods"] = [dict(r, cle=actuel(r["cle"]) if r["cle"] else "") for r in m["mods"]]
+        mesures.append(v)
+    compte = lambda s: sum(1 for m in t["mesures"].values() if m["source"] == s)
+    return {"sources": {"red_profiler": {"dossier": dossiers["red_profiler"], "existe": os.path.isdir(dossiers["red_profiler"]), "mesures": compte("rp")},
+                        "presentmon": {"dossier": dossiers["presentmon"], "existe": bool(dossiers["presentmon"]) and os.path.isdir(dossiers["presentmon"]), "mesures": compte("pm")},
+                        "plantages": {"dossier": dossiers["plantages"], "existe": os.path.isdir(dossiers["plantages"]), "rapports": sum(1 for r in t["plantages"].values() if r)}},
+            "mesures": mesures, "sessions": tele_sessions(t, appliques), "reste": reste}
+
+
+def tele_colonne(t, index):
+    """pour la liste des mods : par zip du dépôt, son coût dans la dernière capture Red Profiler où il a une ligne
+    ([ms par image, date de la capture, moyenne sur ses captures, nombre de captures]) ; None sans capture"""
+    rp = sorted((m for m in t["mesures"].values() if m["source"] == "rp"), key=lambda m: m["debut"])
+    if not rp:
+        return None
+    actuel, par = tele_actuel(index), {}
+    for m in rp:
+        for r in m["mods"]:
+            if r["cle"]:
+                x = par.setdefault(actuel(r["cle"]), [0.0, "", 0.0, 0])
+                x[0], x[1], x[2], x[3] = r["ms"], m["fin"], x[2] + r["ms"], x[3] + 1
+    return {"quand": rp[-1]["fin"], "mesures": len(rp),
+            "par": {k: [round(x[0], 4), x[1], round(x[2] / x[3], 4), x[3]] for k, x in par.items() if k in index}}
 
 
 # ---------------------------------------------------------------- commandes
@@ -5011,7 +5383,9 @@ def main():
     ap.add_argument("action", choices=["index", "adopte", "etat", "bascule", "option", "priorite", "plan", "applique",
                                        "reglage", "retouche", "purge", "config", "profils", "detail", "fichier", "hors", "reference",
                                        "conflits", "deplace", "convention", "contenu", "ordre", "noms", "scripts", "journal",
-                                       "magasin", "sauvegarde", "nexus", "fomod", "prerequis", "objets"])
+                                       "magasin", "sauvegarde", "nexus", "fomod", "prerequis", "objets", "telemetrie"])
+    ap.add_argument("--mesure", help="telemetrie --mesure ID --nom TEXTE : le libellé de cette mesure (la scène jouée), gardé avec "
+                    "elle ; ID est l'`id` rendu par `telemetrie`")
     ap.add_argument("--requis", help="prerequis on|off --cle CLE --ignore --requis IDENT : ne plus compter (on) ou compter de nouveau (off) "
                     "ce prérequis pour ce mod ; IDENT est l'`ident` rendu par `prerequis --mod`")
     ap.add_argument("--nexus", action="store_true", help="prerequis : lit d'abord sur Nexus les prérequis des mods qui ne sont pas "
@@ -5171,6 +5545,27 @@ def main():
     index = load_index(a.depot, data)
     jeu = Jeu(a.jeu, data)
     real = bool(real_game) and os.path.normcase(os.path.abspath(a.jeu)) == os.path.normcase(os.path.abspath(real_game))
+
+    if a.action == "telemetrie":                     # mesures de performance, lues « si présentes » : rien n'est écrit dans le jeu
+        t, dossiers, reste = tele_releve(conf, data, jeu, a.depot, index, reel=real)
+        if a.mesure:                                 # libellé d'une mesure : le seul geste, et il n'écrit que le résumé gardé
+            if a.mesure not in t["mesures"] or a.nom is None:
+                sys.exit(T("telemetrie --mesure : identifiant d'une mesure connue, puis --nom TEXTE (vide : sans libellé) : {0}", a.mesure))
+            t["mesures"][a.mesure]["libelle"] = a.nom.strip()[:120]
+            tele_sauve(data, jeu.root, t)
+        appliques = sorted(e["date"] for e in lit_historique(data) if e.get("geste") == "applique" and e.get("reel", True) == real and e.get("date"))
+        d = tele_vue(t, dossiers, index, appliques, reste)
+        src = d["sources"]
+        txt = [T("Télémétrie : {0}, {1}, {2}", N(src["red_profiler"]["mesures"], "{n} capture de Red Profiler", "{n} captures de Red Profiler"),
+                 N(src["presentmon"]["mesures"], "{n} mesure de PresentMon", "{n} mesures de PresentMon"),
+                 N(src["plantages"]["rapports"], "{n} rapport de plantage", "{n} rapports de plantage"))]
+        if not d["mesures"]:
+            txt.append(T("Aucune mesure : ni capture de Red Profiler dans {0}, ni fichier de PresentMon (son dossier se règle : `config --fixe`, clé `presentmon`).", dossiers["red_profiler"]))
+        for m in d["mesures"]:
+            txt.append(f"  {m['fin']}  {m['source']}  {m['fps']:>6} fps  {m['duree']:>6} s  {m['n_mods']:>4} mods  "
+                       + (f"scripts {m['principal']} ms" if m["source"] == "rp" else f"CPU {m['cpu']} ms  GPU {m['gpu']} ms  1% {m['bas1']} fps")
+                       + (f"  « {m['libelle']} »" if m["libelle"] else ""))
+        return out(d, "\n".join(txt))
 
     if a.action == "index":
         rows = [{"cle": k, "section": m["section"], "lieu": m["lieu"] or "actif", "genre": m["genre"], "version": version_de(m),
@@ -6563,6 +6958,10 @@ def main():
             cache_refs = {}
         cites = cites_du_depot(index, cache_refs)
         requis = prerequis(index, prof, jeu, data, conf.get("requis_ignores"), tenus=conf.get("requis_tenus"))[0]    # Nexus lu dans son cache : jamais d'appel ici
+        try:                                         # coût de chaque mod dans sa dernière capture ; une mesure illisible ne retient jamais la liste
+            tele = tele_colonne(tele_releve(conf, data, jeu, a.depot, index, plafond=20, reel=real)[0], index)
+        except (OSError, ValueError, KeyError, TypeError):
+            tele = None
         for k, m in index.items():
             mp = prof["mods"].get(k)
             c = per.get(k, {})
@@ -6602,7 +7001,7 @@ def main():
         return out({"profil": a.profil, "jeu": a.jeu, "depot": a.depot, "magasin": store.root if store else None, "reel": real,
                     "sections": sections(a.depot), "mods": rows, "notes": notes, "anciennes": old,
                     "conflits": plan["conflit"], "gardes": len(plan["garde_modifie"]), "retouches": len(plan["retouche"]),
-                    "hors": conf["hors"], "tiers": plan["tiers"], "natures_citees": bool(cache_refs)},
+                    "hors": conf["hors"], "tiers": plan["tiers"], "natures_citees": bool(cache_refs), "telemetrie": tele},
                    "\n".join(txt))
 
     counts = {k: len(plan[k]) for k in ("pose", "remplace", "retire", "lie", "delie", "retouche", "garde_modifie",

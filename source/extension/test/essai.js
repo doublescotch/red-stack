@@ -43,7 +43,7 @@ const faux = {
     createStatusBarItem: () => ({ show() { etat.barre = true; }, hide() { etat.barre = false; }, dispose() {} }),
     createTreeView: (id, o) => { etat.arbre = o.treeDataProvider; return { onDidChangeVisibility: (f) => { etat.vue = f; }, dispose() {} }; },
     createWebviewPanel: (type) => { etat.crees = (etat.crees || 0) + 1; etat.dernier = fauxPanneau(); etat.dernier.type = type; return etat.dernier; },
-    registerWebviewPanelSerializer: (type, s) => { if (type === 'redStack') etat.serialiseur = s; else if (type === 'redStackCode') etat.serialiseurCode = s; else if (type === 'redStackAide') etat.serialiseurAide = s; else if (type === 'redStackObjets') etat.serialiseurObjets = s; else if (type === 'redStackDependances') etat.serialiseurDeps = s; else etat.serialiseurAnalyse = s; return { dispose() {} }; },
+    registerWebviewPanelSerializer: (type, s) => { if (type === 'redStack') etat.serialiseur = s; else if (type === 'redStackCode') etat.serialiseurCode = s; else if (type === 'redStackAide') etat.serialiseurAide = s; else if (type === 'redStackObjets') etat.serialiseurObjets = s; else if (type === 'redStackDependances') etat.serialiseurDeps = s; else if (type === 'redStackTelemetrie') etat.serialiseurTele = s; else etat.serialiseurAnalyse = s; return { dispose() {} }; },
     onDidChangeWindowState: (f) => { etat.fenetre = f; return { dispose() {} }; },
     registerUriHandler: (g) => { etat.adresse = g.handleUri; return { dispose() {} }; },
     showWarningMessage: async (texte, opt) => { modales.push({ texte, detail: opt.detail }); return reponse; },
@@ -275,6 +275,18 @@ const instantane = () => {
     const ob3 = (await attend('objets', nr)).data;
     controle("« Objets » : le moteur répond, dossier des parties dit, liste des mods (rien n'est écrit)",
       ob3 && typeof ob3.dossier === 'string' && Array.isArray(ob3.mods) && Array.isArray(ob3.parties), ob3);
+    const tl = fauxPanneau(), tl2 = fauxPanneau();       // l'onglet « Télémétrie » rouvert : la même page, corps marqué « telemetrie »
+    await etat.serialiseurTele.deserializeWebviewPanel(tl, undefined);
+    await etat.serialiseurTele.deserializeWebviewPanel(tl2, undefined);
+    controle("onglet « Télémétrie » rouvert par VS Code : page d'analyse « telemetrie », un doublon est fermé, l'onglet « Conflits » garde son serialiseur",
+      /class="analyse telemetrie"/.test(tl.webview.html) && tl2.jete === true && !!etat.serialiseurAnalyse);
+    tl.ferme();
+    versPage = pagePrincipale;
+    nr = recus.length;
+    await pagePrincipale({ t: 'telemetrie' });
+    const tel = (await attend('telemetrie', nr)).data;
+    controle("« Télémétrie » : le moteur répond, les trois sources dites, mesures et sessions en listes (rien n'est écrit dans le jeu)",
+      tel && Array.isArray(tel.mesures) && Array.isArray(tel.sessions) && ['red_profiler', 'presentmon', 'plantages'].every((k) => typeof tel.sources[k].dossier === 'string'), tel && tel.sources);
     const dp = fauxPanneau(), dp2 = fauxPanneau();       // l'onglet « Dépendances » rouvert : la même page, corps marqué « dependances »
     await etat.serialiseurDeps.deserializeWebviewPanel(dp, undefined);
     await etat.serialiseurDeps.deserializeWebviewPanel(dp2, undefined);

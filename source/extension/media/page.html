@@ -347,6 +347,29 @@ body.conf main, body.conf #puces { display: none; }
 #conflits li.site small { color: var(--pale); margin-left: 8px; }
 #conflits li.site div { padding-top: 1px; }
 #conflits li.site code.val { color: var(--pale); overflow-wrap: anywhere; margin-left: 6px; }
+/* télémétrie : colonne des coûts de la liste, tables de l'onglet, barres et courbe (SVG : aucun style en ligne) */
+th.ms { width: var(--l-ms, 76px); text-align: right; }
+td.ms { width: var(--l-ms, 76px); text-align: right; color: var(--pale); font-variant-numeric: tabular-nums; }
+td.ms button.vieux { color: var(--pale); }
+body:not(.avecms) td.ms, body:not(.avecms) th.ms { display: none; }
+body:not(.avecms) #sonde td.ms, body:not(.avecms) #sonde th.ms { display: table-cell; }
+#conflits table.tele { table-layout: auto; margin-bottom: 10px; }
+#conflits table.tele td.case, #conflits table.tele th.case { width: 38px; }
+#conflits table.tele td.lib, #conflits table.tele th.lib { width: 99%; }
+#conflits table.tele td.lib input { width: 100%; max-width: 520px; box-sizing: border-box; background: var(--champ); border: 1px solid var(--trait); border-radius: 3px; padding: 2px 6px; }
+#conflits table.tele td.trait, #conflits table.tele th.trait { width: 108px; padding: 0 4px; }
+#conflits table.tele td.du { color: var(--pale); }
+#conflits h4.session { margin: 12px 12px 2px; }
+#conflits h4.session small { color: var(--pale); font-weight: 400; margin-left: 4px; }
+svg.barre { width: 100px; height: 6px; vertical-align: middle; background: var(--trait); }
+svg.barre rect { fill: var(--accent); }
+#conflits tr.hist td { white-space: normal; background: var(--bande); }
+#conflits .histo { display: flex; gap: 16px; align-items: flex-start; padding: 6px 4px; }
+#conflits .histo p { margin: 0 0 4px; }
+#conflits .histo small { color: var(--pale); }
+svg.courbe { flex: 0 0 auto; background: var(--fond); border: 1px solid var(--trait); }
+svg.courbe polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+svg.courbe circle { fill: var(--bleu); }
 /* fenêtre d'analyse à part : la même page, réduite aux conflits */
 body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffres { display: none; }
 .cf { margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; border: 1px solid var(--trait); border-radius: 9px; padding: 0 7px 0 0; }
@@ -383,6 +406,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     <button id="scripts" title="Conflits de code entre mods : méthodes Redscript, propriétés TweakXL. S'ouvre dans un onglet à lui. Lecture seule ; la première fois, quelques dizaines de secondes.">Scripts</button>
     <button id="objets" title="Objets des mods (armes, vêtements, implants, accessoires d'armes, mods d'équipement), face à une sauvegarde de partie : ce qui est sur V, dans la planque, la garde-robe ou monté sur un objet, et ce qui ne sert pas. S'ouvre dans un onglet à lui. Lecture seule.">Objets</button>
     <button id="deps" title="Chaîne des prérequis d'un mod, en liste ou en graphe : ce qui ne se charge plus s'il part, et tout ce qu'il lui faut. S'ouvre dans un onglet à lui. Lecture seule.">Dépendances</button>
+    <button id="tele" title="Mesures de performance lues si elles sont là : captures de Red Profiler (temps de script par mod), fichiers de PresentMon (fps, CPU, GPU), rapports de plantage. Par session de jeu, par pile et par mod, avec l'historique. S'ouvre dans un onglet à lui. Lecture seule.">Télémétrie</button>
   </span>
   <span class="sep"></span>
   <button id="regle" title="Dossiers du dépôt, du jeu et du magasin, convention, réglages, hors Red Stack, référence du jeu" aria-pressed="false">Réglages</button>
@@ -396,7 +420,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   <button id="plieTout" class="discret" title="Tout replier ; si tout est déjà replié, tout déplier (piles de la liste, des mises à jour et des arrivages, lignes des conflits)">⇕ Tout plier / déplier</button>
   <label title="Montrer le nom entier du zip au lieu du titre lu dans un nom de téléchargement Nexus"><input type="checkbox" id="complets"> Noms complets</label>
   <label title="Montrer, pour un zip parqué, nouveau ou retiré, le dossier où il se trouve"><input type="checkbox" id="dossiers"> Dossiers</label>
-  <label title="Montrer la colonne « Nature » ; décochée, elle rend sa largeur aux noms des mods"><input type="checkbox" id="natures"> Natures</label></div>
+  <label title="Montrer la colonne « Nature » ; décochée, elle rend sa largeur aux noms des mods"><input type="checkbox" id="natures"> Natures</label>
+  <label hidden title="Montrer la colonne « ms / image » : le temps de script de chaque mod par image, lu dans sa dernière capture Red Profiler"><input type="checkbox" id="couts"> Coûts</label></div>
 <div id="puces" role="toolbar" aria-label="Filtrer par état"></div>
 <div id="attente" role="status" aria-live="polite"></div>
 <main>
@@ -432,17 +457,20 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   if (SEULE) { document.getElementById('cherche').placeholder = T('Filtrer : mod, archive ou ressource…'); document.getElementById('cherche').setAttribute('aria-label', T("Filtrer par mod, par nom d'archive ou par chemin de ressource")); }
   if (OBJ) { document.getElementById('cherche').placeholder = T('Filtrer : mod ou objet…'); document.getElementById('cherche').setAttribute('aria-label', T("Filtrer par mod ou par nom d'objet")); }
   const DEP = document.body.classList.contains('dependances');   // onglet « Dépendances » : la chaîne des prérequis, en liste ou en graphe
+  const TEL = document.body.classList.contains('telemetrie');    // onglet « Télémétrie » : les mesures de performance lues si elles sont là
+  if (TEL) { document.getElementById('cherche').placeholder = T('Filtrer : mod…'); document.getElementById('cherche').setAttribute('aria-label', T('Filtrer par nom de mod')); }
   if (DEP) { document.getElementById('cherche').placeholder = T('Filtrer : mod…'); document.getElementById('cherche').setAttribute('aria-label', T('Filtrer par nom de mod')); }
   if (CODE) { document.getElementById('cherche').placeholder = T('Filtrer : mod, méthode, propriété ou fichier…'); document.getElementById('cherche').setAttribute('aria-label', T('Filtrer par mod, par méthode, par propriété ou par fichier')); }
   const E = { profil: '', profils: [], data: null, plies: new Set(), choisi: '', volet: null, sauve: vscode.getState() || {}, filtre: 'tous', tri: { col: '', sens: 1 }, nature: '', lot: new Set(), attente: [], vol: [],
     prefs: Object.assign({ unites: 'langue', cochesAuto: false }, window.RS_P || {}) };
   if (E.sauve.tri && E.sauve.tri.col) E.tri = E.sauve.tri;
-  const memorise = () => vscode.setState({ plies: [...E.plies], tri: E.tri, complets: E.complets, dossiers: E.dossiers, natures: E.natures, voletL: E.voletL });
+  const memorise = () => vscode.setState({ plies: [...E.plies], tri: E.tri, complets: E.complets, dossiers: E.dossiers, natures: E.natures, couts: E.couts, voletL: E.voletL });
   E.complets = !!E.sauve.complets;
   E.voletL = +E.sauve.voletL || 0;                  // largeur du volet réglée à la poignée, en pixels ; 0 = 44 % de la page
   E.dossiersOuverts = new Set();                    // dossiers dépliés dans la fiche d'un mod, le temps de la séance
   E.dossiers = E.sauve.dossiers !== false;          // montrés d'office
   E.natures = E.sauve.natures !== false;            // colonne « Nature » montrée d'office
+  E.couts = E.sauve.couts === true;                 // colonne « ms / image » : à la demande, et seulement s'il y a une capture (classe `avecms`)
   E.choixOuverts = true;                            // plan : bloc des choix faits, déplié d'office, replié à la demande
   document.body.classList.toggle('sansnature', !E.natures);
   const ICO = {
@@ -464,7 +492,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     red4ext: ['RED4ext', T('Pose un greffon RED4ext (.dll).')], asi: ['asi', T('Pose un greffon .asi dans bin/x64/plugins.')], audio: [T('audio'), T('Pose des sons pour Audioware.')],
     reshade: ['ReShade', T('Pose des shaders ReShade.')], config: [T('réglages'), T('Pose des fichiers de configuration du jeu (r6/config, r6/input, engine/config).')],
     autre: [T('autre'), T('Pose aussi des fichiers hors de ces dossiers (racine du jeu, bin/x64, documentation).')] };
-  const COLS = [['nom', T('Mod'), 'mod'], ['version', T('Version'), 'version'], ['etat', T('État'), 'etat'], ['nature', T('Nature'), 'nature'], ['fichiers', T('Fichiers'), 'nb'], ['taille', T('Taille'), 'nb']];
+  const COLS = [['nom', T('Mod'), 'mod'], ['version', T('Version'), 'version'], ['etat', T('État'), 'etat'], ['nature', T('Nature'), 'nature'], ['fichiers', T('Fichiers'), 'nb'], ['taille', T('Taille'), 'nb'], ['ms', T('ms / image'), 'ms']];
   (E.sauve.plies || []).forEach((s) => E.plies.add(s));
   const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LANGUE = window.RS_L.langue;
@@ -489,7 +517,12 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   const CLE_TRI = {
     nom: (r) => lit(r.nom).titre.toLowerCase(), version: (r) => r.version || '', etat: (r) => r.etat, nature: (r) => (r.natures || []).join(' '),
     fichiers: (r) => r.fichiers_poses, taille: (r) => r.taille,
+    ms: (r) => ((E.data.telemetrie && E.data.telemetrie.par[r.cle]) || [0])[0],
   };
+  // télémétrie : un temps en millisecondes (trois décimales sous la milliseconde), un nombre, une date « jour à heure »
+  const msDit = (v) => { const n = v >= 10 ? 1 : v >= 1 ? 2 : 3; return (v || 0).toLocaleString(LANGUE, { minimumFractionDigits: n, maximumFractionDigits: n }); };
+  const nbDit = (v, n) => (v || 0).toLocaleString(LANGUE, { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+  const quandDit = (x) => { const [jour, heure] = String(x || '').slice(0, 16).split('T'); return heure ? T`${jour} à ${heure}` : jour; };
   function trie(lignes) {
     const f = CLE_TRI[E.tri.col];
     if (!f) return lignes;                           // pas de tri choisi : l'ordre du dépôt, celui du chargement
@@ -565,6 +598,9 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     $('nouveau').disabled = enAttente;
     $('plan').disabled = enAttente;
     $('plan').title = enAttente ? T('Validez ou annulez d\'abord les coches en attente') : T('Ce qui serait posé, remplacé, retiré : rien n\'est écrit avant votre confirmation');
+    const tele = d.telemetrie || null, cout = (r) => (tele && tele.par[r.cle]) || null;
+    $('couts').parentElement.hidden = !tele;         // la case n'existe que s'il y a une capture à lire
+    document.body.classList.toggle('avecms', !!(E.couts && tele));
     const sel = $('profil');
     sel.disabled = enAttente;
     barreAttente();
@@ -588,7 +624,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     // cellules des colonnes mesurées (nom, version, état, nature, fichiers, taille, actions), titres compris : `ajusteListe` en
     // tire la largeur de chaque colonne. Une table par colonne : clé de mesure → cellule ; la clé est la cellule elle-même, sauf
     // pour les actions (chaque ligne porte son numéro Nexus, seule la suite de boutons compte).
-    const tetes = COLS.map(([c, mot, cl]) => `<th class="${cl}${E.tri.col === c ? ' tri' : ''}" data-tri="${c}" title="${T`Trier par ${mot.toLowerCase()} ; le troisième clic rend l&#39;ordre du dépôt`}">${mot}${fleche(c)}</th>`)
+    const titreMs = T`Temps de script de chaque mod par image, sur le fil principal, en millisecondes : sa dernière capture Red Profiler (date au survol, en pâle si ce n&#39;est pas la plus récente). « – » : aucune ligne dans une capture. Les archives, les textures et les greffons natifs ne sont pas mesurés ici.`;
+    const tetes = COLS.map(([c, mot, cl]) => `<th class="${cl}${E.tri.col === c ? ' tri' : ''}" data-tri="${c}" title="${c === 'ms' ? titreMs + ' ' : ''}${T`Trier par ${mot.toLowerCase()} ; le troisième clic rend l&#39;ordre du dépôt`}">${mot}${fleche(c)}</th>`)
       .concat([`<th class="actions">${T`Actions`}</th>`]);
     const cellules = tetes.map((c) => Object.assign(new Map([[c, c]]), { rangs: [] }));   // rangs : la clé de chaque ligne
     const html = [`<table class="entete"><thead><tr><th class="case"></th>${tetes.join('')}</tr></thead></table>`];
@@ -601,6 +638,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       const dossier = (tous.find((r) => !r.lieu) || tous[0]).zip.replace(/[\\/][^\\/]+$/, '');
       const pile = tous.filter((r) => !r.lieu), actifsPile = pile.filter((r) => r.actif).length;
       const etatCase = actifsPile === 0 ? '' : actifsPile === pile.length ? 'checked' : 'data-mi="1"';
+      const coutPile = E.couts && tele ? pile.filter((r) => r.actif).reduce((a, r) => a + (cout(r) || [0])[0], 0) : 0;
+      const coutDit = coutPile ? `${msDit(coutPile)} ms · ` : '';   // scripts des mods actifs de la pile, par image
       // filtres des zips rangés : la case de la pile coche ces zips pour un lot, elle ne touche jamais le profil
       const rangesVus = vus.filter(cochable), coches = rangesVus.filter((r) => E.lot.has(r.cle)).length;
       html.push(`<details class="pile" data-pile="${h(s)}"${E.plies.has(s) ? '' : ' open'}><summary>`
@@ -612,8 +651,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
           const entiere = T`Pile entière : actifs ${actifsPile} sur ${N(pile.length, '{n} zip', '{n} zips')}, poids des zips actifs ${taille(pile.filter((r) => r.actif).reduce((a, r) => a + r.taille, 0))}`;
           // « Tous » sans recherche ni nature : la pile entière (ses zips rangés se voient dans leurs filtres) ; sinon ce qui est montré
           const filtre = E.filtre !== 'tous' || !!$('cherche').value.trim() || !!E.nature;
-          return !filtre ? `<span class="compte" title="${entiere}">${actifsPile} / ${pile.length} · ${taille(pile.filter((r) => r.actif).reduce((a, r) => a + r.taille, 0))}</span>`
-            : `<span class="compte" title="${entiere}">${T`${N(vus.length, '{n} montré', '{n} montrés')} sur ${tous.length}`} · ${taille(vus.reduce((a, r) => a + r.taille, 0))}</span>`;
+          return !filtre ? `<span class="compte" title="${entiere}">${coutDit}${actifsPile} / ${pile.length} · ${taille(pile.filter((r) => r.actif).reduce((a, r) => a + r.taille, 0))}</span>`
+            : `<span class="compte" title="${entiere}">${coutDit}${T`${N(vus.length, '{n} montré', '{n} montrés')} sur ${tous.length}`} · ${taille(vus.reduce((a, r) => a + r.taille, 0))}</span>`;
         })()
         + '</summary><table><tbody>');
       const motEtat = (r) => r.lieu ? dit(r.genre) + (E.dossiers ? ` (${r.lieu})` : '') : dit(r.etat);
@@ -627,6 +666,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
           `<td class="nature">${(r.natures || []).map((x) => `<button class="nat ${x}${E.nature === x ? ' on' : ''}" data-nature="${x}" title="${T`${h(NATURE[x][1])} Clic : ne montrer que ces mods ; second clic : tous.`}">${NATURE[x][0]}</button>`).join('')}</td>`,
           `<td class="nb" title="${r.hors ? T`Fichiers posés dans le jeu / fichiers que le zip peut poser ; ${r.hors} hors Red Stack (installateur tiers), non comptés` : T`Fichiers posés dans le jeu / fichiers que le zip peut poser`}">${r.fichiers_poses} / ${r.posables}</td>`,
           `<td class="nb">${taille(r.taille)}</td>`,
+          (() => { const c = cout(r); return `<td class="ms">${c ? `<button class="lien${c[1] === tele.quand ? '' : ' vieux'}" data-tele="${h(r.cle)}" title="${h(T`${msDit(c[0])} ms de script par image dans la capture du ${quandDit(c[1])} ; moyenne ${msDit(c[2])} ms sur ${N(c[3], '{n} capture', '{n} captures')}. Clic : son historique.`)}">${msDit(c[0])}</button>` : '–'}</td>`; })(),
           `<td class="actions">${ico('detail', T('Détail : fichiers, options, priorités'))}${ico('zip', T('Montrer le zip dans le dépôt'))}`
           + `${ico('arbre', r.arbre ? T('Ouvrir son arbre dans le magasin') : T('Aucun arbre : mod parqué ou magasin absent'), r.arbre ? '' : ' disabled')}`
           + `${ico('nexus', l.nexus ? T('Page Nexus du mod') : T('Aucun numéro Nexus dans le nom du zip'), l.nexus ? ` data-id="${h(l.nexus)}"` : ' disabled')}`
@@ -635,7 +675,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
               + (r.genre === 'retiré' ? ico('supprime', T('Supprimer ce zip retiré : il quitte le dépôt pour la corbeille de Windows (après confirmation)')) : ico('retire', T('Retirer ce zip : il passe dans le dossier des retirés de sa pile, rien n\'est effacé (écrit le dépôt, après confirmation)')))
             : ico('parque', r.fichiers_poses ? T('Parquer : d\'abord le couper et appliquer le plan (ses fichiers sont encore dans le jeu)')
               : T('Parquer ce mod : le zip passe dans le dossier des parqués de sa pile (écrit le dépôt, après confirmation)'), r.fichiers_poses ? ' disabled' : '')}</td>`];
-        cel.forEach((c, i) => { const k = i < 6 ? c : 'actions ' + c.split('<button').length; cellules[i].set(k, c); cellules[i].rangs.push(k); });
+        cel.forEach((c, i) => { const k = i < 7 ? c : 'actions ' + c.split('<button').length; cellules[i].set(k, c); cellules[i].rangs.push(k); });
         html.push(debut + cel.join('') + '</tr>');
       }
       html.push('</tbody></table></details>');
@@ -653,7 +693,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       cachée, une table à une cellule par contenu jamais vu. Chaque largeur est gardée : un dessin qui ne montre rien de neuf ne
       mesure rien (basculer la liste entière en largeurs automatiques coûtait une demi-seconde par dessin sur 800 lignes).
       Appelée AVANT d'écrire la liste : ses largeurs sont en place quand le navigateur la met en page, une seule fois. */
-  const COLS_MESUREES = ['mod', 'version', 'etat', 'nature', 'nb', 'nb2', 'actions'], LARGE_CASE = 38;   // 38 px : `th.case`
+  const COLS_MESUREES = ['mod', 'version', 'etat', 'nature', 'nb', 'nb2', 'ms', 'actions'], LARGE_CASE = 38;   // 38 px : `th.case`
   const naturelles = new Map();                     // clé de mesure d'une cellule → sa largeur naturelle, en pixels
   let police = '', largeListe = null, largeurListe = 0;   // largeListe : par colonne, largeurs { max, courant } du dernier dessin
   const sonde = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'sonde' }));
@@ -690,7 +730,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     const max = {}, courant = {}, somme = (o) => souples.reduce((a, k) => a + o[k], 0);
     for (const k of COLS_MESUREES.slice(1)) large[k] = Math.ceil(m[k].max) + 1;
     for (const k of souples) { max[k] = Math.min(Math.ceil(m[k].max) + 1, k === 'etat' ? 240 : Infinity); courant[k] = Math.min(Math.ceil(m[k].courant) + 1, max[k]); }
-    const reste = (largeurListe || L.clientWidth) - LARGE_CASE - large.version - large.nb - large.nb2 - large.actions - (souples.includes('nature') ? 0 : large.nature);
+    const reste = (largeurListe || L.clientWidth) - LARGE_CASE - large.version - large.nb - large.nb2 - large.actions - (souples.includes('nature') ? 0 : large.nature) - (document.body.classList.contains('avecms') ? large.ms : 0);
     const sMax = somme(max), sCourant = somme(courant);
     const part = (k) => sMax <= reste ? max[k]
       : sCourant <= reste ? courant[k] + (reste - sCourant) * (max[k] - courant[k]) / (sMax - sCourant)
@@ -1318,6 +1358,117 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       }).join('') + (lues.length ? '' : `<p class="vide">${T('Rien ne correspond à ces filtres.')}</p>`));
   }
 
+  // ---- Télémétrie : mesures de performance lues si elles sont là. E.conf.tel = réponse du moteur (`telemetrie`).
+  // Trois lectures : le fil des mesures par session de jeu ; par pile ; par mod. Les deux dernières lisent la capture Red
+  // Profiler la plus récente, ou la moyenne des captures cochées (un mod : sur celles où il a une ligne). Lecture seule.
+  const SRC_TEL = { rp: 'Red Profiler', pm: 'PresentMon' };
+  const barre = (part) => `<svg class="barre" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="${(100 * Math.max(0, Math.min(1, part))).toFixed(1)}" height="6"/></svg>`;
+  function dessineTelemetrie() {
+    const C = E.conf, d = C.tel;
+    if (!d) {
+      if (!C.telDemande && !C.telEchec) { C.telDemande = true; vscode.postMessage({ t: 'telemetrie' }); }
+      $('conflits').innerHTML = `<p class="vide">${C.telEchec
+        ? `${T`La lecture des mesures a échoué (message en haut de l'onglet).`} <button class="lien" data-trelit="1">${T`Relire`}</button>`
+        : T('Lecture des mesures…')}</p>`;
+      return;
+    }
+    const t = $('cherche').value.trim().toLowerCase(), vue = C.tVue || 'mesures', src = d.sources;
+    const parId = new Map(d.mesures.map((m) => [m.id, m]));
+    const rp = d.mesures.filter((m) => m.source === 'rp');   // de la plus récente à la plus ancienne
+    for (const id of [...C.tChoix]) if (!parId.has(id)) C.tChoix.delete(id);
+    const lues = C.tChoix.size ? rp.filter((m) => C.tChoix.has(m.id)) : rp.slice(0, 1);
+    const puce = (x, texte) => `<span class="puce${x.existe ? '' : ' attente'}" title="${h(!x.dossier ? T('Dossier à régler : bouton « Dossiers… ».') : x.existe ? T`Dossier lu : ${x.dossier}` : T`Dossier introuvable : ${x.dossier}`)}">${texte}</span>`;
+    const th = (mot, titre, cl) => `<th${cl ? ` class="${cl}"` : ''}${titre ? ` title="${h(titre)}"` : ''}>${mot}</th>`;
+    const html = ['<div class="intro">'
+      + `<div class="chiffres">${puce(src.red_profiler, N(src.red_profiler.mesures, '{n} capture de Red Profiler', '{n} captures de Red Profiler'))}`
+      + puce(src.presentmon, N(src.presentmon.mesures, '{n} mesure de PresentMon', '{n} mesures de PresentMon'))
+      + puce(src.plantages, N(src.plantages.rapports, '{n} rapport de plantage', '{n} rapports de plantage'))
+      + `<span class="pousse"></span><button data-ofen="regle" title="${T`Les trois dossiers lus se règlent dans « Réglages », section « Télémétrie »`}">${T`Dossiers…`}</button></div>`
+      + `<div class="grille"><span>${T`Montrer`}</span>` + [['mesures', T('Mesures')], ['piles', T('Par pile')], ['mods', T('Par mod')]].map(([k, mot]) =>
+        `<button data-tvue="${k}" class="${vue === k ? 'on' : ''}" aria-pressed="${vue === k}">${mot}</button>`).join('') + '</div>'
+      + `<p>${T`<b>Ce que les chiffres disent</b> : Red Profiler mesure le temps passé dans les scripts des mods (Redscript et Lua de Cyber Engine Tweaks). Le coût d'un mod est son temps sur le fil principal, par image. Un mod d'archives, de textures ou un greffon natif n'a pas de ligne : son coût ne se lit que dans l'écart de fps entre deux mesures de la même scène.`}</p>`
+      + `<p>${T`Chaque mesure garde le nombre de mods posés dans le jeu à ce moment, relu dans l'historique de Red Stack. Un résumé de chaque mesure est gardé dans les données de Red Stack : il reste quand les captures sont effacées. Lecture seule : rien n'est écrit dans le jeu ni dans les dossiers lus.`}</p>`
+      + '</div>'];
+    const haut = $('conflits').scrollTop;
+    const pose = (corps) => { $('conflits').innerHTML = html.join('') + corps; $('conflits').scrollTop = haut; };
+    const vide = `<p class="vide">${T('Rien ne correspond à ces filtres.')}</p>`;
+    if (!d.mesures.length) {
+      return pose(`<p class="vide">${T`Aucune mesure trouvée.`} ${T`Red Profiler écrit ses captures dans le dossier du jeu : elles sont lues d'office. Les fichiers CSV de PresentMon se lisent dans le dossier réglé dans « Réglages », section « Télémétrie ».`}</p>`);
+    }
+    if (vue === 'mesures') {
+      const tete = '<thead><tr><th class="case"></th>' + th(T('Heure')) + th(T('Source')) + th(T('Durée'), '', 'nb') + th('fps', '', 'nb')
+        + th(T('1 % bas'), T("Le fps de l'image au 99e centile des durées : 99 images sur 100 sont plus rapides qu'elle (PresentMon)."), 'nb')
+        + th('CPU', T('Temps moyen par image où le processeur travaille, en millisecondes (PresentMon).'), 'nb')
+        + th('GPU', T('Temps moyen par image où la carte graphique travaille, en millisecondes (PresentMon).'), 'nb')
+        + th(T('Scripts'), T('Temps de script par image sur le fil principal, en millisecondes, mods et jeu compris (Red Profiler).'), 'nb')
+        + th(T('Pire image'), T("Temps de script de l'image la plus lente de la capture, en millisecondes, et nombre d'images lentes retenues par Red Profiler."), 'nb')
+        + th(T('Mods'), T('Nombre de mods posés dans le jeu pendant la mesure.'), 'nb')
+        + th(T('Scène'), T('Votre libellé : le lieu ou la scène jouée. Deux mesures ne se comparent que sur la même scène.'), 'lib') + '</tr></thead>';
+      const ligne = (m) => `<tr${m.source === 'rp' && lues.includes(m) ? ' class="choisi"' : ''}><td class="case">`
+        + (m.source === 'rp' ? `<input type="checkbox" data-tchoix="${h(m.id)}"${C.tChoix.has(m.id) ? ' checked' : ''} title="${T`Cocher cette capture pour la lecture par pile et par mod ; plusieurs : leur moyenne`}" aria-label="${h(quandDit(m.fin))}">` : '') + '</td>'
+        + `<td title="${h(m.chemin)}">${h(m.fin.slice(11, 16))}</td><td>${SRC_TEL[m.source]}</td><td class="nb">${nbDit(m.duree)} s</td><td class="nb">${nbDit(m.fps, 1)}</td>`
+        + `<td class="nb">${m.bas1 ? nbDit(m.bas1, 1) : ''}</td><td class="nb">${m.cpu ? msDit(m.cpu) : ''}</td><td class="nb">${m.gpu ? msDit(m.gpu) : ''}</td>`
+        + `<td class="nb">${m.source === 'rp' ? msDit(m.principal) : ''}</td><td class="nb">${m.source === 'rp' && m.pics ? `${msDit(m.pire)} · ${m.pics}` : ''}</td><td class="nb">${m.n_mods}</td>`
+        + `<td class="lib"><input type="text" data-tlib="${h(m.id)}" value="${h(C.tLib[m.id] !== undefined ? C.tLib[m.id] : m.libelle)}" placeholder="${T`lieu, scène…`}" maxlength="120" spellcheck="false" aria-label="${T`Scène`}"></td></tr>`;
+      return pose(d.sessions.slice(0, 80).map((x) => {
+        const [jour, heure] = x.debut.slice(0, 16).split('T');
+        return `<h4 class="session">${x.connue ? T`Session du ${h(jour)} à ${h(heure)}` : T`Le ${h(jour)}, lancement du jeu non daté`}`
+          + x.plantages.map((p) => ` <span class="puce alerte" title="${h(p.resume)}">${p.genre === 'gel' ? T`gel à ${h(p.date.slice(11, 16))}` : T`plantage à ${h(p.date.slice(11, 16))}`}</span><small>${h(p.verdict)}</small>`).join('')
+          + `</h4><table class="tele">${tete}<tbody>${x.mesures.map((id) => parId.get(id)).filter(Boolean).map(ligne).join('')}</tbody></table>`;
+      }).join(''));
+    }
+    if (!rp.length) return pose(`<p class="vide">${T`Aucune capture de Red Profiler : la lecture par pile et par mod vient d'elles.`}</p>`);
+    const idDe = (r) => r.cle || '?' + r.noms[0];
+    const cumul = new Map();
+    for (const m of lues) for (const r of m.mods) {
+      const x = cumul.get(idDe(r)) || cumul.set(idDe(r), { id: idDe(r), cle: r.cle, noms: r.noms, ms: 0, fil: 0, appels: 0, pic: 0, pics: 0, n: 0 }).get(idDe(r));
+      x.ms += r.ms; x.fil += r.fil; x.appels += r.appels; x.pic = Math.max(x.pic, r.pic); x.pics += r.pics; x.n++;
+    }
+    const jeuDit = T('Jeu (scripts du jeu, ou non attribués)');
+    const rangs = [...cumul.values()].map((x) => Object.assign(x, { ms: x.ms / x.n, fil: x.fil / x.n, appels: x.appels / x.n,
+      nom: x.cle ? titreZip(x.cle) : x.noms[0] === 'Vanilla' ? jeuDit : x.noms[0].replace(/^cet:/, ''),
+      pile: x.cle ? x.cle.split('/')[0] : x.noms[0] === 'Vanilla' ? '' : T('sans zip dans le dépôt') })).sort((a, b) => b.ms - a.ms);
+    const total = rangs.reduce((a, x) => a + x.ms, 0) || 1, max = (rangs[0] && rangs[0].ms) || 1, cols = lues.length > 1 ? 9 : 8;
+    // historique d'un mod : toutes les captures où il a une ligne, de la plus ancienne à la plus récente
+    const histo = (x) => {
+      const pts = rp.map((m) => ({ m, r: m.mods.find((r) => idDe(r) === x.id) })).filter((q) => q.r).reverse();
+      const v = pts.map((q) => q.r.ms), hi = Math.max(...v, 1e-9), W = 320, H = 44;
+      const px = (i) => (pts.length > 1 ? 4 + i * (W - 8) / (pts.length - 1) : W / 2), py = (y) => H - 4 - (y / hi) * (H - 8);
+      return `<tr class="hist"><td colspan="${cols}"><div class="histo"><svg class="courbe" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${T`Historique du coût par capture`}">`
+        + `<polyline points="${pts.map((q, i) => px(i).toFixed(1) + ',' + py(q.r.ms).toFixed(1)).join(' ')}"/>`
+        + pts.map((q, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(q.r.ms).toFixed(1)}" r="2.5"><title>${h(quandDit(q.m.fin))} · ${msDit(q.r.ms)} ms</title></circle>`).join('') + '</svg><div>'
+        + `<p>${T`Historique : ${N(pts.length, '{n} capture', '{n} captures')}, de ${msDit(Math.min(...v))} à ${msDit(hi)} ms par image, moyenne ${msDit(v.reduce((a, y) => a + y, 0) / v.length)} ms.`}`
+        + (x.cle && E.data && E.data.mods.some((r) => r.cle === x.cle) ? ` <button class="lien" data-va="${h(x.cle)}" title="${T`Ouvrir le détail de ce mod`}">${T`Détail du mod`}</button>` : '')
+        + ` <small>${T`Lignes de Red Profiler : ${h(x.noms.join(', '))}`}</small></p>`
+        + '<ul>' + pts.slice().reverse().slice(0, 40).map((q) => `<li>${h(quandDit(q.m.fin))} · <b>${msDit(q.r.ms)} ms</b> · ${nbDit(q.m.fps, 1)} fps · ${N(q.m.n_mods, '{n} mod', '{n} mods')}${q.m.libelle ? ` · ${h(q.m.libelle)}` : ''}</li>`).join('')
+        + '</ul></div></div></td></tr>';
+    };
+    const tete = '<thead><tr>' + th(T('Mod')) + th(T('Pile')) + th(T('ms / image'), T('Temps de script de ce mod par image, sur le fil principal, en millisecondes.'), 'nb') + '<th class="trait"></th>'
+      + th(T('Part'), T('Part de ce mod dans le temps de script du fil principal.'), 'nb')
+      + th(T('Autres fils'), T("Temps de script par image hors du fil principal, en millisecondes : il ne retient pas l'image, sauf processeur saturé."), 'nb')
+      + th(T('Appels / image'), '', 'nb')
+      + th(T('Pire pic'), T("Son temps le plus long dans une image lente qu'il mène, en millisecondes, et le nombre de ces images."), 'nb')
+      + (lues.length > 1 ? th(T('Captures'), T('Nombre de captures cochées où ce mod a une ligne.'), 'nb') : '') + '</tr></thead>';
+    const ligneMod = (x, sansPile) => `<tr${C.tMod === x.id ? ' class="choisi"' : ''}><td class="mod"><button class="lien" data-tmod="${h(x.id)}" title="${T`Montrer son historique, capture par capture`}">${h(x.nom)}</button></td>`
+      + `<td class="du">${sansPile ? '' : h(nomPile(x.pile))}</td><td class="nb"><b>${msDit(x.ms)}</b></td><td class="trait">${barre(x.ms / max)}</td><td class="nb">${nbDit(100 * x.ms / total, 1)} %</td>`
+      + `<td class="nb">${msDit(x.fil)}</td><td class="nb">${nbDit(x.appels, 1)}</td><td class="nb">${x.pics ? `${msDit(x.pic)} · ${x.pics}` : ''}</td>${lues.length > 1 ? `<td class="nb">${x.n} / ${lues.length}</td>` : ''}</tr>`
+      + (C.tMod === x.id ? histo(x) : '');
+    const entete = `<p class="compte">${lues.length > 1 ? N(lues.length, 'Moyenne de {n} capture', 'Moyenne de {n} captures') : T`Capture du ${h(quandDit(lues[0].fin))}`}`
+      + ` · ${T`scripts : ${msDit(lues.reduce((a, m) => a + m.principal, 0) / lues.length)} ms par image sur le fil principal`} · ${nbDit(lues.reduce((a, m) => a + m.fps, 0) / lues.length, 1)} fps`
+      + ` · ${T`Cochez des captures dans « Mesures » pour lire leur moyenne.`}</p>`;
+    const vus = rangs.filter((x) => !t || x.nom.toLowerCase().includes(t) || x.id.toLowerCase().includes(t) || x.noms.some((n) => n.toLowerCase().includes(t)));
+    if (vue === 'mods') return pose(entete + (vus.length ? `<table class="tele">${tete}<tbody>${vus.slice(0, 400).map((x) => ligneMod(x)).join('')}</tbody></table>` : vide));
+    const piles = new Map();
+    for (const x of vus) (piles.get(x.pile) || piles.set(x.pile, []).get(x.pile)).push(x);
+    const sommes = [...piles.entries()].map(([p, l]) => [p, l, l.reduce((a, x) => a + x.ms, 0)]).sort((a, b) => b[2] - a[2]);
+    pose(entete + sommes.map(([p, l, somme]) => {
+      const id = 'tp:' + p, ouvert = C.deplies.has(id);
+      const debut = `<details class="arch" data-groupe="${h(id)}"${ouvert ? ' open' : ''}><summary><b>${h(p ? nomPile(p) : jeuDit)}</b><span class="du">${N(l.length, '{n} mod', '{n} mods')}</span>`
+        + `<span class="bilan">${barre(somme / sommes[0][2])} <b>${msDit(somme)} ms</b> · ${nbDit(100 * somme / total, 1)} %</span></summary>`;
+      return ouvert ? debut + `<div class="corps"><table class="tele">${tete}<tbody>${l.map((x) => ligneMod(x, true)).join('')}</tbody></table></div></details>` : debut + '</details>';
+    }).join('') + (vus.length ? '' : vide));
+  }
+
   // ---- Dépendances : la chaîne des prérequis d'un mod (ce qui tombe s'il part, ce qu'il lui faut), en liste ou en graphe.
   // E.conf.dep = prérequis de tout le dépôt (moteur `prerequis`) ; E.conf.ch = la chaîne demandée (`prerequis --chute / --besoin`).
   const nomDep = (id, n) => (id.startsWith('c:') || id.startsWith('x:') || !E.data ? (n && n.nom) || id : titreZip(id));
@@ -1471,6 +1622,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     if (C.grille === 'code') return dessineCode();
     if (C.grille === 'objets') return dessineObjets();
     if (C.grille === 'dependances') return dessineDependances();
+    if (C.grille === 'telemetrie') return dessineTelemetrie();
     if (!d) { $('conflits').innerHTML = `<p class="vide">${T`Lecture des archives du profil…`}</p>`; return; }
     const o = d.ordre, c = d.compte, t = $('cherche').value.trim().toLowerCase();
     // filtre par ressource : les archives qui portent une ressource (en conflit ou en copie identique) dont le chemin contient le texte
@@ -2281,13 +2433,17 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     if (E.regle) fermeReglages();
     if (E.arr) fermeArrivages();
     if (E.maj) fermeMaj();
-    const garde = DEP && E.conf ? E.conf : null;      // onglet « Dépendances » : le dépôt lu reste, seul le départ change
-    E.conf = { details: {}, toutes: {}, ouverts: new Set(), deplies: new Set(cle && !DEP ? [cle] : []), egaux: false, internes: true, grille: CODE ? 'code' : OBJ ? 'objets' : DEP ? 'dependances' : cle ? 'mod' : 'archive', montre: 'tous', tri: 'charge' };
+    const garde = (DEP || TEL) && E.conf ? E.conf : null;   // onglets « Dépendances » et « Télémétrie » : ce qui est lu reste, seul le départ change
+    E.conf = { details: {}, toutes: {}, ouverts: new Set(), deplies: new Set(cle && !DEP ? [cle] : []), egaux: false, internes: true, grille: CODE ? 'code' : OBJ ? 'objets' : DEP ? 'dependances' : TEL ? 'telemetrie' : cle ? 'mod' : 'archive', montre: 'tous', tri: 'charge' };
     if (DEP) {
       const [depart, sens] = (cle || '').split('|');
       Object.assign(E.conf, { dep: garde && garde.dep, dDepart: depart || '', dSens: sens || (garde && garde.dSens) || 'chute', dVue: (garde && garde.dVue) || 'liste', dZoom: (garde && garde.dZoom) || 1 });
     }
-    if (cle && !CODE && !OBJ && !DEP) $('cherche').value = titreZip(cle);
+    if (TEL) {                                      // un mod demandé depuis la liste : la lecture par mod, filtrée sur lui, son historique ouvert
+      Object.assign(E.conf, { tel: garde && garde.tel, tVue: cle ? 'mods' : (garde && garde.tVue) || 'mesures', tMod: cle || '', tChoix: (garde && garde.tChoix) || new Set(), tLib: {} });
+      $('cherche').value = cle ? titreZip(cle) : '';
+    }
+    if (cle && !CODE && !OBJ && !DEP && !TEL) $('cherche').value = titreZip(cle);
     document.body.classList.add('conf');
     dessineConflits();
     if (!E.cf) vscode.postMessage({ t: 'conflits' });
@@ -2302,6 +2458,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   $('scripts').addEventListener('click', () => vscode.postMessage({ t: 'codeFenetre' }));
   $('objets').addEventListener('click', () => vscode.postMessage({ t: 'objetsFenetre' }));
   $('deps').addEventListener('click', () => vscode.postMessage({ t: 'dependancesFenetre' }));
+  $('tele').addEventListener('click', () => vscode.postMessage({ t: 'telemetrieFenetre' }));
   $('histo').addEventListener('click', () => vscode.postMessage({ t: 'journal' }));
   $('aide').addEventListener('click', () => vscode.postMessage({ t: 'aide', section: E.regle ? 'reglages' : E.arr ? 'arrivages' : E.maj ? 'maj' : '' }));
   $('magasin').addEventListener('click', () => { E.volet = { t: 'magasin' }; ouvre(T('Magasin'), `<p class="vide">${T`Lecture du magasin et du jeu…`}</p>`); vscode.postMessage({ t: 'magasin' }); });
@@ -2337,6 +2494,10 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     else if (d.crelit) C.codeEchec = false;
     else if (d.orelit) C.objEchec = false;
     else if (d.ofen) return vscode.postMessage({ t: 'ouvreReglages' });
+    else if (d.tlib !== undefined || d.tchoix !== undefined) return;   // libellé et case d'une mesure : joués au « change »
+    else if (d.tvue) C.tVue = d.tvue;
+    else if (d.tmod !== undefined) C.tMod = C.tMod === d.tmod ? '' : d.tmod;
+    else if (d.trelit) C.telEchec = false;
     else if (e.target.dataset.ochoix !== undefined || e.target.dataset.ochoixmod !== undefined) return;   // cases des objets : jouées au « change »
     else if (d.opar) { C.oPar = d.opar; C.deplies.clear(); }
     else if (d.ocoche) {                             // « rien » vide la sélection ; « possedes » coche les objets possédés de ce qui est montré
@@ -2401,6 +2562,11 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     else if (e.target.id === 'baseSeul') E.conf.baseSeul = e.target.checked;
     else if (e.target.id === 'opartie') { E.conf.oPartie = e.target.value; E.conf.obj = null; E.conf.objDemande = false; E.conf.deplies.clear(); (E.conf.oChoix || new Set()).clear(); }
     else if (e.target.dataset.ochoix !== undefined) { if (e.target.checked) E.conf.oChoix.add(e.target.dataset.ochoix); else E.conf.oChoix.delete(e.target.dataset.ochoix); }
+    else if (e.target.dataset.tchoix !== undefined) { if (e.target.checked) E.conf.tChoix.add(e.target.dataset.tchoix); else E.conf.tChoix.delete(e.target.dataset.tchoix); }
+    else if (e.target.dataset.tlib !== undefined) {   // le libellé d'une mesure : gardé par le moteur, montré tel quel en attendant sa réponse
+      E.conf.tLib[e.target.dataset.tlib] = e.target.value;
+      return vscode.postMessage({ t: 'telemetrie', mesure: e.target.dataset.tlib, nom: e.target.value });
+    }
     else if (e.target.dataset.ochoixmod !== undefined) {   // la case d'un mod : tous ses objets montrés (sorte choisie comprise)
       const r = (E.conf.oVus || []).find((v) => v.m.prov === e.target.dataset.ochoixmod);
       for (const x of (r ? r.o : [])) { if (e.target.checked) E.conf.oChoix.add(x.rec); else E.conf.oChoix.delete(x.rec); }
@@ -2436,6 +2602,11 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     ['reference', T('Référence du jeu'), T('Copie du jeu sans ses archives : retour arrière du socle après une mise à jour forcée.')],
     ['parties', T('Dossier des parties'), T('Les sauvegardes de Cyberpunk 2077, lues par l\'onglet « Objets ». Red Stack les lit, il n\'y écrit jamais.')],
   ];
+  const TELEMETRIE = [
+    ['red_profiler', T('Captures de Red Profiler'), T('Le dossier où Red Profiler écrit ses captures, un dossier daté par capture.')],
+    ['presentmon', T('Mesures de PresentMon'), T('Le dossier où vous rangez les fichiers CSV de PresentMon ; ses sous-dossiers sont lus aussi, sur deux niveaux.')],
+    ['plantages', T('Rapports de plantage'), T("Le dossier où Advanced Crash Reporter écrit ses rapports.")],
+  ];
   const WOLVENKIT = [
     ['wolvenkit', T('CLI WolvenKit'), T('Le dossier qui porte WolvenKit.CLI.exe (WolvenKit Console, à télécharger à part ; elle demande le .NET Runtime).')],
     ['atelier', T('Atelier'), T('Le seul dossier où ce volet écrit : extractions, exports, JSON. Un dossier à part, hors du jeu, du dépôt et du magasin.')],
@@ -2466,6 +2637,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
         : k === 'wolvenkit' ? (d[k] ? (d.existe.wolvenkit ? T('CLI trouvée.') : T('WolvenKit.CLI.exe introuvable à cet endroit.')) : '')
         : k === 'atelier' ? (d[k] && !d.existe.atelier ? T('Ce dossier sera créé à la première écriture.') : '')
         : k === 'parties' ? (d.existe.parties ? '' : T('Dossier introuvable.'))
+        : k === 'red_profiler' || k === 'presentmon' || k === 'plantages' ? (d.existe[k] || !(d[k] || d.effectif[k]) ? '' : T('Dossier introuvable.'))
         : k === 'magasin' ? (d.existe.magasin ? '' : T('Ce dossier sera créé au premier « Appliquer ».')) : manque && d[k] ? T('Dossier introuvable.') : '';
       return `<div class="champ"><label for="c_${k}">${mot}</label><input type="text" id="c_${k}" value="${h(d[k])}" spellcheck="false"${manque ? ' class="manque"' : ''}`
         + `${k in d.effectif ? ` placeholder="${h(d.effectif[k])}"` : ''}><button type="button" data-parcourir="c_${k}">${T`Parcourir…`}</button>`
@@ -2507,6 +2679,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       + `<div class="rang"><button type="button" data-reference="controle"${d.existe.reference ? '' : ' disabled'}>${T`Contrôler le socle`}</button>`
       + `<button type="button" data-reference="cree"${d.existe.reference || !d.existe.jeu ? ' disabled' : ''}>${T`Créer la référence…`}</button>`
       + `<button type="button" data-reference="restaure"${d.existe.reference ? '' : ' disabled'}>${T`Restaurer le socle…`}</button></div><div id="etatReference"></div></fieldset>`);
+    html.push(`<fieldset><legend>${T`Télémétrie`}</legend><p class="aide">${T`Mesures de performance que l'onglet « Télémétrie » et la colonne « ms / image » lisent si elles sont là. Red Stack lit ces dossiers, il n'y écrit jamais ; un dossier absent est simplement ignoré.`}</p>`
+      + TELEMETRIE.map(chemin).join('') + '</fieldset>');
     html.push(`<fieldset><legend>${T`WolvenKit, pour une session Claude Code`}</legend><p class="aide">${T`Un second serveur MCP laisse une session Claude Code lire les archives du jeu et des mods par la CLI WolvenKit, et en refaire :`} `
       + `${T`chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n\'écrit que dans l\'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d\'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :`}</p>`
       + WOLVENKIT.map(chemin).join('')
@@ -2625,7 +2799,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   $('reglages').addEventListener('submit', (e) => {
     e.preventDefault();
     const conf = { convention: {} };
-    for (const [k] of CHEMINS.concat(WOLVENKIT)) conf[k] = $('c_' + k).value.trim();
+    for (const [k] of CHEMINS.concat(WOLVENKIT, TELEMETRIE)) conf[k] = $('c_' + k).value.trim();
     conf.journal = $('c_journal').value.trim();
     conf.nouveaux_actifs = $('c_nouveaux').checked;
     for (const [k] of CONVENTION) conf.convention[k] = lignes($('v_' + k).value);
@@ -2731,6 +2905,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   });
   $('liste').addEventListener('click', (e) => {
     if (e.target.dataset.pileCase) return e.stopPropagation();   // la case de pile ne plie pas la pile
+    if (e.target.dataset.tele) return vscode.postMessage({ t: 'telemetrieFenetre', cle: e.target.dataset.tele });   // le coût d'un mod : son historique, dans l'onglet « Télémétrie »
     const th = e.target.closest('th[data-tri]');
     if (th) {                                       // 1er clic croissant, 2e décroissant, 3e : ordre du dépôt
       const c = th.dataset.tri;
@@ -2916,6 +3091,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   $('complets').addEventListener('change', (e) => { E.complets = e.target.checked; memorise(); dessine(); });
   $('dossiers').checked = E.dossiers;
   $('dossiers').addEventListener('change', (e) => { E.dossiers = e.target.checked; memorise(); dessine(); });
+  $('couts').checked = E.couts;
+  $('couts').addEventListener('change', (e) => { E.couts = e.target.checked; memorise(); dessine(); });
   $('natures').checked = E.natures;
   $('natures').addEventListener('change', (e) => { E.natures = e.target.checked; document.body.classList.toggle('sansnature', !E.natures); memorise(); reparteListe(); });
   $('puces').addEventListener('click', (e) => {
@@ -2945,7 +3122,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   window.addEventListener('message', (e) => {
     const m = e.data;
     // fenêtre d'analyse : elle ne garde que l'état, les conflits et les signaux du moteur
-    if (SEULE && !['etat', 'conflits', 'conflitsDetail', 'conflitsToutes', 'conflitsRessources', 'conflitsCode', 'objets', 'dependances', 'chaine', 'conflitsCible', 'occupe', 'verrou', 'erreur'].includes(m.t)) return;
+    if (SEULE && !['etat', 'conflits', 'conflitsDetail', 'conflitsToutes', 'conflitsRessources', 'conflitsCode', 'objets', 'dependances', 'chaine', 'telemetrie', 'conflitsCible', 'occupe', 'verrou', 'erreur'].includes(m.t)) return;
     if (m.t === 'conflitsCible') { if (SEULE && E.data) ouvreConflits(m.cle || ''); return; }
     if (m.t === 'reglages') {
       if (m.premier) $('chiffres').textContent = T('À régler : le dépôt de zips et le dossier du jeu.');
@@ -2970,6 +3147,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
         if (E.conf.dActifs !== undefined && E.conf.dActifs !== actifs && E.conf.dep && !E.conf.depDemande) { E.conf.depDemande = true; vscode.postMessage({ t: 'dependances' }); }
         E.conf.dActifs = actifs;
       }
+      // une capture ou une mesure nouvelle fait relire la page : l'onglet relit ses mesures avec elle
+      if (TEL && m.auto && E.conf && E.conf.tel && !E.conf.telDemande) { E.conf.telDemande = true; vscode.postMessage({ t: 'telemetrie' }); }
       // le plan ouvert suit le profil : une case cochée ou « Actualiser » le refait (sauf s'il vient d'arriver)
       if (E.volet && E.volet.t === 'plan' && Date.now() - (E.planRecu || 0) > 1500) vscode.postMessage({ t: 'plan' });
     } else if (m.t === 'python') {                  // aucun Python pour lancer le moteur : dire quoi faire, sans bandeau d'erreur
@@ -3010,6 +3189,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       if (E.conf) { E.conf.code = m.data; E.conf.codeDemande = false; E.conf.codeEchec = false; if (E.conf.grille === 'code') dessineConflits(); }
     } else if (m.t === 'objets') {
       if (E.conf) { E.conf.obj = m.data; E.conf.objDemande = false; E.conf.objEchec = false; if (E.conf.grille === 'objets') dessineConflits(); }
+    } else if (m.t === 'telemetrie') {
+      if (E.conf && TEL) { E.conf.tel = m.data; E.conf.telDemande = false; E.conf.telEchec = false; E.conf.tLib = {}; dessineConflits(); }
     } else if (m.t === 'dependances') {             // prérequis de tout le dépôt (liste des socles) ; une chaîne déjà lue est relue
       if (E.conf && DEP) { E.conf.dep = m.data; E.conf.depDemande = false; E.conf.depEchec = false; E.conf.ch = null; E.conf.chDemande = ''; dessineConflits(); }
     } else if (m.t === 'chaine') {
@@ -3090,6 +3271,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       if (E.conf && E.conf.codeDemande && !E.conf.code) { E.conf.codeDemande = false; E.conf.codeEchec = true; if (E.conf.grille === 'code') dessineConflits(); }
       if (E.conf && E.conf.objDemande && !E.conf.obj) { E.conf.objDemande = false; E.conf.objEchec = true; if (E.conf.grille === 'objets') dessineConflits(); }
       if (E.conf && DEP && (E.conf.depDemande || E.conf.chDemande)) { E.conf.depEchec = E.conf.depDemande; E.conf.chEchec = !!E.conf.chDemande; E.conf.depDemande = false; E.conf.chDemande = ''; dessineConflits(); }
+      if (E.conf && TEL && E.conf.telDemande) { E.conf.telDemande = false; if (!E.conf.tel) E.conf.telEchec = true; dessineConflits(); }
       $('alerte').querySelector('span').textContent = m.message;
       $('alerte').className = 'on';
     }

@@ -32,6 +32,8 @@ if maj["lignes"]:                           # une ligne ignorée d'exemple, pour
     maj["lignes"][-1] = dict(maj["lignes"][-1], ignore=True)
 cfr = rs("conflits", "--ressources")
 objets = rs("objets")                      # objets des mods face à la sauvegarde la plus récente (lue, jamais écrite)
+tele = rs("telemetrie")                    # mesures de performance lues si elles sont là (captures, CSV, rapports : jamais écrits)
+TELE_RP = any(m["source"] == "rp" for m in tele["mesures"])   # sans capture Red Profiler, ni lecture par mod ni colonne des coûts
 dep = rs("prerequis")                       # « Dépendances » : prérequis du dépôt (socles), puis la chaîne de CET (ou d'un cadre du jeu)
 _cet = next((c for c in dep["cadres"] if c["cadre"] == "cet"), {"par": []})["par"]
 chaine = rs("prerequis", "--mod", _cet[0], "--chute") if _cet else rs("prerequis", "--cadre", "redscript", "--chute")
@@ -146,6 +148,9 @@ AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfol
                    "objets": ["with no item owned", "Saves folder…", "Filter: mod or item", "Mod detail", "<b>Owned</b>", "Weapon attachments", "Equipment mods"], "detail": ["Pack options", "Show the zip", "Rename the content…"],
                    "plan": ["already in place", "Apply to the game…", "Plan of the profile", "mod disabled"], "arrivages": ["Wanted name", "Re-read Nexus", "File the update…"],
                    "maj": ["Zip of the repository", "New version", "free account", "Stop ignoring"], "fomod": ["Installer of “", "What the installer installs"],
+                   "telemetrie": ["What the numbers say", "Folders…", "Per stack"] + (["1% low", "Worst frame", "Scene"] if tele["mesures"] else ["No measurement found."]),
+                   "telemetrie_mods": ["ms / frame", "Other threads", "History: "] if TELE_RP else [],
+                   "couts": ["ms / frame"] if TELE_RP else [],
                    "dependances": ["Here, the mods that the most active mods depend on", "Filter: mod…", "required by "],
                    "chaine": ["← Foundations", "What falls without it", "What it needs", "Tier 1", "falls with: ", "Its chain", "Mod detail"],
                    "graphe": ["Tier 1 · "],
@@ -356,7 +361,8 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                              ["<title>dossier ok</title>", 'id="ctDossier"', "Ajouter le dossier", "déjà sous ce dossier"]),
                             # plusieurs arrivages d'un coup : un second zip d'exemple (son contenu illisible), nom du zip retouché, dossier ajouté à tous, un envoi
                             ("lot", "const cv = JSON.parse(JSON.stringify(D.convention)); const x = cv.lignes.find((r) => !r.convertir);"
-                                    "cv.lignes.push(Object.assign({}, x, {cle: x.cle.replace(/\\.zip$/i, ' B.zip'), nom: x.nom.replace(/\\.zip$/i, ' B.zip'), maj_de: []}));"
+                                    # deux lignes, quel que soit le nombre d'arrivages du dépôt lu : la sienne et sa copie
+                                    "cv.lignes = [x, Object.assign({}, x, {cle: x.cle.replace(/\\.zip$/i, ' B.zip'), nom: x.nom.replace(/\\.zip$/i, ' B.zip'), maj_de: []})];"
                                     "document.getElementById('arriv').click(); recoit({t:'convention', data: cv});"
                                     "const t = document.getElementById('arrTout'); if (!t.checked) t.click();"
                                     "document.getElementById('arrContenu').click();"
@@ -389,6 +395,22 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                       "recoit({t:'fomodImage', cle: D.detailFo.cle, entree: 'fomod/exemple.png', image: D.png});",
                              ["Installateur de «", 'class="fo-groupe"', 'data-fochoix="', "Ce que l'installateur pose", "Voir les fichiers et leur destination",
                               "Ignorer l'installateur : piocher à la main", '<img src="data:image/png', "← Détail du mod"]),
+                            # télémétrie : le fil des mesures par session ; puis la lecture par mod, l'historique du premier ouvert
+                            ("telemetrie", "recoit({t:'telemetrie', data: D.tele});",
+                             ['<body class="analyse telemetrie conf"', 'data-tvue="mesures" class="on"', "Ce que les chiffres disent", "Dossiers…", 'data-ofen="regle"']
+                             + (['<table class="tele">', 'data-tlib="', "1 % bas", "Pire image", "Scène"] if tele["mesures"] else ["Aucune mesure trouvée."])),
+                            ("telemetrie_mods", "recoit({t:'telemetrie', data: D.tele});"
+                                                "document.querySelector('[data-tvue=\"mods\"]').click();"
+                                                "const tm = document.querySelector('#conflits [data-tmod]'); if (tm) tm.click();"
+                                                "document.title = 'mods ' + (tm ? document.querySelectorAll('#conflits svg.courbe circle').length : 'sans capture');",
+                             ['<body class="analyse telemetrie conf"', 'data-tvue="mods" class="on"']
+                             + (['<svg class="courbe"', "Historique : ", "Autres fils", "Lignes de Red Profiler : ", '<svg class="barre"'] if TELE_RP else ["<title>mods sans capture</title>"])),
+                            # la colonne « ms / image » de la liste : cochée, elle se montre, chaque coût ouvre l'historique du mod
+                            ("couts", "const cc = document.getElementById('couts'); cc.checked = true; cc.dispatchEvent(new Event('change', {bubbles: true}));"
+                                      "const ct = document.querySelector('#liste [data-tele]'); if (ct) ct.click();"
+                                      "const cp = (window.POSTES || []).filter((m) => m.t === 'telemetrieFenetre');"
+                                      "document.title = 'couts ' + (D.etat.telemetrie ? (document.body.classList.contains('avecms') && cp.length === 1 && cp[0].cle === ct.dataset.tele ? 'ok' : 'non') : 'sans capture');",
+                             (["<title>couts ok</title>", 'data-tele="', 'data-tri="ms"'] if TELE_RP else ["<title>couts sans capture</title>"])),
                             ("detail_fomod", "recoit({t:'detail', data: D.detailFo});",
                              ["Installateur FOMOD", "Installateur…", "est posé par son installateur", "Choisi par l'installateur"]),
                             ("reglages", "recoit({t:'reglages', data: D.conf, poste: D.poste}); recoit({t:'sauvegarde', data: D.sauve, compare: D.sauveCompare, dit: ''});"
@@ -400,7 +422,7 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
     if MAJ_VIDE and vue in ("plie_vues", "maj_verrou"):
         print(f"  --   {vue} : sans objet, aucune mise à jour à montrer dans ce dépôt")
         continue
-    stub = ("<script nonce=\"banc\">const D = " + json.dumps({"etat": etat, "profils": profils, "plan": plan, "detail": detail, "detailReq": detail_req, "conf": conf, "poste": poste, "conflits": conflits, "cfr": cfr, "code": code, "objets": objets, "dep": dep, "chaine": chaine, "convention": convention, "maj": maj, "majCompte": maj_compte, "contenu": contenu, "contenuCle": contenu_cle, "noms": noms, "journal": journal, "magasin": magasin, "sauve": sauve, "sauveCompare": sauve_compare, "fomod": fomod, "detailFo": detail_fo, "png": PNG, "majOccupe": maj_occupe, "nxm": nxm_etat}).replace("</", "<\\/")
+    stub = ("<script nonce=\"banc\">const D = " + json.dumps({"etat": etat, "profils": profils, "plan": plan, "detail": detail, "detailReq": detail_req, "conf": conf, "poste": poste, "conflits": conflits, "cfr": cfr, "code": code, "objets": objets, "tele": tele, "dep": dep, "chaine": chaine, "convention": convention, "maj": maj, "majCompte": maj_compte, "contenu": contenu, "contenuCle": contenu_cle, "noms": noms, "journal": journal, "magasin": magasin, "sauve": sauve, "sauveCompare": sauve_compare, "fomod": fomod, "detailFo": detail_fo, "png": PNG, "majOccupe": maj_occupe, "nxm": nxm_etat}).replace("</", "<\\/")
             + ";\nconst recoit = (m) => window.dispatchEvent(new MessageEvent('message', {data: m}));\n"
             + "window.onerror = (m) => { document.title = 'ERREUR ' + m; };\n"
             + "const E_noms = () => recoit({t:'noms', cle: D.detail.cle, data: Object.assign({}, D.noms, {cle: D.detail.cle})});\n"
@@ -408,8 +430,8 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
             + "setTimeout(() => { recoit({t:'etat', data: D.etat, profils: D.profils}); recoit({t:'conflits', data: D.conflits}); " + suite + " }, 0); } }; }\n</script>\n")
     html = page.replace("<script nonce=\"banc\">\n(function () {", stub + "<script nonce=\"banc\">\n(function () {", 1)
     assert stub in html
-    if vue in ("plie_conflits", "conflits", "code", "objets", "objets_transfert", "dependances", "chaine", "graphe", "ordre", "paires", "ressource", "puces", "identiques", "fichier"):   # l'onglet d'analyse : la même page, corps marqué par l'extension
-        html = html.replace("<body>", '<body class="analyse code">' if vue == "code" else '<body class="analyse objets">' if vue in ("objets", "objets_transfert") else '<body class="analyse dependances">' if vue in ("dependances", "chaine", "graphe") else '<body class="analyse">', 1)
+    if vue in ("plie_conflits", "conflits", "code", "objets", "objets_transfert", "telemetrie", "telemetrie_mods", "dependances", "chaine", "graphe", "ordre", "paires", "ressource", "puces", "identiques", "fichier"):   # l'onglet d'analyse : la même page, corps marqué par l'extension
+        html = html.replace("<body>", '<body class="analyse code">' if vue == "code" else '<body class="analyse objets">' if vue in ("objets", "objets_transfert") else '<body class="analyse dependances">' if vue in ("dependances", "chaine", "graphe") else '<body class="analyse telemetrie">' if vue in ("telemetrie", "telemetrie_mods") else '<body class="analyse">', 1)
     f = os.path.join(OUT, vue + ".html")
     open(f, "w", encoding="utf-8").write(html)
     url = "file:///" + f.replace("\\", "/").replace(" ", "%20")
