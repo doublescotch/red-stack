@@ -90,7 +90,12 @@ bibliothèque : Red Stack lit les zips là où vous les rangez, ne les copie pas
   fichiers CSV de PresentMon (fps, temps CPU et GPU par image), rapports d'Advanced Crash Reporter.
   Par session de jeu, par pile et par mod, avec l'historique de chaque mod ; une colonne optionnelle
   « ms / image » dans la liste des mods. Chaque mesure est rattachée aux mods posés à ce moment.
-  Scripts seulement : archives, textures et greffons natifs n'ont pas de ligne. Lecture seule.
+  Scripts seulement : archives, textures et greffons natifs n'ont pas de ligne. Red Stack n'écrit
+  rien dans le jeu.
+- Mesurer depuis l'onglet : « Mesurer maintenant » lance PresentMon sur le jeu pour un délai et une
+  durée, « Armer la touche » le laisse attendre une touche pressée en jeu (un fichier par appui),
+  dans un dossier de campagne créé ou repris depuis l'onglet. PresentMon est trouvé sur le poste,
+  désigné aux réglages, ou téléchargé à la demande (version épinglée, SHA-256 contrôlée).
 - La version d'un REDmod est lue dans son `info.json` quand le nom du zip n'en porte pas.
 - « Mises à jour » : chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés
   de son mod. La nouvelle version se télécharge à la place de l'ancienne, rangée dans le dossier

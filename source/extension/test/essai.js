@@ -287,6 +287,17 @@ const instantane = () => {
     const tel = (await attend('telemetrie', nr)).data;
     controle("« Télémétrie » : le moteur répond, les trois sources dites, mesures et sessions en listes (rien n'est écrit dans le jeu)",
       tel && Array.isArray(tel.mesures) && Array.isArray(tel.sessions) && ['red_profiler', 'presentmon', 'plantages'].every((k) => typeof tel.sources[k].dossier === 'string'), tel && tel.sources);
+    controle("« Télémétrie » : le relevé porte de quoi mesurer (outil cherché, réglages d'office, campagnes), rien n'est lancé",
+      tel && tel.mesure && typeof tel.mesure.outil.trouve === 'boolean' && tel.mesure.en_cours === null && tel.mesure.reglages.touche === 'SHIFT+F11'
+        && tel.mesure.reglages.duree === 60 && Array.isArray(tel.mesure.campagnes) && /PresentMon-2\.6\.0-x64\.exe$/.test(tel.mesure.telechargement.url), tel && tel.mesure);
+    nr = recus.length;
+    await pagePrincipale({ t: 'mesure', faire: 'campagne', nom: '' });   // la racine comme campagne : le seul geste de mesure sans PresentMon
+    const tel2 = (await attend('telemetrie', nr)).data;
+    controle("« Mesurer » : le choix de la campagne passe par le moteur, la page reçoit le relevé entier avec l'état de la mesure",
+      tel2 && tel2.mesure && tel2.mesure.campagne === '' && tel2.mesure.en_cours === null && Array.isArray(tel2.mesures), tel2 && tel2.mesure);
+    nr = recus.length;
+    await pagePrincipale({ t: 'mesure', faire: 'inconnu' });             // un geste inconnu : rien n'est lancé, rien n'est répondu
+    controle("« Mesurer » : un geste inconnu ne lance rien", !recus.slice(nr).some((m) => m.t === 'telemetrie'), recus.slice(nr));
     const dp = fauxPanneau(), dp2 = fauxPanneau();       // l'onglet « Dépendances » rouvert : la même page, corps marqué « dependances »
     await etat.serialiseurDeps.deserializeWebviewPanel(dp, undefined);
     await etat.serialiseurDeps.deserializeWebviewPanel(dp2, undefined);

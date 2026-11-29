@@ -92,7 +92,11 @@ Red Stack reads the zips where you file them, does not copy them and does not mo
   (fps, CPU and GPU time per frame), Advanced Crash Reporter reports. Per game session, per stack
   and per mod, with the history of each mod; an optional “ms / frame” column in the list of mods.
   Each measurement is tied to the mods installed at that moment. Scripts only: archives, textures
-  and native plugins have no row. Read-only.
+  and native plugins have no row. Red Stack writes nothing to the game.
+- Measuring from the tab: “Measure now” runs PresentMon on the game for a delay and a duration,
+  “Arm the key” leaves it waiting for a key pressed in game (one file per press), both into a
+  campaign folder you create or resume from the tab. PresentMon is found on the computer,
+  pointed to in the settings, or downloaded on request (pinned version, SHA-256 checked).
 - The version of a REDmod is read from its `info.json` when the name of the zip has none.
 - “Updates”: each zip named in the form of the Nexus site is compared with the published files of
   its mod. The new version is downloaded in place of the old one, which is filed in the retired

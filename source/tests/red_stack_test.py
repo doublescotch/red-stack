@@ -2083,7 +2083,8 @@ LIGNES = [("Scripte", "r6/scripts/Scripte/s.reds", 500.0, 10.0), ("cet:scripte_c
           ("Vanilla", "-", 100.0, 900.0), ("cet:Inconnu", "", 30.0, 0.0)]
 r = rs("telemetrie", "--profil", "t")
 check("aucune source : rien de lu, les trois dossiers dits, aucune mesure, `etat` sans colonne",
-      r["mesures"] == [] and r["sources"]["red_profiler"]["existe"] is False and r["sources"]["presentmon"]["dossier"] == ""
+      r["mesures"] == [] and r["sources"]["red_profiler"]["existe"] is False and r["sources"]["presentmon"]["existe"] is False
+      and r["sources"]["presentmon"]["dossier"] == os.path.join(DONNEES, "presentmon") and r["sources"]["presentmon"]["regle"] is False
       and rs("etat", "--profil", "t")["telemetrie"] is None, str(r["sources"]))
 rs("bascule", "on", "--profil", "t", "--mod", "Scripte-9301")
 rs("bascule", "on", "--profil", "t", "--mod", "Archive-9303")
@@ -2239,6 +2240,177 @@ for f in os.listdir(DONNEES):
 open(os.path.join(DONNEES, "config.json"), "w", encoding="utf-8").write(conf_avant)
 c = plan_counts()
 check("profil « t » intact après l'essai (33)", c["pose"] == c["remplace"] == c["retire"] == c["conflit"] == 0, str(c))
+
+# ---------------------------------------------------------------- 34. mesure : PresentMon lancé d'ici, touche en jeu, campagnes, outil téléchargé
+print("34. mesure : un faux PresentMon lancé détaché (minuterie, touche armée), arrêté, ses fichiers lus ; campagnes ; téléchargement contrôlé")
+conf_avant = open(os.path.join(DONNEES, "config.json"), encoding="utf-8").read()
+OUTIL = os.path.join(BASE, "faux_presentmon")
+os.makedirs(OUTIL, exist_ok=True)
+FAUX = os.path.join(OUTIL, "faux_presentmon.py")
+# Le faux : mêmes options que le vrai. `--delay` = le temps qu'il vit ; avec `--hotkey` il écrit deux enregistrements et attend
+# d'être arrêté par sa session ; un fichier « refus » à côté de lui le fait sortir en erreur comme un PresentMon sans droits.
+open(FAUX, "w", encoding="utf-8").write('''import os, sys, time
+a = sys.argv[1:]
+ici = os.path.dirname(os.path.abspath(__file__))
+val = lambda k: a[a.index(k) + 1] if k in a else None
+drapeau = os.path.join(ici, "arret_" + (val("--session_name") or "x"))
+if "--help" in a:
+    print("PresentMon 9.9.9")
+    sys.exit(0)
+if "--terminate_existing_session" in a:
+    open(drapeau, "w").close()
+    sys.exit(0)
+if os.path.exists(os.path.join(ici, "refus")):
+    sys.stderr.write("warning: PresentMon requires elevated privilege\\nerror: failed to start trace session (access denied).\\n       run as administrator\\n")
+    sys.exit(6)
+open(os.path.join(ici, "args.txt"), "w", encoding="utf-8").write("\\n".join(a))
+if os.path.exists(drapeau):
+    os.remove(drapeau)
+
+
+def ecrit(p):
+    with open(p, "w", encoding="utf-8-sig", newline="") as f:
+        f.write("Application,ProcessID,MsBetweenPresents,MsCPUBusy,MsGPUBusy\\n" + "Cyberpunk2077.exe,1,10.0,8.0,5.0\\n" * 60)
+
+
+sortie = val("--output_file")
+if "--hotkey" in a:
+    ecrit(sortie[:-4] + "-1.csv")
+    ecrit(sortie[:-4] + "-2.csv")
+    fin = time.time() + 40
+    while time.time() < fin and not os.path.exists(drapeau):
+        time.sleep(0.1)
+    sys.exit(0)
+time.sleep(float(val("--delay") or 0))
+if not os.path.exists(os.path.join(ici, "muet")):
+    ecrit(sortie)
+''')
+CMD = os.path.join(OUTIL, "presentmon.cmd")
+open(CMD, "w").write(f'@"{sys.executable}" -I "{FAUX}" %*\n')
+PM = os.path.join(BASE, "presentmon")
+args_vus = lambda: open(os.path.join(OUTIL, "args.txt"), encoding="utf-8").read().split("\n")
+
+
+def attend_fin(max_s=20):                   # la mesure lancée a fini : l'état ne la dit plus en cours
+    fin = time.time() + max_s
+    while time.time() < fin:
+        e = rs("mesure")
+        if not e["en_cours"]:
+            return e
+        time.sleep(0.5)
+    return e
+
+
+rs("config", "--fixe", json.dumps({"presentmon": PM, "presentmon_exe": os.path.join(OUTIL, "absent.exe")}))
+e = rs("mesure")
+refus = rs("mesure", "on", "--duree", "3", ok=False)
+check("outil désigné mais absent : dit introuvable à cet endroit, aucun autre n'est pris à sa place, lancer est refusé",
+      e["outil"] == {"trouve": False, "chemin": os.path.join(OUTIL, "absent.exe"), "origine": "regle", "version": ""}
+      and "absent.exe" in str(refus) and e["en_cours"] is None and rs("config")["existe"]["presentmon_exe"] is False, f"{e['outil']} {refus}")
+rs("config", "--fixe", json.dumps({"presentmon_exe": CMD}))
+e = rs("mesure")
+check("outil désigné : trouvé, sa version lue ; racine réglée, aucune campagne, réglages d'office",
+      e["outil"] == {"trouve": True, "chemin": CMD, "origine": "regle", "version": "9.9.9"} and e["racine"] == PM and e["racine_reglee"] is True
+      and e["campagnes"] == [] and e["campagne"] == "" and e["reglages"] == {"duree": 60, "delai": 10, "touche": "SHIFT+F11", "temoin": True}
+      and e["telechargement"]["sha256"] == moteur_rs.PM_SHA256 and e["windows"] is True, str(e))
+r1, r2, r3, r4 = (rs("mesure", "on", *x, ok=False) for x in (("--touche", "ALT+SHIFT+F11"), ("--touche", "F12"), ("--touche", "K"), ("--duree", "0")))
+check("touche : deux touches de combinaison refusées (PresentMon ne garde que la dernière), F12 seule et une lettre seule aussi ; minuterie sans durée refusée",
+      "SHIFT+F11" in str(r1) and "F12" in str(r2) and "K" in str(r3) and "--duree" in str(r4) and rs("mesure")["en_cours"] is None
+      and not os.path.exists(os.path.join(OUTIL, "args.txt")), f"{r1} | {r2} | {r3} | {r4}")
+refus = rs("mesure", "--campagne", "2026-01-01_pont", ok=False)
+refus2 = rs("mesure", "--campagne", "a/b", "--cree", ok=False)
+e = rs("mesure", "--campagne", "2026-01-01_pont", "--cree")
+check("campagne : inconnue refusée sans --cree, un nom à barre oblique refusé ; créée sous la racine, elle reçoit les mesures",
+      "2026-01-01_pont" in str(refus) and "a/b" in str(refus2) and e["campagne"] == "2026-01-01_pont" and e["campagnes"] == ["2026-01-01_pont"]
+      and e.get("campagne_creee") == "2026-01-01_pont" and os.path.isdir(os.path.join(PM, "2026-01-01_pont")), f"{refus} {e['campagnes']}")
+v = rs("config")["veille"]["dossiers"]
+check("veille : la racine des mesures et chaque campagne sont suivies (un fichier arrive dans la campagne, pas à la racine)",
+      PM in v and os.path.join(PM, "2026-01-01_pont") in v, str(v))
+t0 = time.time()
+e = rs("mesure", "on", "--duree", "5", "--delai", "3", "--nom", "  pont, immobile  ")
+duree_appel = time.time() - t0
+c = e["en_cours"]
+av = args_vus()
+quand = datetime.datetime.fromisoformat
+check("minuterie : PresentMon lancé détaché, le moteur rend la main ; la mesure est dite en cours avec sa fin prévue",
+      c is not None and c["mode"] == "minuterie" and c["duree"] == 5 and c["delai"] == 3 and c["campagne"] == "2026-01-01_pont" and c["libelle"] == "pont, immobile"
+      and (quand(c["fin_prevue"]) - quand(c["debut"])).total_seconds() == 8 and duree_appel < 3 and "pid" not in c, f"{duree_appel:.1f} s {c}")
+check("minuterie : le programme du jeu seul, la durée, le délai, l'arrêt à la fin, une session nommée, le fichier dans la campagne",
+      av[av.index("--process_name") + 1] == "Cyberpunk2077.exe" and av[av.index("--timed") + 1] == "5" and av[av.index("--delay") + 1] == "3"
+      and "--terminate_after_timed" in av and av[av.index("--session_name") + 1] == "RedStack" and "--stop_existing_session" in av
+      and "--hotkey" not in av and os.path.dirname(av[av.index("--output_file") + 1]) == os.path.join(PM, "2026-01-01_pont"), str(av))
+refus = rs("mesure", "on", "--duree", "3", ok=False)
+check("une mesure à la fois : la seconde est refusée tant que la première tourne", "mesure off" in str(refus), str(refus))
+e = attend_fin()
+d = e["derniere"]
+check("fin de la minuterie : plus rien en cours, le bilan nomme le fichier écrit, sans erreur",
+      e["en_cours"] is None and d["mode"] == "minuterie" and len(d["fichiers"]) == 1 and d["fichiers"][0]["nom"].startswith("run_") and d["erreur"] == ""
+      and d["arrete"] is False and d["fichiers"][0]["octets"] > 1000, str(d))
+r = rs("telemetrie", "--profil", "t")
+pm = [m for m in r["mesures"] if m["source"] == "pm"]
+check("le relevé lit la mesure lancée d'ici : sa campagne, le libellé donné au lancement ; il porte aussi l'état de quoi mesurer",
+      len(pm) == 1 and pm[0]["id"] == "pm:2026-01-01_pont/" + d["fichiers"][0]["nom"] and pm[0]["campagne"] == "2026-01-01_pont"
+      and pm[0]["libelle"] == "pont, immobile" and pm[0]["fps"] == 100.0 and r["mesure"]["outil"]["trouve"] is True
+      and r["mesure"]["reglages"]["duree"] == 5 and r["mesure"]["reglages"]["delai"] == 3, str(pm)[:400])
+e = rs("mesure", "on", "--touche", "ctrl+f9", "--duree", "0", "--sans-temoin")
+c = e["en_cours"]
+av = args_vus()
+check("touche armée : PresentMon reste en mémoire, sans durée ni voyant comme demandé ; les enregistrements écrits sont comptés",
+      c is not None and c["mode"] == "touche" and c["touche"] == "CTRL+F9" and c["fin_prevue"] is None and len(c["fichiers"]) == 2
+      and av[av.index("--hotkey") + 1] == "CTRL+F9" and "--timed" not in av and "--scroll_indicator" not in av and "--terminate_after_timed" not in av, f"{c} {av}")
+e2 = rs("mesure")
+check("touche armée : toujours en cours à la lecture suivante (le processus vit)", e2["en_cours"] is not None and e2["en_cours"]["debut"] == c["debut"], str(e2["en_cours"]))
+e = rs("mesure", "off")
+d = e["derniere"]
+check("arrêt : la session est fermée, PresentMon rend la main, le bilan garde ses deux fichiers et dit qu'il a été arrêté",
+      e["arretee"] is True and e["en_cours"] is None and d["mode"] == "touche" and d["arrete"] is True
+      and [f["nom"][-6:] for f in d["fichiers"]] == ["-1.csv", "-2.csv"] and os.path.exists(os.path.join(OUTIL, "arret_RedStack")), str(e)[:500])
+check("arrêt sans mesure en cours : rien à arrêter, dit tel", rs("mesure", "off")["arretee"] is False)
+e = rs("mesure", "on", "--touche", "SHIFT+F11", "--duree", "30")
+av = args_vus()
+check("touche armée avec durée et voyant : `--timed` et `--scroll_indicator` passés ; les réglages du dernier lancement sont gardés",
+      av[av.index("--timed") + 1] == "30" and "--scroll_indicator" in av and e["reglages"] == {"duree": 30, "delai": 3, "touche": "SHIFT+F11", "temoin": True}, f"{av} {e['reglages']}")
+rs("mesure", "off")
+open(os.path.join(OUTIL, "refus"), "w").close()
+refus = rs("mesure", "on", "--duree", "3", ok=False)
+os.remove(os.path.join(OUTIL, "refus"))
+check("PresentMon qui s'arrête aussitôt : son erreur est rendue telle quelle, les droits à donner sont dits, rien n'est en cours",
+      "access denied" in str(refus) and "run as administrator" in str(refus) and "journal de performances" in str(refus)
+      and "requires elevated" not in str(refus) and rs("mesure")["en_cours"] is None, str(refus))
+open(os.path.join(OUTIL, "muet"), "w").close()
+rs("mesure", "on", "--duree", "2", "--delai", "0")
+e = attend_fin()
+os.remove(os.path.join(OUTIL, "muet"))
+check("mesure sans image du jeu : le bilan dit qu'aucun fichier n'a été écrit", e["derniere"]["fichiers"] == [] and e["derniere"]["mode"] == "minuterie", str(e["derniere"]))
+shutil.rmtree(os.path.join(PM, "2026-01-01_pont"))
+e = rs("mesure")
+check("campagne effacée du disque : dite perdue, les mesures iront à la racine", e["campagne"] == "" and e["campagne_perdue"] == "2026-01-01_pont" and e["campagnes"] == [], str(e["campagnes"]))
+e = rs("mesure", "--campagne", "")
+check("campagne vide : retour à la racine, plus rien de perdu", e["campagne"] == "" and e["campagne_perdue"] == "" and "campagne" not in json.load(open(os.path.join(DONNEES, "config.json"), encoding="utf-8")))
+# téléchargement : un fichier local sert de site ; l'empreinte attendue est contrôlée, rien n'est gardé si elle diffère
+source = os.path.join(OUTIL, "PresentMon-source.exe")
+open(source, "wb").write(b"MZ" + bytes(range(256)) * 40)
+url = "file:///" + source.replace("\\", "/")
+sha = hashlib.sha256(open(source, "rb").read()).hexdigest()
+DT = os.path.join(BASE, "donnees_outil")
+t1 = moteur_rs.mesure_telecharge(DT, url=url, sha=sha, nom="pm.exe")
+t2 = moteur_rs.mesure_telecharge(DT, url=url, sha=sha, nom="pm.exe")
+try:
+    moteur_rs.mesure_telecharge(DT, url=url, sha="0" * 64, nom="autre.exe")
+    refus = ""
+except SystemExit as x:
+    refus = str(x)
+check("téléchargement : rangé dans `outils` des données après contrôle de l'empreinte ; déjà là, rien n'est repris ; empreinte différente : rien n'est gardé",
+      t1["deja"] is False and t1["octets"] == 10242 and open(t1["chemin"], "rb").read() == open(source, "rb").read() and t2["deja"] is True
+      and "SHA-256" in refus and os.listdir(os.path.join(DT, "outils")) == ["pm.exe"], f"{t1} {t2} {refus}")
+txt = subprocess.run([sys.executable, "-I", TOOL, "mesure", "--donnees", DONNEES], capture_output=True, text=True, encoding="utf-8").stdout
+check("mode texte : l'outil, où vont les mesures, le bilan de la dernière", "9.9.9" in txt and PM in txt and "PresentMon n'a rien écrit" in txt, txt)
+for d in (PM, OUTIL, DT):
+    shutil.rmtree(d, ignore_errors=True)
+for f in os.listdir(DONNEES):
+    if f.startswith(("telemetrie_", "mesure")):
+        os.remove(os.path.join(DONNEES, f))
+open(os.path.join(DONNEES, "config.json"), "w", encoding="utf-8").write(conf_avant)
 
 print(f"\n{'TOUT VERT' if not fails else str(len(fails)) + ' KO : ' + ', '.join(fails)}")
 sys.exit(1 if fails else 0)

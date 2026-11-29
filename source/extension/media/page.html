@@ -338,6 +338,11 @@ body.conf main, body.conf #puces { display: none; }
 #conflits .verbe { color: var(--pale); font-weight: 400; margin: 0 6px; }
 #conflits .grille .pousse { flex: 1 1 0; }
 #conflits .grille button small { color: var(--pale); margin-left: 4px; }
+#conflits .grille label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+#conflits .grille input[type="number"], #conflits .grille input[type="text"] { box-sizing: border-box; background: var(--champ); border: 1px solid var(--champ-trait); border-radius: 3px; padding: 2px 6px; }
+#conflits .grille input[type="number"] { width: 64px; }
+#conflits .grille input[type="text"] { width: 190px; }
+#conflits .grille > small { color: var(--pale); }
 #conflits details.code > summary code { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #conflits details.code > summary b { white-space: nowrap; }
 #conflits details.code .corps p { margin: 4px 0; color: var(--pale); }
@@ -1450,6 +1455,54 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     const th = (mot, titre, cl) => `<th${cl ? ` class="${cl}"` : ''}${titre ? ` title="${h(titre)}"` : ''}>${mot}</th>`;
     const camps = d.campagnes || [];
     if (C.tCamp && !camps.some((c) => c.nom === C.tCamp)) C.tCamp = '';
+    // Mesurer : PresentMon lancé d'ici (minuterie), ou armé sur une touche du jeu ; la campagne qui reçoit les fichiers.
+    // C.tM garde ce que l'utilisateur a saisi d'un dessin à l'autre (durée, délai, scène, touche).
+    const mesurer = () => {
+      const M = d.mesure;
+      if (!M) return '';
+      if (!M.windows) return `<p>${T`PresentMon n'existe que sous Windows : ici, Red Stack lit les mesures, il n'en lance pas.`}</p>`;
+      const o = M.outil, c = M.en_cours, der = M.derniere, tel = M.telechargement, R = M.reglages;
+      const heure = (x) => h(String(x || '').slice(11, 19));
+      if (!C.tM) { const p = R.touche.split('+'); C.tM = { duree: R.duree, delai: R.delai, nom: '', mod: p.length > 1 ? p[0] : '', cle: p[p.length - 1], temoin: R.temoin }; }
+      const V = C.tM;
+      const perdue = M.campagne_perdue ? `<p class="avis"><span class="pastille ambre"></span>${T`La campagne « ${h(M.campagne_perdue)} » n'existe plus sous ${h(M.racine)} : les mesures vont à la racine du dossier.`}</p>` : '';
+      if (!o.trouve) {
+        return `<p class="avis"><span class="pastille ambre"></span>${o.chemin ? T`PresentMon est introuvable à l'endroit réglé (${h(o.chemin)}) : aucune mesure ne peut être lancée d'ici.` : T`PresentMon n'est pas sur ce poste : aucune mesure ne peut être lancée d'ici. Les mesures déjà faites se lisent sans lui.`} `
+          + (o.chemin ? '' : `<button class="mini" data-mes="telecharge" title="${h(T`Depuis ${tel.url} ; le fichier est contrôlé (empreinte SHA-256) puis rangé dans ${tel.dossier}. Rien n'est installé.`)}">${T`Télécharger PresentMon ${h(tel.version)}…`}</button> `)
+          + `<button class="mini" data-ofen="regle" title="${h(T`« Réglages », section « Télémétrie » : le programme PresentMon à lancer`)}">${T`Désigner le mien…`}</button></p>`;
+      }
+      if (c) {
+        const dit = c.mode === 'touche'
+          ? (c.duree ? T`PresentMon est armé depuis ${heure(c.debut)} : en jeu, ${h(c.touche)} ouvre un enregistrement de ${c.duree} s, un second appui le ferme avant.` : T`PresentMon est armé depuis ${heure(c.debut)} : en jeu, ${h(c.touche)} ouvre un enregistrement, un second appui le ferme.`)
+            + ' ' + N(c.fichiers.length, "{n} enregistrement écrit jusqu'ici.", "{n} enregistrements écrits jusqu'ici.")
+          : T`Mesure lancée à ${heure(c.debut)} : ${c.delai} s d'attente puis ${c.duree} s d'enregistrement, fin vers ${heure(c.fin_prevue)}. Passez dans le jeu, sur votre scène.`;
+        return `<p class="avis"><span class="pastille vert"></span>${dit} ${c.campagne ? T`Les fichiers vont dans la campagne « ${h(c.campagne)} ».` : T`Les fichiers vont à la racine du dossier des mesures.`}`
+          + (M.jeu_lance ? '' : ` <b>${T`Le jeu ne tourne pas : PresentMon n'écrit rien tant que le jeu n'affiche pas d'images.`}</b>`)
+          + ` <button class="mini" data-mes="arrete" title="${h(T`Arrête PresentMon proprement : un enregistrement en cours est fermé et gardé.`)}">${T`Arrêter`}</button></p>`;
+      }
+      const CLES = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'PAUSE', 'SCROLLLOCK', 'INS', 'HOME', 'END', 'PAGEUP', 'PAGEDOWN',
+        'NUM0', 'NUM1', 'NUM2', 'NUM3', 'NUM4', 'NUM5', 'NUM6', 'NUM7', 'NUM8', 'NUM9'];
+      const choix = (nom, liste, val) => `<select data-mesr="${nom}">${(liste.some(([v]) => v === val) ? liste : liste.concat([[val, val]])).map(([v, mot]) => `<option value="${h(v)}"${v === val ? ' selected' : ''}>${h(mot)}</option>`).join('')}</select>`;
+      const origine = { regle: T('désigné aux Réglages'), telecharge: T('téléchargé par Red Stack'), winget: 'winget', path: 'PATH' }[o.origine] || '';
+      const nf = der ? der.fichiers.length : 0;
+      const bilan = !der ? '' : `<p${nf && !der.erreur ? '' : ' class="avis"'}>` + (nf
+        ? T`Dernière mesure, lancée à ${heure(der.debut)} : ${N(nf, '{n} fichier écrit', '{n} fichiers écrits')} (${h(der.fichiers.map((f) => f.nom).join(', '))}).`
+        : T`Dernière mesure, lancée à ${heure(der.debut)} : PresentMon n'a rien écrit. Il n'enregistre que les images du jeu : le jeu ne tournait pas, n'a rien affiché pendant la mesure, ou la touche n'a pas été pressée.`)
+        + (der.erreur ? ` ${T`PresentMon a dit : ${h(der.erreur)}`}` : '') + '</p>';
+      return `<div class="grille"><span title="${h(T`PresentMon est lancé sur le programme du jeu seul : il attend le délai, enregistre la durée, écrit un fichier CSV et s'arrête. Red Stack lit ensuite ce fichier comme les autres. Deux mesures ne se comparent que sur la même scène.`)}">${T`Mesurer`}</span>`
+        + `<label title="${h(T`Secondes d'enregistrement. Avec la touche, 0 = jusqu'au prochain appui.`)}">${T`Durée`} <input type="number" data-mesr="duree" min="0" max="3600" value="${+V.duree || 0}"> s</label>`
+        + `<label title="${h(T`Secondes laissées pour passer dans le jeu avant l'enregistrement. Sans effet avec la touche.`)}">${T`Délai`} <input type="number" data-mesr="delai" min="0" max="600" value="${+V.delai || 0}"> s</label>`
+        + `<input type="text" data-mesr="nom" value="${h(V.nom)}" placeholder="${T`nommer la scène…`}" maxlength="120" spellcheck="false" aria-label="${h(T`Scène`)}" title="${h(T`Votre libellé, posé sur les mesures que ce lancement écrira ; il reste pour la mesure suivante.`)}">`
+        + `<button data-mes="lance" title="${h(T`Lance PresentMon maintenant : passez dans le jeu pendant le délai.`)}">${T`Mesurer maintenant`}</button><span class="sep"></span>`
+        + `<label title="${h(T`PresentMon reste en mémoire et attend cette touche : chaque appui en jeu ouvre un enregistrement, un fichier par appui, sans quitter le jeu. Une seule touche de combinaison : PresentMon 2.6.0 ne retient que la dernière (« ALT+SHIFT+F11 » y devient SHIFT+F11).`)}">${T`Touche en jeu`} `
+        + choix('mod', [['', T('(aucune)')], ['SHIFT', 'Shift'], ['CTRL', 'Ctrl'], ['ALT', 'Alt'], ['WIN', 'Win']], V.mod) + ' + ' + choix('cle', CLES.map((k) => [k, k]), V.cle) + '</label>'
+        + `<label title="${h(T`PresentMon allume le voyant « Arrêt défil » du clavier pendant l'enregistrement, en simulant cette touche : le seul signe, en jeu, que la mesure tourne.`)}"><input type="checkbox" data-mesr="temoin"${V.temoin ? ' checked' : ''}> ${T`Voyant « Arrêt défil »`}</label>`
+        + `<button data-mes="arme" title="${h(T`Charge PresentMon et le laisse attendre la touche, avant de lancer le jeu ou pendant ; « Arrêter » le décharge.`)}">${T`Armer la touche`}</button></div>`
+        + `<div class="grille"><span title="${h(T`Une campagne est un sous-dossier du dossier des mesures de PresentMon. Choisir une ancienne campagne la reprend : les prochaines mesures s'y ajoutent.`)}">${T`Les mesures vont dans`}</span>`
+        + `<select data-mescamp aria-label="${h(T`Les mesures vont dans`)}" title="${h(M.racine)}"><option value="">${T`(racine du dossier)`}</option>${M.campagnes.map((n) => `<option value="${h(n)}"${n === M.campagne ? ' selected' : ''}>${h(n)}</option>`).join('')}</select>`
+        + `<button data-mes="campagneNouvelle" title="${h(T`Crée un dossier sous ${M.racine} et y envoie les prochaines mesures.`)}">${T`Nouvelle campagne…`}</button>`
+        + `<span class="pousse"></span><small title="${h(o.chemin)}">PresentMon ${h(o.version)}${origine ? ' · ' + h(origine) : ''}</small></div>` + perdue + bilan;
+    };
     // un dossier réglé à la main et introuvable se dit en clair ; un dossier d'office absent (outil pas installé) est ignoré
     const perdus = ['red_profiler', 'presentmon', 'plantages'].filter((k) => src[k].regle && !src[k].existe).map((k) =>
       `<p class="avis"><span class="pastille ambre"></span>${T`${TELEMETRIE.find((c) => c[0] === k)[1]} : le dossier réglé est introuvable, rien n'y est lu (${h(src[k].dossier)}).`} <button class="mini" data-ofen="regle">${T`Dossiers…`}</button></p>`).join('');
@@ -1465,10 +1518,11 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
       + (vue === 'mesures' && camps.length ? `<div class="grille"><span title="${T`Une campagne est un sous-dossier du dossier des mesures de PresentMon : rangez-y les mesures d'une même recherche, et reprenez-la quand vous voulez.`}">${T`Campagne`}</span>`
         + `<button data-tcamp="" class="${C.tCamp ? '' : 'on'}" aria-pressed="${!C.tCamp}">${T`Toutes les mesures`}</button>`
         + camps.map((c) => `<button data-tcamp="${h(c.nom)}" class="${C.tCamp === c.nom ? 'on' : ''}" aria-pressed="${C.tCamp === c.nom}" title="${h(T`${N(c.mesures, '{n} mesure', '{n} mesures')}, du ${quandDit(c.debut)} au ${quandDit(c.fin)}`)}">${h(c.nom)}</button>`).join('') + '</div>' : '')
+      + (vue === 'mesures' ? mesurer() : '')
       + (vue === 'plantages' ? '' : `<p>${T`<b>Mesuré</b> : le temps passé dans les scripts de chaque mod (Redscript et Lua de Cyber Engine Tweaks), par image, sur le fil principal (Red Profiler) ; le fps, le « 1 % bas » et les temps du processeur et de la carte graphique par image, pour le jeu entier (PresentMon). Chaque chiffre vaut pour la scène jouée et pour les mods posés à ce moment.`}</p>`
       + `<p>${T`<b>Estimé</b> : les fps qu'un mod coûte (« ≈ fps »), calculés depuis son temps de script et le fps de la capture. C'est un plafond : il n'est atteint que si le processeur limite le fps, et les fps de plusieurs mods ne s'additionnent pas. Les mods posés pendant une mesure sont aussi une déduction : l'historique de Red Stack rejoué à l'envers.`}</p>`
       + `<p>${T`<b>Ce que les chiffres ne disent pas</b> : le coût d'un mod d'archives, de textures ou d'un greffon natif (il n'a pas de ligne : son coût ne se lit que dans l'écart de fps entre deux mesures de la même scène) ; ce qu'un mod fait faire au moteur du jeu (personnages, physique, rendu) ; son coût une fois d'autres mods ajoutés, qui peut monter avec eux.`}</p>`
-      + `<p>${T`Un résumé de chaque mesure est gardé dans les données de Red Stack : il reste quand les captures sont effacées. Lecture seule : rien n'est écrit dans le jeu ni dans les dossiers lus.`}</p>`)
+      + `<p>${T`Un résumé de chaque mesure est gardé dans les données de Red Stack : il reste quand les captures sont effacées. Rien n'est écrit dans le jeu ; une mesure lancée d'ici est écrite par PresentMon dans le dossier de ses mesures, les autres dossiers sont seulement lus.`}</p>`)
       + '</div>'];
     const haut = $('conflits').scrollTop;
     const pose = (corps) => { $('conflits').innerHTML = html.join('') + corps; $('conflits').scrollTop = haut; };
@@ -2541,7 +2595,7 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
       Object.assign(E.conf, { dep: garde && garde.dep, dDepart: depart || '', dSens: sens || (garde && garde.dSens) || 'chute', dVue: (garde && garde.dVue) || 'liste', dZoom: (garde && garde.dZoom) || 1 });
     }
     if (TEL) {                                      // un mod demandé depuis la liste : la lecture par mod, filtrée sur lui, son historique ouvert
-      Object.assign(E.conf, { tel: garde && garde.tel, tVue: cle ? 'mods' : (garde && garde.tVue) || 'mesures', tMod: cle || '', tChoix: (garde && garde.tChoix) || new Set(), tLib: {}, tSrc: (garde && garde.tSrc) || '', tCamp: (garde && garde.tCamp) || '' });
+      Object.assign(E.conf, { tel: garde && garde.tel, tVue: cle ? 'mods' : (garde && garde.tVue) || 'mesures', tMod: cle || '', tChoix: (garde && garde.tChoix) || new Set(), tLib: {}, tM: (garde && garde.tM) || null, tSrc: (garde && garde.tSrc) || '', tCamp: (garde && garde.tCamp) || '' });
       $('cherche').value = cle ? titreZip(cle) : '';
     }
     if (cle && !CODE && !OBJ && !DEP && !TEL) $('cherche').value = titreZip(cle);
@@ -2595,6 +2649,11 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     else if (d.crelit) C.codeEchec = false;
     else if (d.orelit) C.objEchec = false;
     else if (d.ofen) return vscode.postMessage({ t: 'ouvreReglages' });
+    else if (d.mes) {                                 // mesurer : PresentMon lancé, armé, arrêté d'ici ; campagne nouvelle ; outil téléchargé
+      const V = C.tM || {};
+      return vscode.postMessage({ t: 'mesure', faire: d.mes, duree: V.duree, delai: V.delai, nom: V.nom, touche: (V.mod ? V.mod + '+' : '') + (V.cle || ''), temoin: V.temoin });
+    }
+    else if (d.mesr !== undefined || d.mescamp !== undefined) return;   // champs de la mesure : joués au « change »
     else if (d.tlib !== undefined || d.tchoix !== undefined) return;   // libellé et case d'une mesure : joués au « change »
     else if (d.tsrc) { C.tSrc = C.tSrc === d.tsrc && (C.tVue || 'mesures') === 'mesures' ? '' : d.tsrc; C.tVue = 'mesures'; }   // la puce d'une source : ses mesures seules ; second clic : toutes
     else if (d.tcamp !== undefined) C.tCamp = d.tcamp;
@@ -2666,6 +2725,12 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     else if (e.target.id === 'opartie') { E.conf.oPartie = e.target.value; E.conf.obj = null; E.conf.objDemande = false; E.conf.deplies.clear(); (E.conf.oChoix || new Set()).clear(); }
     else if (e.target.dataset.ochoix !== undefined) { if (e.target.checked) E.conf.oChoix.add(e.target.dataset.ochoix); else E.conf.oChoix.delete(e.target.dataset.ochoix); }
     else if (e.target.dataset.tchoix !== undefined) { if (e.target.checked) E.conf.tChoix.add(e.target.dataset.tchoix); else E.conf.tChoix.delete(e.target.dataset.tchoix); }
+    else if (e.target.dataset.mesr !== undefined) {   // durée, délai, scène, touche, témoin d'une mesure à lancer : gardés pour le dessin suivant
+      const c = e.target, V = E.conf.tM || (E.conf.tM = {});
+      V[c.dataset.mesr] = c.type === 'checkbox' ? c.checked : c.type === 'number' ? Math.max(0, parseInt(c.value, 10) || 0) : c.value;
+      return;
+    }
+    else if (e.target.dataset.mescamp !== undefined) return vscode.postMessage({ t: 'mesure', faire: 'campagne', nom: e.target.value });   // la campagne qui reçoit les mesures
     else if (e.target.dataset.tlib !== undefined) {   // le libellé d'une mesure : gardé par le moteur, montré tel quel en attendant sa réponse
       E.conf.tLib[e.target.dataset.tlib] = e.target.value;
       return vscode.postMessage({ t: 'telemetrie', mesure: e.target.dataset.tlib, nom: e.target.value });
@@ -2709,6 +2774,7 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     ['red_profiler', T('Captures de Red Profiler'), T('Le dossier où Red Profiler écrit ses captures, un dossier daté par capture.')],
     ['presentmon', T('Mesures de PresentMon'), T('Le dossier racine de vos fichiers CSV de PresentMon, en chemin complet. Chaque sous-dossier est une campagne de mesures ; ils sont lus sur deux niveaux.')],
     ['plantages', T('Rapports de plantage'), T("Le dossier où Advanced Crash Reporter écrit ses rapports.")],
+    ['presentmon_exe', T('Programme PresentMon'), T("Le fichier PresentMon que l'onglet « Télémétrie » lance pour mesurer, en chemin complet. Vide : celui que Red Stack a téléchargé, sinon celui de winget, sinon celui du PATH.")],
   ];
   const WOLVENKIT = [
     ['wolvenkit', T('CLI WolvenKit'), T('Le dossier qui porte WolvenKit.CLI.exe (WolvenKit Console, à télécharger à part ; elle demande le .NET Runtime).')],
@@ -2734,7 +2800,7 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     document.body.classList.add('regle');
     boutonVue('regle', true);
     const chemin = ([k, mot, aide]) => {
-      const mesure = k === 'red_profiler' || k === 'presentmon' || k === 'plantages';   // réglé et introuvable : rien n'y serait lu
+      const mesure = k === 'red_profiler' || k === 'presentmon' || k === 'plantages' || k === 'presentmon_exe';   // réglé et introuvable : rien n'y serait lu
       const manque = ((k === 'depot' || k === 'jeu') && !(d[k] && d.existe[k])) || (mesure && !!d[k] && !d.existe[k]);
       const defaut = d.effectif[k] ? T`Vide = ${d.effectif[k]}` : aide;
       const etat = k === 'reference' ? (d.existe.reference ? T('Référence présente.') : T('Aucune référence à cet endroit.'))
@@ -2742,6 +2808,7 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
         : k === 'atelier' ? (d[k] && !d.existe.atelier ? T('Ce dossier sera créé à la première écriture.') : '')
         : k === 'parties' ? (d.existe.parties ? '' : T('Dossier introuvable.'))
         : k === 'red_profiler' || k === 'presentmon' || k === 'plantages' ? (d.existe[k] || !(d[k] || d.effectif[k]) ? '' : T('Dossier introuvable.'))
+        : k === 'presentmon_exe' ? (d[k] ? (d.existe[k] ? '' : T('Fichier introuvable.')) : d.effectif[k] ? '' : T("Aucun PresentMon trouvé sur ce poste : l'onglet « Télémétrie » propose de le télécharger."))
         : k === 'magasin' ? (d.existe.magasin ? '' : T('Ce dossier sera créé au premier « Appliquer ».')) : manque && d[k] ? T('Dossier introuvable.') : '';
       return `<div class="champ"><label for="c_${k}">${mot}</label><input type="text" id="c_${k}" value="${h(d[k])}" spellcheck="false"${manque ? ' class="manque"' : ''}`
         + `${k in d.effectif ? ` placeholder="${h(d.effectif[k])}"` : ''}><button type="button" data-parcourir="c_${k}">${T`Parcourir…`}</button>`
@@ -2790,7 +2857,7 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
       + `<div class="rang"><button type="button" data-reference="controle"${d.existe.reference ? '' : ' disabled'}>${T`Contrôler le socle`}</button>`
       + `<button type="button" data-reference="cree"${d.existe.reference || !d.existe.jeu ? ' disabled' : ''}>${T`Créer la référence…`}</button>`
       + `<button type="button" data-reference="restaure"${d.existe.reference ? '' : ' disabled'}>${T`Restaurer le socle…`}</button></div><div id="etatReference"></div></fieldset>`);
-    html.push(`<fieldset><legend>${T`Télémétrie`}</legend><p class="aide">${T`Mesures de performance que l'onglet « Télémétrie » et la colonne « ms / image » lisent si elles sont là. Red Stack lit ces dossiers, il n'y écrit jamais ; un dossier absent est simplement ignoré.`}</p>`
+    html.push(`<fieldset><legend>${T`Télémétrie`}</legend><p class="aide">${T`Mesures de performance que l'onglet « Télémétrie » et la colonne « ms / image » lisent si elles sont là. Red Stack lit ces dossiers ; un dossier absent est simplement ignoré. Le seul où il fait écrire : celui des mesures de PresentMon, quand une mesure est lancée depuis l'onglet.`}</p>`
       + TELEMETRIE.map(chemin).join('') + '</fieldset>');
     html.push(`<fieldset><legend>${T`WolvenKit, pour une session Claude Code`}</legend><p class="aide">${T`Un second serveur MCP laisse une session Claude Code lire les archives du jeu et des mods par la CLI WolvenKit, et en refaire :`} `
       + `${T`chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n\'écrit que dans l\'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d\'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :`}</p>`

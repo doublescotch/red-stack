@@ -160,6 +160,7 @@ const poidsDit = (o) => (o >= 1e9 ? T`${(o / 1e9).toLocaleString(langue.enCours(
   : T`${Math.max(1, Math.round(o / 1e6))} Mo`);
 
 function deactivate() {
+  clearTimeout(finMesure);                          // un PresentMon lancé d'ici continue seul : il s'arrête à sa minuterie, ou par « Arrêter »
   arreteVeille();
   arreteGuets();
 }
@@ -907,6 +908,8 @@ async function recoit(m) {
       return ouvrirTelemetrie(m.cle || '');
     case 'telemetrie':                              // mesures lues si elles sont là ; `mesure` + `nom` : le libellé d'une mesure, gardé avec elle
       return envoie({ t: 'telemetrie', data: await moteur.run(['telemetrie', ...P].concat(m.mesure ? ['--mesure', m.mesure, '--nom', String(m.nom || '')] : [])) });
+    case 'mesure':                                  // « Télémétrie » : PresentMon lancé, armé, arrêté d'ici ; campagne ; outil téléchargé
+      return mesure(m, P);
     case 'ouvreReglages':                           // depuis un onglet d'analyse : la page, à ses « Réglages »
       return montreVue('reglages');
     case 'journal':                                 // historique des gestes qui ont écrit le jeu ou le dépôt (lecture seule)
@@ -991,8 +994,9 @@ async function recoit(m) {
     case 'reglagesEcrit':
       return ecritReglages(m);
     case 'parcourir': {
-      const r = await vscode.window.showOpenDialog({ canSelectFolders: true, canSelectFiles: false, canSelectMany: false,
-        openLabel: T('Choisir ce dossier'), defaultUri: m.depuis && fs.existsSync(m.depuis) ? vscode.Uri.file(m.depuis) : undefined });
+      const fichier = m.champ === 'c_presentmon_exe';   // le seul champ qui désigne un programme, pas un dossier
+      const r = await vscode.window.showOpenDialog({ canSelectFolders: !fichier, canSelectFiles: fichier, canSelectMany: false,
+        openLabel: fichier ? T('Choisir ce fichier') : T('Choisir ce dossier'), defaultUri: m.depuis && fs.existsSync(m.depuis) ? vscode.Uri.file(m.depuis) : undefined });
       if (r && r[0]) envoie({ t: 'chemin', champ: m.champ, chemin: r[0].fsPath });
       return;
     }
@@ -1251,6 +1255,56 @@ async function recoitNxm(lien) {
   if (panneau) {
     envoie({ t: 'convention', data: await moteur.run(['convention']) });
     rafraichit();
+  }
+}
+
+/**
+ * « Télémétrie » : lancer une mesure de PresentMon (minuterie), l'armer sur une touche du jeu, l'arrêter, choisir ou créer la
+ * campagne qui reçoit les mesures, télécharger l'outil. La page reçoit ensuite le relevé entier, état de la mesure compris.
+ * Rien ne sonde PresentMon pendant qu'il mesure : une seule relecture, à la fin prévue d'une mesure à minuterie ; les
+ * enregistrements d'une touche armée arrivent par la veille des dossiers.
+ */
+let finMesure = null;
+async function mesure(m, P) {
+  const relit = async () => envoie({ t: 'telemetrie', data: await moteur.run(['telemetrie', ...P]) });
+  const entier = (v, haut) => String(Math.max(0, Math.min(haut, Math.round(+v) || 0)));
+  let args;
+  if (m.faire === 'lance') args = ['mesure', 'on', '--duree', entier(m.duree, 3600), '--delai', entier(m.delai, 600), '--nom', String(m.nom || '')];
+  else if (m.faire === 'arme') args = ['mesure', 'on', '--touche', String(m.touche || ''), '--duree', entier(m.duree, 3600), '--nom', String(m.nom || '')].concat(m.temoin === false ? ['--sans-temoin'] : []);
+  else if (m.faire === 'arrete') args = ['mesure', 'off'];
+  else if (m.faire === 'campagne') args = ['mesure', '--campagne', String(m.nom || '')];
+  else if (m.faire === 'campagneNouvelle') {
+    const jour = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '_';
+    const nom = await vscode.window.showInputBox({ title: T('Red Stack : nouvelle campagne de mesures'), value: jour, valueSelection: [jour.length, jour.length], ignoreFocusOut: true,
+      prompt: T('Nom du dossier de la campagne, créé sous le dossier des mesures de PresentMon. Les prochaines mesures y vont.'),
+      validateInput: (v) => (!v.trim() || /[\\/:*?"<>|]/.test(v) || /\.$/.test(v.trim()) ? T('Un nom de dossier, sans barre oblique ni caractère interdit.') : null) });
+    if (!nom || !nom.trim()) return;
+    args = ['mesure', '--campagne', nom.trim(), '--cree'];
+  } else if (m.faire === 'telecharge') {
+    const t = (await moteur.run(['mesure'])).telechargement;
+    if (!await confirme(T`Télécharger PresentMon ${t.version} ?`, T('Télécharger'), T`${poidsDit(t.octets)}, depuis github.com/GameTechDev/PresentMon`,
+      T`Entrée = ne rien télécharger. Le fichier est contrôlé (empreinte SHA-256) puis rangé dans ${t.dossier} ; rien n'est installé.`)) return;
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: T('Red Stack : téléchargement de PresentMon…') },
+      () => moteur.run(['mesure', '--telecharge']));
+    return relit();
+  } else return;
+  clearTimeout(finMesure);
+  let e;
+  try {
+    e = await moteur.run(args);
+  } finally {
+    await relit();                                  // refusée ou non, la page reprend l'état vrai (bouton rendu, mesure en cours)
+  }
+  const c = e.en_cours;
+  if (c && c.mode === 'minuterie') {
+    const verifie = async (essais) => {
+      try {
+        const e2 = await moteur.run(['mesure']);
+        if (e2.en_cours && essais < 5) { finMesure = setTimeout(() => verifie(essais + 1), 2000); return; }
+        await relit();
+      } catch (x) { erreur(x); }
+    };
+    finMesure = setTimeout(() => verifie(0), Math.max(1000, new Date(c.fin_prevue).getTime() - Date.now() + 1500));
   }
 }
 

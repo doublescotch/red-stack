@@ -3241,7 +3241,8 @@ def objets_face_partie(par, objets, garde_robe):
 
 CHEMINS =("depot", "jeu", "magasin", "sauvegardes", "reference", "journal",
           "wolvenkit", "atelier", "parties",        # parties : dossier des sauvegardes du jeu ; volet WolvenKit (red_stack_wk_mcp.py) : la CLI, et le seul dossier où il écrit
-          "red_profiler", "presentmon", "plantages")   # télémétrie : captures de Red Profiler, CSV de PresentMon, rapports d'Advanced Crash Reporter (lus, jamais écrits)
+          "red_profiler", "presentmon", "plantages",   # télémétrie : captures de Red Profiler, CSV de PresentMon, rapports d'Advanced Crash Reporter (lus)
+          "presentmon_exe")                         # le PresentMon à lancer pour mesurer (un fichier) ; ses CSV vont sous `presentmon`
 
 
 def conf_fixe(conf, neuf):
@@ -3315,6 +3316,17 @@ def conf_fixe(conf, neuf):
             conf[k] = propre(v)
             if not conf[k]:
                 conf.pop(k)
+        elif k == "mesure":                          # réglages d'une mesure lancée d'ici : durée, délai, touche en jeu, témoin
+            if not isinstance(v, dict) or set(v) - set(MESURE):
+                sys.exit(T("config --fixe : mesure = objet aux clés {0}", ', '.join(MESURE)))
+            conf[k] = mesure_regle({**conf.get("mesure", {}), **v})
+        elif k == "campagne":                        # la campagne qui reçoit les mesures : un sous-dossier de la racine de PresentMon
+            if not isinstance(v, str):
+                sys.exit(T("config --fixe : {0} = un texte", k))
+            if v.strip():
+                conf[k] = campagne_nom(v)
+            else:
+                conf.pop(k, None)
         elif k == "maj_ignores":                     # mods dont les mises à jour Nexus ne sont plus proposées (`modId|radical`)
             liste(k, v)
             conf[k] = sorted(propre(v))
@@ -3329,7 +3341,9 @@ def conf_view(conf, data, conf_path):
            "sauvegardes": conf.get("sauvegardes") or os.path.join(data, "sauvegardes"),
            "reference": conf.get("reference") or (jeu.rstrip("\\/") + " - Référence" if jeu else ""),
            "journal": conf.get("journal") or os.path.join(data, "red_stack.log"),
-           "parties": conf.get("parties") or DOSSIER_PARTIES, **(tele_dossiers(conf, jeu) if jeu else {})}
+           "parties": conf.get("parties") or DOSSIER_PARTIES, **(tele_dossiers(conf, jeu, data) if jeu else {})}
+    outil = mesure_outil(conf, data)
+    eff["presentmon_exe"] = "" if conf.get("presentmon_exe") else outil["chemin"]
     return {"fichier": conf_path, "donnees": data, **{k: conf.get(k, "") for k in CHEMINS}, "effectif": eff,
             "existe": {"depot": os.path.isdir(conf.get("depot", "") or "?"), "jeu": os.path.isdir(jeu or "?"),
                        "magasin": os.path.isdir(eff["magasin"] or "?"),
@@ -3337,7 +3351,8 @@ def conf_view(conf, data, conf_path):
                        "wolvenkit": any(os.path.isfile(p) for p in (conf.get("wolvenkit") or "?", os.path.join(conf.get("wolvenkit") or "?", "WolvenKit.CLI.exe"))),
                        "atelier": os.path.isdir(conf.get("atelier") or "?"),
                        "parties": os.path.isdir(conf.get("parties") or DOSSIER_PARTIES),
-                       **{k: os.path.isdir(eff.get(k) or "?") for k in ("red_profiler", "presentmon", "plantages")}},
+                       **{k: os.path.isdir(eff.get(k) or "?") for k in ("red_profiler", "presentmon", "plantages")},
+                       "presentmon_exe": outil["trouve"]},
             "adopte": bool(jeu) and os.path.isfile(Jeu(jeu, data).pose_path),
             "convention": {k: list(v) for k, v in CONV.items()}, "convention_defaut": CONVENTION,
             "reglages": conf["reglages"], "reglages_defaut": REGLAGES, "hors": conf["hors"],
@@ -3360,8 +3375,10 @@ def veille(conf, data):
     if jeu:
         dossiers.append(os.path.join(jeu, "archive", "pc", "mod"))
         fichiers.append(Jeu(jeu, data).pose_path)
-        tele = tele_dossiers(conf, jeu)              # une capture ou une mesure nouvelle : la colonne des coûts et l'onglet suivent
+        tele = tele_dossiers(conf, jeu, data)        # une capture ou une mesure nouvelle : la colonne des coûts et l'onglet suivent
         dossiers += [tele[k] for k in ("red_profiler", "presentmon") if tele[k] and os.path.isdir(tele[k])]
+        # les campagnes de PresentMon : la veille ne regarde que les fichiers d'un dossier, pas ceux de ses sous-dossiers
+        dossiers += [os.path.join(tele["presentmon"], n) for n in mesure_campagnes(tele["presentmon"])]
     dossiers.append(os.path.join(data, "profils"))
     return {"dossiers": dossiers, "fichiers": fichiers}
 
@@ -3429,10 +3446,11 @@ TELE_JEU = "Vanilla"                                 # Red Profiler : scripts du
 RX_TELE_DUREE = re.compile(r"(?:(\d+)\s*h\s*)?(?:(\d+)\s*m\s*)?([\d.]+)\s*s")
 
 
-def tele_dossiers(conf, jeu):
-    """dossiers lus : celui réglé, sinon celui que le jeu porte d'office (PresentMon n'en a pas : il se règle)"""
+def tele_dossiers(conf, jeu, data):
+    """dossiers lus : celui réglé, sinon celui que le jeu porte d'office (PresentMon n'en a pas : `presentmon` des données,
+    où vont aussi les mesures lancées d'ici)"""
     return {"red_profiler": conf.get("red_profiler") or os.path.join(jeu, "red4ext", "plugins", "RedProfiler", "captures"),
-            "presentmon": conf.get("presentmon") or "",
+            "presentmon": mesure_racine(conf, data),
             "plantages": conf.get("plantages") or os.path.join(jeu, "bin", "x64", "plugins", "AdvancedCrashReporter", "reports")}
 
 
@@ -3619,7 +3637,7 @@ def tele_rattache(mods, config, index, pose):
 def tele_releve(conf, data, jeu, depot, index, plafond=None, reel=True):
     """lit ce qui est nouveau dans les trois dossiers et l'ajoute au résumé gardé. `plafond` : nombre de mesures nouvelles lues
     au plus dans cet appel (le reste au suivant). Rend (résumé, dossiers, nombre de mesures restant à lire)."""
-    dossiers, t = tele_dossiers(conf, jeu.root), tele_charge(data, jeu.root)
+    dossiers, t = tele_dossiers(conf, jeu.root, data), tele_charge(data, jeu.root)
     change, neuves, reste = False, [], 0
     if t.get("lecteur") != TELE_LECTEUR:             # les lecteurs ont changé : ce qu'ils n'avaient pas su lire est retenté
         t["illisibles"], t["lecteur"], change = {}, TELE_LECTEUR, True
@@ -3680,7 +3698,11 @@ def tele_releve(conf, data, jeu, depot, index, plafond=None, reel=True):
     if neuves:                                       # la config de chaque mesure nouvelle, puis ses lignes rangées par zip
         hist, pose = lit_historique(data), jeu.load_pose()
         poses = {r["zip"] for r in pose.values()}
+        lances = mesure_charge(data).get("lances", [])   # mesures lancées d'ici avec un libellé : il suit leurs fichiers
         for m in neuves:
+            if m["source"] == "pm" and not m["libelle"]:
+                sans = os.path.normcase(os.path.splitext(m["chemin"])[0])
+                m["libelle"] = next((l["libelle"] for l in lances if sans == l["base"] or sans.startswith(l["base"] + "-")), "")
             config = tele_config(poses, hist, depot, m["debut"], reel)
             h = hashlib.sha1("\n".join(config).encode("utf-8")).hexdigest()[:12]
             t["configs"][h] = config
@@ -3818,6 +3840,335 @@ def tele_colonne(t, index):
                 x[0], x[1], x[2], x[3], x[4] = r["ms"], m["fin"], x[2] + r["ms"], x[3] + 1, m["fps"]
     return {"quand": rp[-1]["fin"], "mesures": len(rp),
             "par": {k: [round(x[0], 4), x[1], round(x[2] / x[3], 4), x[3], x[4]] for k, x in par.items() if k in index}}
+
+
+# ---------------------------------------------------------------- mesure : PresentMon lancé d'ici
+# Red Stack ne mesure rien lui-même : il lance PresentMon (désigné aux réglages, sinon téléchargé à la demande dans les
+# données, sinon celui de winget ou du PATH), détaché, sur le programme du jeu seul, et le laisse écrire son CSV dans la
+# campagne en cours (un sous-dossier de la racine des mesures) ; le relevé de la télémétrie le lit ensuite comme les autres.
+# Deux façons : « minuterie » (délai, durée, puis PresentMon s'arrête seul) et « touche » (PresentMon reste armé : chaque
+# appui en jeu ouvre un enregistrement, un CSV par appui, suffixé `-1`, `-2`…). Rien ne sonde PresentMon pendant la mesure :
+# son état se lit à la demande (le processus lancé vit-il encore), son bilan dans les fichiers qu'il a écrits.
+# Éprouvé sur PresentMon 2.6.0 le 29/11 : `--hotkey` ne retient que le DERNIER modificateur d'une combinaison (sa lecture
+# écrase au lieu de cumuler : « ALT+SHIFT+F11 » arme SHIFT+F11). Une seule touche de combinaison est donc acceptée ici.
+
+PM_VERSION = "2.6.0"                                 # la version éprouvée, celle que « Télécharger » prend
+PM_URL = f"https://github.com/GameTechDev/PresentMon/releases/download/v{PM_VERSION}/PresentMon-{PM_VERSION}-x64.exe"
+PM_SHA256 = "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af"   # lue sur la page de la version et sur la copie de winget
+PM_OCTETS = 980320
+PM_SESSION = "RedStack"                              # nom de la session de trace : une mesure à la fois, arrêtable par son nom
+PM_JEU = "Cyberpunk2077.exe"
+MESURE = {"duree": 60, "delai": 10, "touche": "SHIFT+F11", "temoin": True}
+RX_TOUCHE = re.compile(r"(?:(ALT|CTRL|SHIFT|WIN)\+)?(F(?:1\d|2[0-4]|[1-9])|[A-Z0-9]|NUM\d|SCROLLLOCK|PAUSE|INS|DEL|HOME|END|PAGEUP|PAGEDOWN)")
+SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def touche_lue(t):
+    """une touche d'enregistrement telle que PresentMon la comprend (`SHIFT+F11`, `F10`), ou un refus qui dit pourquoi"""
+    t = "+".join(p.strip() for p in str(t).upper().replace("CONTROL", "CTRL").replace("WINDOWS", "WIN").split("+"))
+    m = RX_TOUCHE.fullmatch(t)
+    if not m:
+        if t.count("+") > 1:
+            sys.exit(T("Touche d'enregistrement : une seule touche de combinaison (PresentMon ne retient que la dernière : "
+                       "« ALT+SHIFT+F11 » y devient SHIFT+F11) : {0}", t))
+        sys.exit(T("Touche d'enregistrement illisible : {0} (exemples : SHIFT+F11, CTRL+F9, F10)", t))
+    if (not m.group(1) and (len(m.group(2)) == 1 or m.group(2) == "F12")) or t in ("CTRL+C", "CTRL+SCROLLLOCK", "CTRL+PAUSE"):
+        sys.exit(T("Touche d'enregistrement refusée : {0} (une lettre ou un chiffre seuls, F12 seule, CTRL+C, CTRL+PAUSE et "
+                   "CTRL+SCROLLLOCK sont pris par Windows ou par la console)", t))
+    return t
+
+
+def mesure_regle(v):
+    """réglages d'une mesure, contrôlés : durée (0 = jusqu'au prochain appui, touche seulement), délai, touche, témoin"""
+    r = {**MESURE, **v}
+    for k, haut in (("duree", 3600), ("delai", 600)):
+        if isinstance(r[k], bool) or not isinstance(r[k], int) or not 0 <= r[k] <= haut:
+            sys.exit(T("mesure : {0} = un nombre entier de secondes, de 0 à {1}", k, haut))
+    if not isinstance(r["temoin"], bool):
+        sys.exit(T("mesure : temoin = true ou false"))
+    r["touche"] = touche_lue(r["touche"])
+    return r
+
+
+def campagne_nom(nom):
+    nom = str(nom).strip()
+    if not nom or INTERDITS.search(nom) or nom in (".", "..") or nom.endswith("."):
+        sys.exit(T("Campagne : un nom de dossier, sans barre oblique ni caractère interdit : « {0} »", nom))
+    return nom
+
+
+def mesure_racine(conf, data):
+    """racine des mesures de PresentMon : le dossier réglé, sinon `presentmon` dans les données"""
+    return conf.get("presentmon") or os.path.join(data, "presentmon")
+
+
+def mesure_campagnes(racine):
+    """les campagnes : sous-dossiers directs de la racine, la plus récente d'abord (un nom daté se range seul)"""
+    try:
+        return sorted((e.name for e in os.scandir(racine) if e.is_dir()), key=str.lower, reverse=True)
+    except OSError:
+        return []
+
+
+def mesure_chemin(data):
+    return os.path.join(data, "mesure.json")
+
+
+def mesure_charge(data):
+    try:
+        e = json.load(open(mesure_chemin(data), encoding="utf-8"))
+        if isinstance(e, dict):
+            return e
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def mesure_sauve(data, e):
+    os.makedirs(data, exist_ok=True)
+    p = mesure_chemin(data)
+    json.dump(e, open(p + ".tmp", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    os.replace(p + ".tmp", p)
+
+
+def proc_naissance(pid):
+    """date de création d'un processus VIVANT (entier), ou 0 : fini, inconnu, ou hors de Windows. Le numéro seul ne dit rien
+    (Windows le redonne à un autre) : c'est la paire numéro + naissance qui reconnaît le PresentMon lancé d'ici."""
+    if os.name != "nt" or not pid:
+        return 0
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype, k.OpenProcess.argtypes = wintypes.HANDLE, [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    k.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    h = k.OpenProcess(0x1000, False, int(pid))       # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return 0
+    try:
+        code, t = wintypes.DWORD(), [wintypes.FILETIME() for _ in range(4)]
+        if not k.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:   # 259 : STILL_ACTIVE
+            return 0
+        if not k.GetProcessTimes(h, *(ctypes.byref(x) for x in t)):
+            return 0
+        return (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+    finally:
+        k.CloseHandle(h)
+
+
+def console_lue(brut):
+    """texte d'une sortie de PresentMon : UTF-16 quand elle va dans un fichier, octets simples dans un tube"""
+    if brut[:2] == b"\xff\xfe" or b"\x00" in brut[:16]:
+        return brut.decode("utf-16", "replace") if brut[:2] == b"\xff\xfe" else brut.decode("utf-16-le", "replace")
+    return brut.decode("utf-8", "replace")
+
+
+def mesure_version(exe, etat):
+    """version qu'un PresentMon annonce (`--help`), lue une fois par fichier et gardée dans `etat` ; vide si elle ne se lit pas"""
+    st = os.stat(exe)
+    sig = [os.path.normcase(exe), st.st_size, st.st_mtime_ns]
+    if etat.get("outil", {}).get("sig") == sig:
+        return etat["outil"]["version"]
+    try:
+        r = subprocess.run([exe, "--help"], capture_output=True, timeout=20, stdin=subprocess.DEVNULL, creationflags=SANS_FENETRE)
+        m = re.search(r"PresentMon\s+v?(\d+(?:\.\d+)+)", console_lue(r.stdout) + console_lue(r.stderr))
+        v = m.group(1) if m else ""
+    except (OSError, subprocess.SubprocessError):
+        v = ""
+    etat["outil"], etat["_change"] = {"sig": sig, "version": v}, True
+    return v
+
+
+def mesure_outil(conf, data, etat=None):
+    """le PresentMon qui servira : celui désigné aux réglages, et lui seul s'il est désigné (introuvable, il se dit) ; sinon
+    celui que Red Stack a téléchargé, celui de winget, celui du PATH. `etat` donné : sa version est lue aussi."""
+    regle = conf.get("presentmon_exe") or ""
+    if regle:
+        cands = [("regle", regle)]
+    else:
+        import glob
+        cands = [("telecharge", os.path.join(data, "outils", f"PresentMon-{PM_VERSION}-x64.exe"))]
+        local = os.environ.get("LOCALAPPDATA", "")
+        if local:
+            cands += [("winget", p) for p in sorted(glob.glob(os.path.join(local, "Microsoft", "WinGet", "Packages", "Intel.PresentMon.Console_*", "presentmon*.exe")))]
+        if shutil.which("presentmon"):
+            cands.append(("path", os.path.abspath(shutil.which("presentmon"))))
+    for origine, p in cands:
+        if os.path.isfile(p):
+            return {"trouve": True, "chemin": p, "origine": origine, "version": mesure_version(p, etat) if etat is not None else ""}
+    return {"trouve": False, "chemin": regle, "origine": "regle" if regle else "", "version": ""}
+
+
+def mesure_fichiers(base):
+    """les CSV qu'une mesure a écrits : `base.csv` (minuterie), `base-1.csv`, `base-2.csv`… (un par appui de la touche)"""
+    import glob
+    vus = [p for p in [base + ".csv"] + glob.glob(glob.escape(base) + "-*.csv") if os.path.isfile(p)]
+    return [{"nom": os.path.basename(p), "octets": os.path.getsize(p)} for p in sorted(vus, key=lambda p: (len(p), p))]
+
+
+def mesure_journal(data):
+    """ce que PresentMon a dit d'une erreur (sa sortie est gardée dans les données) ; vide s'il n'a rien dit de tel"""
+    try:
+        txt = console_lue(open(os.path.join(data, "mesure_presentmon.log"), "rb").read())
+    except OSError:
+        return ""
+    lignes, garde = [], False
+    for l in txt.splitlines():                       # une erreur et ses lignes de suite ; l'avertissement d'usage sur les droits est laissé
+        garde = l.lower().startswith("error") or (garde and l.startswith(" "))
+        if garde and l.strip():
+            lignes.append(l.strip())
+    return " ".join(lignes)[:600]
+
+
+def mesure_etat(conf, data):
+    """ce que la page montre pour mesurer : l'outil, la racine et les campagnes, les réglages, la mesure en cours (le
+    PresentMon lancé d'ici vit-il encore) et le bilan de la dernière (fichiers écrits, erreur dite par PresentMon)"""
+    e = mesure_charge(data)
+    c = e.get("cours")
+    if c and proc_naissance(c.get("pid")) != c.get("ne"):   # fini, ou arrêté hors de Red Stack : son bilan, lu une fois
+        e["derniere"] = {k: c.get(k) for k in ("mode", "debut", "campagne", "dossier", "libelle", "arrete")}
+        e["derniere"].update(fin=datetime.datetime.now().isoformat(timespec="seconds"), base=c["base"], erreur=mesure_journal(data))
+        e["cours"], e["_change"], c = None, True, None
+    outil = mesure_outil(conf, data, e)
+    racine = mesure_racine(conf, data)
+    camps = mesure_campagnes(racine)
+    camp = conf.get("campagne", "")
+    if e.pop("_change", False):
+        mesure_sauve(data, e)
+    d = e.get("derniere")
+    reglages = {**MESURE, **conf.get("mesure", {})}
+    vue = lambda m: dict({k: v for k, v in m.items() if k not in ("pid", "ne", "exe", "base")}, fichiers=mesure_fichiers(m["base"]))
+    if c:
+        fin = None
+        if c["mode"] == "minuterie":
+            fin = (datetime.datetime.fromisoformat(c["debut"]) + datetime.timedelta(seconds=c["delai"] + c["duree"])).isoformat(timespec="seconds")
+        c = dict(vue(c), fin_prevue=fin)
+    return {"windows": os.name == "nt",
+            "outil": outil,
+            "telechargement": {"version": PM_VERSION, "url": PM_URL, "octets": PM_OCTETS, "sha256": PM_SHA256, "dossier": os.path.join(data, "outils")},
+            "racine": racine, "racine_reglee": bool(conf.get("presentmon")),
+            "campagne": camp if camp in camps else "", "campagne_perdue": camp if camp and camp not in camps else "",
+            "campagnes": camps, "reglages": reglages, "jeu_lance": game_running() if os.name == "nt" else False,
+            "en_cours": c, "derniere": vue(d) if d else None}
+
+
+def mesure_lance(conf, data, mode, r, libelle):
+    """lance PresentMon détaché sur le programme du jeu ; `mode` : « minuterie » (délai, durée, il s'arrête seul) ou « touche »
+    (il reste armé, un enregistrement par appui). Refuse si une mesure tourne déjà, si l'outil manque, s'il s'arrête aussitôt."""
+    import time
+    e = mesure_charge(data)
+    c = e.get("cours")
+    if c and proc_naissance(c.get("pid")) == c.get("ne"):
+        sys.exit(T("Une mesure est déjà en cours (lancée à {0}) : `mesure off` l'arrête.", c["debut"][11:19]))
+    if os.name != "nt":
+        sys.exit(T("PresentMon n'existe que sous Windows : ici, Red Stack lit les mesures, il n'en lance pas."))
+    outil = mesure_outil(conf, data, e)
+    if not outil["trouve"]:
+        sys.exit(T("PresentMon introuvable à l'endroit réglé : {0}", outil["chemin"]) if outil["chemin"]
+                 else T("PresentMon introuvable : `mesure --telecharge` le prend dans les données de Red Stack, ou désignez le vôtre (`config --fixe`, clé `presentmon_exe`)."))
+    if outil["version"] and int(outil["version"].split(".")[0]) < 2:
+        sys.exit(T("PresentMon {0} est trop ancien : la version 2 ou plus est attendue ({1}).", outil["version"], outil["chemin"]))
+    if mode == "minuterie" and not r["duree"]:
+        sys.exit(T("mesure on : une durée d'au moins une seconde (--duree) ; « sans limite » ne vaut qu'avec la touche"))
+    racine, camp = mesure_racine(conf, data), conf.get("campagne", "")
+    dossier = os.path.join(racine, camp) if camp else racine
+    os.makedirs(dossier, exist_ok=True)
+    debut = datetime.datetime.now()
+    base = os.path.join(dossier, "run_" + debut.strftime("%Y-%m-%d_%H%M%S"))
+    args = [outil["chemin"], "--session_name", PM_SESSION, "--stop_existing_session", "--process_name", PM_JEU, "--no_console_stats",
+            "--output_file", base + ".csv"]
+    if mode == "touche":
+        args += ["--hotkey", r["touche"]] + (["--timed", str(r["duree"])] if r["duree"] else []) + (["--scroll_indicator"] if r["temoin"] else [])
+    else:
+        args += ["--timed", str(r["duree"]), "--terminate_after_timed"] + (["--delay", str(r["delai"])] if r["delai"] else [])
+    with open(os.path.join(data, "mesure_presentmon.log"), "wb") as journal:
+        try:
+            p = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=journal, stderr=journal, cwd=dossier,
+                                 creationflags=SANS_FENETRE | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+        except OSError as ex:
+            sys.exit(T("PresentMon n'a pas pu être lancé ({0}) : {1}", outil["chemin"], ex))
+    ne = proc_naissance(p.pid)
+    try:
+        code = p.wait(1.5)                           # un refus (droits, touche déjà prise, session) tombe tout de suite
+    except subprocess.TimeoutExpired:
+        code = None
+    if code:
+        dit = mesure_journal(data)
+        droits = any(x in dit.lower() for x in ("access", "denied", "privilege", "elevat"))
+        sys.exit(T("PresentMon s'est arrêté aussitôt (code {0}) : {1}", code, dit or T("sans message"))
+                 + (" " + T("Il lui faut un compte administrateur, ou que le vôtre soit dans le groupe « Utilisateurs du journal de performances » de Windows (session rouverte ensuite).") if droits else ""))
+    libelle = (libelle or "").strip()[:120]
+    e["cours"] = {"pid": p.pid, "ne": ne, "exe": outil["chemin"], "mode": mode, "debut": debut.isoformat(timespec="seconds"),
+                  "duree": r["duree"], "delai": r["delai"] if mode == "minuterie" else 0, "touche": r["touche"] if mode == "touche" else "",
+                  "temoin": r["temoin"] and mode == "touche", "base": base, "campagne": camp, "dossier": dossier, "libelle": libelle,
+                  "arrete": False}
+    if libelle:
+        e["lances"] = (e.get("lances", []) + [{"base": os.path.normcase(base), "libelle": libelle}])[-30:]
+    e.pop("_change", None)
+    mesure_sauve(data, e)
+
+
+def mesure_arrete(data):
+    """arrête le PresentMon lancé d'ici : par sa session de trace (il ferme son fichier), sinon de force. Rend True s'il tournait."""
+    import time
+    e = mesure_charge(data)
+    c = e.get("cours")
+    if not c or proc_naissance(c.get("pid")) != c.get("ne"):
+        return False
+    try:
+        subprocess.run([c["exe"], "--session_name", PM_SESSION, "--terminate_existing_session"], capture_output=True, timeout=20,
+                       stdin=subprocess.DEVNULL, creationflags=SANS_FENETRE)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for _ in range(50):
+        if proc_naissance(c["pid"]) != c["ne"]:
+            break
+        time.sleep(0.1)
+    else:                                            # il n'a pas rendu la main : arrêté de force, lui et ce qu'il a lancé
+        subprocess.run(["taskkill", "/PID", str(c["pid"]), "/T", "/F"], capture_output=True)
+        time.sleep(0.3)
+    c["arrete"] = True
+    mesure_sauve(data, e)
+    return True
+
+
+def mesure_telecharge(data, url=PM_URL, sha=PM_SHA256, nom=None):
+    """télécharge le PresentMon épinglé dans `outils` des données, contrôle son empreinte SHA-256 et ne garde rien si elle
+    diffère. Déjà là et conforme : rien n'est téléchargé."""
+    import urllib.request
+    dossier = os.path.join(data, "outils")
+    cible = os.path.join(dossier, nom or f"PresentMon-{PM_VERSION}-x64.exe")
+
+    def empreinte(p):
+        h = hashlib.sha256()
+        with open(p, "rb") as f:
+            for bloc in iter(lambda: f.read(1 << 16), b""):
+                h.update(bloc)
+        return h.hexdigest()
+
+    if os.path.isfile(cible) and empreinte(cible) == sha:
+        return {"chemin": cible, "octets": os.path.getsize(cible), "deja": True}
+    os.makedirs(dossier, exist_ok=True)
+    part, h, n = cible + ".part", hashlib.sha256(), 0
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": f"RedStack/{version_outil()}"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+            for bloc in iter(lambda: r.read(1 << 16), b""):
+                n += len(bloc)
+                if n > 64 << 20:                     # l'outil pèse 1 Mo : au-delà, ce n'est pas lui
+                    raise ValueError(T("fichier trop gros"))
+                f.write(bloc)
+                h.update(bloc)
+    except (OSError, ValueError) as ex:
+        if os.path.isfile(part):
+            os.remove(part)
+        sys.exit(T("Téléchargement de PresentMon impossible ({0}) : {1}", url, ex))
+    if h.hexdigest() != sha:
+        os.remove(part)
+        sys.exit(T("Le fichier téléchargé n'est pas celui attendu (empreinte SHA-256 différente) : rien n'est gardé. Reçue {0}, attendue {1}.", h.hexdigest(), sha))
+    os.replace(part, cible)
+    return {"chemin": cible, "octets": n, "deja": False}
 
 
 # ---------------------------------------------------------------- commandes
@@ -5539,9 +5890,18 @@ def main():
     ap.add_argument("action", choices=["index", "adopte", "etat", "bascule", "option", "priorite", "plan", "applique",
                                        "reglage", "retouche", "purge", "config", "profils", "detail", "fichier", "hors", "reference",
                                        "conflits", "deplace", "convention", "contenu", "ordre", "noms", "scripts", "journal",
-                                       "magasin", "sauvegarde", "nexus", "fomod", "prerequis", "objets", "telemetrie"])
+                                       "magasin", "sauvegarde", "nexus", "fomod", "prerequis", "objets", "telemetrie", "mesure"])
     ap.add_argument("--mesure", help="telemetrie --mesure ID --nom TEXTE : le libellé de cette mesure (la scène jouée), gardé avec "
                     "elle ; ID est l'`id` rendu par `telemetrie`")
+    ap.add_argument("--duree", type=int, help="mesure on : secondes d'enregistrement (défaut 60 ; avec --touche, 0 = jusqu'au prochain appui)")
+    ap.add_argument("--delai", type=int, help="mesure on : secondes d'attente avant d'enregistrer (défaut 10 ; sans effet avec --touche)")
+    ap.add_argument("--touche", help="mesure on --touche SHIFT+F11 : PresentMon reste armé, chaque appui en jeu ouvre un enregistrement "
+                    "(une seule touche de combinaison : ALT, CTRL, SHIFT ou WIN) ; `mesure off` le décharge")
+    ap.add_argument("--sans-temoin", action="store_true", help="mesure on --touche : ne pas allumer le voyant « Arrêt défil » pendant l'enregistrement")
+    ap.add_argument("--campagne", help="mesure --campagne NOM : les prochaines mesures vont dans ce sous-dossier de la racine de PresentMon "
+                    "(--cree le crée ; NOM vide : la racine)")
+    ap.add_argument("--telecharge", action="store_true", help="mesure --telecharge : prend le PresentMon épinglé (empreinte SHA-256 contrôlée) "
+                    "dans le dossier `outils` des données")
     ap.add_argument("--requis", help="prerequis on|off --cle CLE --ignore --requis IDENT : ne plus compter (on) ou compter de nouveau (off) "
                     "ce prérequis pour ce mod ; IDENT est l'`ident` rendu par `prerequis --mod`")
     ap.add_argument("--nexus", action="store_true", help="prerequis : lit d'abord sur Nexus les prérequis des mods qui ne sont pas "
@@ -5691,6 +6051,49 @@ def main():
                 txt.append(f"{e['date']}  {e['geste']}  {e.get('de', '')}" + (f"  ->  {e['vers']}" if e.get("vers") else ""))
         return out({"fichier": os.path.join(data, "historique.jsonl"), "total": total, "trouve": trouve, "entrees": ents},
                    "\n".join(txt) or T("Historique vide : aucun geste n'a écrit depuis que Red Stack le tient."))
+    if a.action == "mesure":                         # PresentMon lancé d'ici : état, `on` (minuterie, ou --touche), `off`, campagne, outil
+        fait = {}
+        if a.telecharge:
+            fait["telecharge"] = mesure_telecharge(data)
+        elif a.campagne is not None:
+            nom = campagne_nom(a.campagne) if a.campagne.strip() else ""
+            racine = mesure_racine(conf, data)
+            if nom and not os.path.isdir(os.path.join(racine, nom)):
+                if not a.cree:
+                    sys.exit(T("Campagne inconnue : « {0} » (`--cree` la crée sous {1})", nom, racine))
+                os.makedirs(os.path.join(racine, nom))
+                fait["campagne_creee"] = nom
+            if nom:
+                conf["campagne"] = nom
+            else:
+                conf.pop("campagne", None)
+            save_conf()
+        elif a.valeur == "on":
+            neuf = {k: v for k, v in (("duree", a.duree), ("delai", a.delai), ("touche", a.touche)) if v is not None}
+            if a.sans_temoin:
+                neuf["temoin"] = False
+            elif a.touche:
+                neuf["temoin"] = True
+            r = mesure_regle({**conf.get("mesure", {}), **neuf})
+            mesure_lance(conf, data, "touche" if a.touche else "minuterie", r, a.nom)
+            if r != conf.get("mesure"):              # les réglages de la dernière mesure lancée sont ceux proposés ensuite
+                conf["mesure"] = r
+                save_conf()
+        elif a.valeur == "off":
+            fait["arretee"] = mesure_arrete(data)
+        e = {**mesure_etat(conf, data), **fait}
+        c, d, o = e["en_cours"], e["derniere"], e["outil"]
+        txt = [T("PresentMon : {0}", (o["chemin"] + (" (" + o["version"] + ")" if o["version"] else "")) if o["trouve"] else T("introuvable")),
+               T("Les mesures vont dans : {0}", os.path.join(e["racine"], e["campagne"]) if e["campagne"] else e["racine"])]
+        if c:
+            txt.append(T("Armé depuis {0} : en jeu, {1} ouvre un enregistrement.", c["debut"][11:19], c["touche"]) if c["mode"] == "touche"
+                       else T("Mesure en cours depuis {0}, fin prévue à {1}.", c["debut"][11:19], c["fin_prevue"][11:19]))
+        elif d:
+            txt.append(N(len(d["fichiers"]), "Dernière mesure : {n} fichier écrit.", "Dernière mesure : {n} fichiers écrits.") if d["fichiers"]
+                       else T("Dernière mesure : PresentMon n'a rien écrit (le jeu ne tournait pas, ou n'a rien affiché)."))
+            if d["erreur"]:
+                txt.append(d["erreur"])
+        return out(e, "\n".join(txt))
     real_game = conf.get("jeu", "")
     a.depot, a.jeu = a.depot or conf.get("depot"), a.jeu or real_game
     if not a.depot or not a.jeu:
@@ -5712,6 +6115,7 @@ def main():
             tele_sauve(data, jeu.root, t)
         appliques = sorted(e["date"] for e in lit_historique(data) if e.get("geste") == "applique" and e.get("reel", True) == real and e.get("date"))
         d = tele_vue(t, dossiers, index, appliques, reste)
+        d["mesure"] = mesure_etat(conf, data)        # de quoi lancer une mesure depuis l'onglet : outil, campagnes, mesure en cours
         src = d["sources"]
         for k in src:                                # réglé à la main, ou le dossier que le jeu porte d'office : un dossier
             src[k]["regle"] = bool(conf.get(k))      # réglé et introuvable se dit, un dossier d'office absent est ignoré

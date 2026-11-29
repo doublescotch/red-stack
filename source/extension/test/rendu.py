@@ -33,6 +33,7 @@ if maj["lignes"]:                           # une ligne ignorée d'exemple, pour
 cfr = rs("conflits", "--ressources")
 objets = rs("objets")                      # objets des mods face à la sauvegarde la plus récente (lue, jamais écrite)
 tele = rs("telemetrie")                    # mesures de performance lues si elles sont là (captures, CSV, rapports : jamais écrits)
+MES_PRET = tele["mesure"]["windows"] and tele["mesure"]["outil"]["trouve"] and not tele["mesure"]["en_cours"]   # de quoi lancer une mesure : le bloc « Mesurer » est au repos
 TELE_RP = any(m["source"] == "rp" for m in tele["mesures"])   # sans capture Red Profiler, ni lecture par mod ni colonne des coûts
 dep = rs("prerequis")                       # « Dépendances » : prérequis du dépôt (socles), puis la chaîne de CET (ou d'un cadre du jeu)
 _cet = next((c for c in dep["cadres"] if c["cadre"] == "cet"), {"par": []})["par"]
@@ -151,7 +152,9 @@ AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfol
                    "objets": ["with no item owned", "Saves folder…", "Filter: mod or item", "Mod detail", "<b>Owned</b>", "Weapon attachments", "Equipment mods"], "detail": ["Pack options", "Show the zip", "Rename the content…"],
                    "plan": ["already in place", "Apply to the game…", "Plan of the profile", "mod disabled"], "arrivages": ["Wanted name", "Re-read Nexus", "File the update…"],
                    "maj": ["Zip of the repository", "New version", "free account", "Stop ignoring"], "fomod": ["Installer of “", "What the installer installs"],
-                   "telemetrie": ["<b>Measured</b>", "<b>Estimated</b>", "What the numbers do not say", "Folders…", "Per stack", "Crashes and freezes"] + (["1% low", "Worst frame", "Scene", "With no box ticked"] if tele["mesures"] else ["No measurement found."]),
+                   "telemetrie": ["<b>Measured</b>", "<b>Estimated</b>", "What the numbers do not say", "Folders…", "Per stack", "Crashes and freezes"] + (["1% low", "Worst frame", "Scene", "With no box ticked"] if tele["mesures"] else ["No measurement found."])
+                                 + (["Measure now", "Arm the key", "New campaign…", "The measurements go to"] if MES_PRET else []),
+                   "telemetrie_mesure": ["PresentMon said: error: x", "downloaded by Red Stack", "Measure now", "In-game key"],
                    "telemetrie_plantages": ["Verdict of the report"] if tele["plantages"] else ["No crash report read."],
                    "telemetrie_mods": ["ms / frame", "Other threads", "History: "] if TELE_RP else [],
                    "couts": ["ms / frame"] if TELE_RP else [],
@@ -414,7 +417,33 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                              ['<body class="analyse telemetrie conf"', 'data-tvue="mesures" class="on"', "<b>Mesuré</b>", "<b>Estimé</b>", "Ce que les chiffres ne disent pas", "Dossiers…", 'data-ofen="regle"',
                               '<button class="puce', 'data-tsrc="rp"', 'data-tsrc="pm"', 'data-tvue="plantages"']
                              + (['<table class="tele">', 'data-tlib="', "1 % bas", "Pire image", "Scène", "Sans case cochée"] if tele["mesures"] else ["Aucune mesure trouvée."])
-                             + (['data-tcamp=""'] if tele["campagnes"] else [])),
+                             + (['data-tcamp=""'] if tele["campagnes"] else [])
+                             + (['data-mes="lance"', 'data-mes="arme"', "data-mescamp", 'data-mes="campagneNouvelle"', "Mesurer maintenant", "Armer la touche", "Nouvelle campagne…"] if MES_PRET else [])),
+                            # mesurer : sans outil, le téléchargement est proposé ; armé, seul « Arrêter » reste ; au repos, le lancement
+                            # part avec ce qui est saisi (durée retouchée, touche d'office) et le bilan de la dernière mesure dit son erreur
+                            ("telemetrie_mesure", "const tm0 = JSON.parse(JSON.stringify(D.tele));"
+                                                  "tm0.mesure = Object.assign({}, tm0.mesure, {windows: true, outil: {trouve: false, chemin: '', origine: '', version: ''}, en_cours: null, derniere: null, campagne_perdue: '',"
+                                                  " reglages: {duree: 60, delai: 10, touche: 'SHIFT+F11', temoin: true}});"
+                                                  "recoit({t:'telemetrie', data: tm0});"
+                                                  "const sans = !!document.querySelector('[data-mes=\"telecharge\"]') && !document.querySelector('[data-mes=\"lance\"]');"
+                                                  "tm0.mesure.outil = {trouve: true, chemin: 'C:/outils/pm.exe', origine: 'telecharge', version: '2.6.0'};"
+                                                  "tm0.mesure.en_cours = {mode: 'touche', debut: '2026-11-29T21:00:00', duree: 60, delai: 0, touche: 'SHIFT+F11', temoin: true, campagne: 'essai', dossier: 'x', libelle: '', arrete: false,"
+                                                  " fichiers: [{nom: 'run-1.csv', octets: 5}], fin_prevue: null};"
+                                                  "recoit({t:'telemetrie', data: tm0});"
+                                                  "const arme = !!document.querySelector('[data-mes=\"arrete\"]') && !document.querySelector('[data-mes=\"lance\"]');"
+                                                  "tm0.mesure.en_cours = null; tm0.mesure.campagnes = ['essai']; tm0.mesure.campagne = 'essai';"
+                                                  "tm0.mesure.derniere = {mode: 'minuterie', debut: '2026-11-29T21:00:00', fichiers: [], erreur: 'error: x', campagne: 'essai'};"
+                                                  "recoit({t:'telemetrie', data: tm0});"
+                                                  "const du = document.querySelector('[data-mesr=\"duree\"]'); du.value = '45'; du.dispatchEvent(new Event('change', {bubbles: true}));"
+                                                  "document.querySelector('[data-mes=\"lance\"]').click();"
+                                                  "const pm = (window.POSTES || []).filter((m) => m.t === 'mesure').pop();"
+                                                  "document.querySelector('[data-mescamp]').value = ''; document.querySelector('[data-mescamp]').dispatchEvent(new Event('change', {bubbles: true}));"
+                                                  "const pc = (window.POSTES || []).filter((m) => m.t === 'mesure').pop();"
+                                                  "document.title = 'mesure ' + (sans ? 'sans-outil ' : '') + (arme ? 'armee ' : '')"
+                                                  " + (pm && pm.faire === 'lance' && pm.duree === 45 && pm.delai === 10 && pm.touche === 'SHIFT+F11' && pm.temoin === true ? 'lance45 ' : 'KO ' + JSON.stringify(pm))"
+                                                  " + (pc && pc.faire === 'campagne' && pc.nom === '' ? 'racine' : 'KO ' + JSON.stringify(pc));",
+                             ['<body class="analyse telemetrie conf"', "<title>mesure sans-outil armee lance45 racine</title>", 'data-mes="lance"', 'data-mes="arme"', '<option value="essai" selected',
+                              "PresentMon a dit : error: x", "PresentMon 2.6.0", "téléchargé par Red Stack"]),
                             # la puce des rapports montre ce qu'elle compte : un rapport par ligne, ouvert au clic ; la puce d'une source filtre le fil
                             ("telemetrie_plantages", "recoit({t:'telemetrie', data: D.tele});"
                                                      "document.querySelector('.chiffres [data-tsrc=\"rp\"]').click();"
@@ -454,8 +483,8 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
             + "setTimeout(() => { recoit({t:'etat', data: D.etat, profils: D.profils}); recoit({t:'conflits', data: D.conflits}); " + suite + " }, 0); } }; }\n</script>\n")
     html = page.replace("<script nonce=\"banc\">\n(function () {", stub + "<script nonce=\"banc\">\n(function () {", 1)
     assert stub in html
-    if vue in ("plie_conflits", "conflits", "code", "objets", "objets_transfert", "telemetrie", "telemetrie_mods", "telemetrie_plantages", "dependances", "chaine", "graphe", "ordre", "paires", "ressource", "puces", "identiques", "fichier"):   # l'onglet d'analyse : la même page, corps marqué par l'extension
-        html = html.replace("<body>", '<body class="analyse code">' if vue == "code" else '<body class="analyse objets">' if vue in ("objets", "objets_transfert") else '<body class="analyse dependances">' if vue in ("dependances", "chaine", "graphe") else '<body class="analyse telemetrie">' if vue in ("telemetrie", "telemetrie_mods", "telemetrie_plantages") else '<body class="analyse">', 1)
+    if vue in ("plie_conflits", "conflits", "code", "objets", "objets_transfert", "telemetrie", "telemetrie_mods", "telemetrie_plantages", "telemetrie_mesure", "dependances", "chaine", "graphe", "ordre", "paires", "ressource", "puces", "identiques", "fichier"):   # l'onglet d'analyse : la même page, corps marqué par l'extension
+        html = html.replace("<body>", '<body class="analyse code">' if vue == "code" else '<body class="analyse objets">' if vue in ("objets", "objets_transfert") else '<body class="analyse dependances">' if vue in ("dependances", "chaine", "graphe") else '<body class="analyse telemetrie">' if vue in ("telemetrie", "telemetrie_mods", "telemetrie_plantages", "telemetrie_mesure") else '<body class="analyse">', 1)
     f = os.path.join(OUT, vue + ".html")
     open(f, "w", encoding="utf-8").write(html)
     url = "file:///" + f.replace("\\", "/").replace(" ", "%20")
