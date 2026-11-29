@@ -1313,7 +1313,6 @@
  "Motifs": "Wzorce",
  "Exemple : <code>bin/x64/reshade-shaders/*</code>. L'effet vient au prochain « Appliquer ».": "Przykład: <code>bin/x64/reshade-shaders/*</code>. Efekt nastąpi przy następnym „Zastosuj”.",
  "Avant d'appliquer": "Przed zastosowaniem",
- "Commande lancée avant toute écriture du jeu, par exemple votre sauvegarde de réglages. Si elle échoue, rien n'est écrit.": "Polecenie uruchamiane przed każdym zapisem w grze, np. Twoja kopia zapasowa ustawień. Jeśli się nie powiedzie, nic nie jest zapisywane.",
  "Un argument par ligne, le programme en premier ; vide = aucune commande.": "Jeden argument w wierszu, program jako pierwszy; puste = brak polecenia.",
  "Commande": "Polecenie",
  "Dossiers exclus": "Wykluczone foldery",
@@ -2262,7 +2261,6 @@
  "Cette vue est verrouillée jusqu'à la fin (l'arrêt se demande dans la notification de VS Code) ; le reste de Red Stack reste utilisable : liste des mods, conflits, aperçu du plan.": "Ten widok jest zablokowany do końca (zatrzymanie jest dostępne w powiadomieniu VS Code); reszta Red Stack pozostaje dostępna: lista modów, konflikty, podgląd planu.",
  "Chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés de son mod. La nouvelle version prend la place de l'ancienne, qui part dans le dossier des retirés de sa pile ; le profil suit seul, il reste à lire l'aperçu du plan et à appliquer.": "Każdy zip nazwany według formatu strony Nexus jest porównywany z opublikowanymi plikami jego moda. Nowa wersja zajmuje miejsce starej, która trafia do folderu wycofanych swojego stosu; profil podąża sam, pozostaje przeczytać podgląd planu i zastosować.",
  "Fichiers livrés par un mod puis réécrits par lui ou par vous : copiés dans le jeu au lieu d'être liés, donc gardés quand le mod est coupé, remis ou mis à jour. Motifs sur le chemin dans le jeu, un par ligne ; <code>*</code> traverse les dossiers.": "Pliki dostarczone przez mod, a potem zapisane ponownie przez niego lub przez Ciebie: kopiowane do gry zamiast dowiązywania, więc zachowywane, gdy mod jest wyłączany, przywracany lub aktualizowany. Wzorce ścieżek w grze, po jednym w wierszu; <code>*</code> przechodzi przez foldery.",
- "Copie datée des réglages des mods présents dans le jeu, qu'un zip les ait livrés ou que le jeu les ait écrits (motifs ci-dessus ; ni caches, ni journaux, ni fichiers vides). Elle va dans le dossier des sauvegardes. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "Datowana kopia ustawień modów obecnych w grze, niezależnie od tego, czy dostarczył je zip, czy zapisała je gra (wzorce powyżej; bez pamięci podręcznych, dzienników i pustych plików). Trafia do folderu kopii zapasowych. Przywracanie odtwarza pliki różniące się lub brakujące, przy zamkniętej grze; dzisiejsze pliki są najpierw kopiowane.",
  "Copie du jeu sans ses archives, à créer de préférence sur un jeu vierge. Elle permet de contrôler le socle (exécutables, bibliothèques, scripts) et de le remettre si le lanceur force une mise à jour. Son dossier se règle plus haut.": "Kopia gry bez jej archiwów, najlepiej utworzona na czystej grze. Pozwala sprawdzić grę bazową (pliki wykonywalne, biblioteki, skrypty) i przywrócić ją, jeśli launcher wymusi aktualizację. Jej folder ustawia się wyżej.",
  "chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n'écrit que dans l'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :": "wyszukać zasób, wylistować archiwum, rozpakować, wyeksportować teksturę lub mesh, odczytać plik jako JSON, poprawić go, zaimportować, spakować folder, zbudować projekt. Zapisuje tylko w warsztacie poniżej, nigdy w grze ani w repozytorium, odrzuca wzorzec, który objąłby wszystko, i liczy pliki przed rozpakowaniem. Bez CLI lub warsztatu nic nie robi. Do zadeklarowania raz, po „Zapisz”:",
  "Liens <code>nxm://</code> : le bouton « Mod manager download » de Nexus peut envoyer le fichier droit dans Red Stack, qui met à jour le zip du même mod ou range un mod nouveau dans les arrivages de la pile choisie (votre clé d'API Nexus est demandée).": "Linki <code>nxm://</code>: przycisk „Mod manager download” na Nexusie może wysłać plik prosto do Red Stack, który aktualizuje zip tego samego moda lub umieszcza nowy mod w przychodzących wybranego stosu (wymagany jest Twój klucz API Nexus).",
@@ -2995,5 +2993,74 @@
  "Sobre : boutons et étiquettes arrondis": "Prosty: zaokrąglone przyciski i etykiety",
  "Aspect de la page": "Wygląd strony",
  "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "Zmieniają się tylko kształty: kolory pozostają kolorami motywu VS Code.",
- "(Réglage <code>redStack.aspect</code> de VS Code.)": "(Ustawienie VS Code <code>redStack.aspect</code>.)"
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(Ustawienie VS Code <code>redStack.aspect</code>.)",
+ "Réglages inchangés depuis la sauvegarde {0} : rien copié.": "Ustawienia bez zmian od kopii zapasowej {0}: nic nie skopiowano.",
+ "Copie datée de ce que les zips ne savent pas rendre : un réglage livré par un zip puis modifié, et tout fichier qu'un mod a écrit en jouant, dans son dossier ou sous un motif ci-dessus. Un fichier identique à celui de son zip n'est pas copié : la pose le rend. Ni caches, ni journaux, ni fichiers vides.": "Datowana kopia tego, czego zipy nie potrafią oddać: ustawienie dostarczone przez zip, a potem zmienione, oraz każdy plik zapisany przez moda podczas gry, w jego folderze lub pod wzorcem powyżej. Plik identyczny z tym z zipa nie jest kopiowany: instalacja go przywraca. Bez pamięci podręcznych, dzienników i pustych plików.",
+ "Elle va dans le dossier des sauvegardes ; rien n'est copié quand rien n'a changé depuis la précédente. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "Trafia do folderu kopii zapasowych; nic nie jest kopiowane, gdy od poprzedniej nic się nie zmieniło. Przywracanie odkłada pliki różne lub brakujące, przy zamkniętej grze; dzisiejsze są wcześniej kopiowane.",
+ "Avant « Appliquer »": "Przed „Zastosuj”",
+ "Sauvegarder les réglages avant toute écriture du jeu": "Twórz kopię ustawień przed każdym zapisem do gry",
+ "À ne pas prendre": "Nie uwzględniać",
+ "Motifs sur le chemin dans le jeu, un par ligne, pour écarter ce qu'un mod écrit et qui n'est pas un réglage.": "Wzorce ścieżki w grze, po jednym w wierszu, aby pominąć to, co mod zapisuje, a co nie jest ustawieniem.",
+ "Hors du dossier du jeu": "Poza folderem gry",
+ "Chemins complets, un par ligne, copiés avec chaque sauvegarde et remis seulement si vous le choisissez à la restauration. Vide = les réglages du jeu lui-même :": "Pełne ścieżki, po jednej w wierszu, kopiowane z każdą kopią zapasową i przywracane tylko wtedy, gdy wybierzesz to przy przywracaniu. Puste = ustawienia samej gry:",
+ "Commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n'est écrit.": "Twoje własne polecenie, uruchamiane przed każdym zapisem do gry. Jeśli się nie powiedzie, nic nie zostanie zapisane.",
+ "Réglages sauvegardés avant d'écrire : {0}": "Ustawienia zapisane w kopii przed zapisem: {0}",
+ "\nLes réglages des mods sont ceux de la sauvegarde ; `--hors-jeu` remet aussi les fichiers hors du dossier du jeu.": "\nUstawienia modów są takie jak w kopii zapasowej; `--hors-jeu` przywraca także pliki poza folderem gry.",
+ "  hors du dossier du jeu, différent ou absent : {0}": "  poza folderem gry, inny lub brakujący: {0}",
+ "  ! mod absent du jeu, pas remis : {0}": "  ! moda nie ma w grze, nie przywrócono: {0}",
+ "Restaurer {n} fichier, réglages du jeu compris": {
+  "one": "Przywróć {n} plik, wraz z ustawieniami gry",
+  "few": "Przywróć {n} pliki, wraz z ustawieniami gry",
+  "many": "Przywróć {n} plików, wraz z ustawieniami gry",
+  "other": "Przywróć {n} pliku, wraz z ustawieniami gry"
+ },
+ "{n} fichier hors du dossier du jeu": {
+  "one": "{n} plik poza folderem gry",
+  "few": "{n} pliki poza folderem gry",
+  "many": "{n} plików poza folderem gry",
+  "other": "{n} pliku poza folderem gry"
+ },
+ "{n} motif écarté d'office": {
+  "one": "{n} wzorzec zawsze pomijany",
+  "few": "{n} wzorce zawsze pomijane",
+  "many": "{n} wzorców zawsze pomijanych",
+  "other": "{n} wzorca zawsze pomijanego"
+ },
+ "{n} écrit en jeu": {
+  "one": "{n} zapisany w grze",
+  "few": "{n} zapisane w grze",
+  "many": "{n} zapisanych w grze",
+  "other": "{n} zapisanego w grze"
+ },
+ "{n} livré par un zip puis modifié": {
+  "one": "{n} dostarczony przez zip, potem zmieniony",
+  "few": "{n} dostarczone przez zip, potem zmienione",
+  "many": "{n} dostarczonych przez zip, potem zmienionych",
+  "other": "{n} dostarczonego przez zip, potem zmienionego"
+ },
+ "{n} hors du dossier du jeu": {
+  "one": "{n} poza folderem gry",
+  "few": "{n} poza folderem gry",
+  "many": "{n} poza folderem gry",
+  "other": "{n} poza folderem gry"
+ },
+ "{n} fichier hors du dossier du jeu, différent ou absent : remis seulement si vous le choisissez": {
+  "one": "{n} plik poza folderem gry, inny lub brakujący: przywracany tylko na Twoje życzenie",
+  "few": "{n} pliki poza folderem gry, inne lub brakujące: przywracane tylko na Twoje życzenie",
+  "many": "{n} plików poza folderem gry, innych lub brakujących: przywracane tylko na Twoje życzenie",
+  "other": "{n} pliku poza folderem gry, innego lub brakującego: przywracane tylko na Twoje życzenie"
+ },
+ "{n} fichier d'un mod absent du jeu : pas remis": {
+  "one": "{n} plik moda, którego nie ma w grze: nieprzywrócony",
+  "few": "{n} pliki modów, których nie ma w grze: nieprzywrócone",
+  "many": "{n} plików modów, których nie ma w grze: nieprzywrócone",
+  "other": "{n} pliku modów, których nie ma w grze: nieprzywrócone"
+ },
+ "\n  {n} réglage identique à celui de son zip : non copié, la pose le rend": {
+  "one": "\n  {n} ustawienie identyczne z tym z zipa: nieskopiowane, instalacja je przywraca",
+  "few": "\n  {n} ustawienia identyczne z tymi z zipa: nieskopiowane, instalacja je przywraca",
+  "many": "\n  {n} ustawień identycznych z tymi z zipa: nieskopiowane, instalacja je przywraca",
+  "other": "\n  {n} ustawienia identycznego z tym z zipa: nieskopiowane, instalacja je przywraca"
+ },
+ "config --fixe : sauvegarde_auto = true ou false": "config --fixe: sauvegarde_auto = true lub false"
 }

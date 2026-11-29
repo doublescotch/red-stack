@@ -1313,7 +1313,6 @@
  "Motifs": "Шаблоны",
  "Exemple : <code>bin/x64/reshade-shaders/*</code>. L'effet vient au prochain « Appliquer ».": "Пример: <code>bin/x64/reshade-shaders/*</code>. Изменение вступит в силу при следующем «Применить».",
  "Avant d'appliquer": "Перед применением",
- "Commande lancée avant toute écriture du jeu, par exemple votre sauvegarde de réglages. Si elle échoue, rien n'est écrit.": "Команда, запускаемая перед любой записью в игру, например ваше резервное копирование настроек. Если она завершится с ошибкой, ничего не записывается.",
  "Un argument par ligne, le programme en premier ; vide = aucune commande.": "Один аргумент на строку, программа первой; пусто = без команды.",
  "Commande": "Команда",
  "Dossiers exclus": "Исключённые папки",
@@ -2262,7 +2261,6 @@
  "Cette vue est verrouillée jusqu'à la fin (l'arrêt se demande dans la notification de VS Code) ; le reste de Red Stack reste utilisable : liste des mods, conflits, aperçu du plan.": "Это представление заблокировано до окончания (остановить можно в уведомлении VS Code); остальной Red Stack доступен: список модов, конфликты, предпросмотр плана.",
  "Chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés de son mod. La nouvelle version prend la place de l'ancienne, qui part dans le dossier des retirés de sa pile ; le profil suit seul, il reste à lire l'aperçu du plan et à appliquer.": "Каждый zip, названный по формату сайта Nexus, сравнивается с опубликованными файлами его мода. Новая версия занимает место старой, которая уходит в папку убранных своей стопки; профиль следует сам, остаётся проверить предпросмотр плана и применить.",
  "Fichiers livrés par un mod puis réécrits par lui ou par vous : copiés dans le jeu au lieu d'être liés, donc gardés quand le mod est coupé, remis ou mis à jour. Motifs sur le chemin dans le jeu, un par ligne ; <code>*</code> traverse les dossiers.": "Файлы, поставленные модом и затем перезаписанные им или вами: копируются в игру, а не связываются, поэтому сохраняются, когда мод отключают, возвращают или обновляют. Шаблоны пути в игре, по одному на строку; <code>*</code> проходит через папки.",
- "Copie datée des réglages des mods présents dans le jeu, qu'un zip les ait livrés ou que le jeu les ait écrits (motifs ci-dessus ; ni caches, ni journaux, ni fichiers vides). Elle va dans le dossier des sauvegardes. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "Датированная копия настроек модов, находящихся в игре, — поставил ли их zip или записала игра (шаблоны выше; без кэшей, журналов и пустых файлов). Она сохраняется в папку резервных копий. Восстановление возвращает отличающиеся или отсутствующие файлы при закрытой игре; текущие файлы перед этим копируются.",
  "Copie du jeu sans ses archives, à créer de préférence sur un jeu vierge. Elle permet de contrôler le socle (exécutables, bibliothèques, scripts) et de le remettre si le lanceur force une mise à jour. Son dossier se règle plus haut.": "Копия игры без её архивов, лучше всего создавать на чистой игре. Она позволяет проверять базовую игру (исполняемые файлы, библиотеки DLL, скрипты) и возвращать её, если лаунчер принудительно обновит игру. Её папка задаётся выше.",
  "chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n'écrit que dans l'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :": "искать ресурс, перечислять содержимое архива, извлекать, экспортировать текстуру или меш, читать файл в JSON, править его, импортировать, упаковывать папку, собирать проект. Он пишет только в мастерскую ниже, никогда в игру или в библиотеку, отклоняет шаблон, который захватил бы всё, и считает файлы перед извлечением. Без CLI и мастерской он ничего не делает. Объявить один раз, после «Сохранить»:",
  "Liens <code>nxm://</code> : le bouton « Mod manager download » de Nexus peut envoyer le fichier droit dans Red Stack, qui met à jour le zip du même mod ou range un mod nouveau dans les arrivages de la pile choisie (votre clé d'API Nexus est demandée).": "Ссылки <code>nxm://</code>: кнопка Nexus «Mod manager download» может отправить файл прямо в Red Stack, который обновит zip того же мода или поместит новый мод в поступления выбранной стопки (потребуется ваш ключ API Nexus).",
@@ -2995,5 +2993,74 @@
  "Sobre : boutons et étiquettes arrondis": "Простой: скруглённые кнопки и метки",
  "Aspect de la page": "Вид страницы",
  "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "Меняются только формы: цвета остаются цветами темы VS Code.",
- "(Réglage <code>redStack.aspect</code> de VS Code.)": "(Параметр VS Code <code>redStack.aspect</code>.)"
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(Параметр VS Code <code>redStack.aspect</code>.)",
+ "Réglages inchangés depuis la sauvegarde {0} : rien copié.": "Настройки не изменились после резервной копии {0}: ничего не скопировано.",
+ "Copie datée de ce que les zips ne savent pas rendre : un réglage livré par un zip puis modifié, et tout fichier qu'un mod a écrit en jouant, dans son dossier ou sous un motif ci-dessus. Un fichier identique à celui de son zip n'est pas copié : la pose le rend. Ni caches, ni journaux, ni fichiers vides.": "Датированная копия того, что zip-архивы вернуть не могут: настройка, поставленная zip-архивом и затем изменённая, и любой файл, записанный модом во время игры, в его папке или под шаблоном выше. Файл, совпадающий с версией из zip, не копируется: установка его вернёт. Ни кэшей, ни журналов, ни пустых файлов.",
+ "Elle va dans le dossier des sauvegardes ; rien n'est copié quand rien n'a changé depuis la précédente. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "Она сохраняется в папку резервных копий; ничего не копируется, если с предыдущей ничего не изменилось. Восстановление возвращает отличающиеся или отсутствующие файлы при закрытой игре; сегодняшние сначала копируются.",
+ "Avant « Appliquer »": "Перед «Применить»",
+ "Sauvegarder les réglages avant toute écriture du jeu": "Сохранять настройки перед любой записью в игру",
+ "À ne pas prendre": "Не включать",
+ "Motifs sur le chemin dans le jeu, un par ligne, pour écarter ce qu'un mod écrit et qui n'est pas un réglage.": "Шаблоны пути в игре, по одному в строке, чтобы исключить то, что мод записывает и что не является настройкой.",
+ "Hors du dossier du jeu": "Вне папки игры",
+ "Chemins complets, un par ligne, copiés avec chaque sauvegarde et remis seulement si vous le choisissez à la restauration. Vide = les réglages du jeu lui-même :": "Полные пути, по одному в строке; копируются с каждой резервной копией и возвращаются, только если вы выберете это при восстановлении. Пусто = настройки самой игры:",
+ "Commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n'est écrit.": "Ваша собственная команда, запускаемая перед любой записью в игру. Если она завершится ошибкой, ничего не записывается.",
+ "Réglages sauvegardés avant d'écrire : {0}": "Настройки сохранены перед записью: {0}",
+ "\nLes réglages des mods sont ceux de la sauvegarde ; `--hors-jeu` remet aussi les fichiers hors du dossier du jeu.": "\nНастройки модов совпадают с резервной копией; `--hors-jeu` возвращает также файлы вне папки игры.",
+ "  hors du dossier du jeu, différent ou absent : {0}": "  вне папки игры, отличается или отсутствует: {0}",
+ "  ! mod absent du jeu, pas remis : {0}": "  ! мода нет в игре, не возвращено: {0}",
+ "Restaurer {n} fichier, réglages du jeu compris": {
+  "one": "Восстановить {n} файл, включая настройки игры",
+  "few": "Восстановить {n} файла, включая настройки игры",
+  "many": "Восстановить {n} файлов, включая настройки игры",
+  "other": "Восстановить {n} файла, включая настройки игры"
+ },
+ "{n} fichier hors du dossier du jeu": {
+  "one": "{n} файл вне папки игры",
+  "few": "{n} файла вне папки игры",
+  "many": "{n} файлов вне папки игры",
+  "other": "{n} файла вне папки игры"
+ },
+ "{n} motif écarté d'office": {
+  "one": "{n} шаблон, исключаемый всегда",
+  "few": "{n} шаблона, исключаемых всегда",
+  "many": "{n} шаблонов, исключаемых всегда",
+  "other": "{n} шаблона, исключаемых всегда"
+ },
+ "{n} écrit en jeu": {
+  "one": "{n} записан в игре",
+  "few": "{n} записаны в игре",
+  "many": "{n} записано в игре",
+  "other": "{n} записано в игре"
+ },
+ "{n} livré par un zip puis modifié": {
+  "one": "{n} поставлен zip-архивом, затем изменён",
+  "few": "{n} поставлены zip-архивом, затем изменены",
+  "many": "{n} поставлено zip-архивом, затем изменено",
+  "other": "{n} поставлено zip-архивом, затем изменено"
+ },
+ "{n} hors du dossier du jeu": {
+  "one": "{n} вне папки игры",
+  "few": "{n} вне папки игры",
+  "many": "{n} вне папки игры",
+  "other": "{n} вне папки игры"
+ },
+ "{n} fichier hors du dossier du jeu, différent ou absent : remis seulement si vous le choisissez": {
+  "one": "{n} файл вне папки игры, отличается или отсутствует: возвращается только по вашему выбору",
+  "few": "{n} файла вне папки игры, отличаются или отсутствуют: возвращаются только по вашему выбору",
+  "many": "{n} файлов вне папки игры, отличаются или отсутствуют: возвращаются только по вашему выбору",
+  "other": "{n} файла вне папки игры, отличаются или отсутствуют: возвращаются только по вашему выбору"
+ },
+ "{n} fichier d'un mod absent du jeu : pas remis": {
+  "one": "{n} файл мода, которого нет в игре: не возвращён",
+  "few": "{n} файла модов, которых нет в игре: не возвращены",
+  "many": "{n} файлов модов, которых нет в игре: не возвращены",
+  "other": "{n} файла модов, которых нет в игре: не возвращены"
+ },
+ "\n  {n} réglage identique à celui de son zip : non copié, la pose le rend": {
+  "one": "\n  {n} настройка совпадает с версией из zip: не скопирована, установка её вернёт",
+  "few": "\n  {n} настройки совпадают с версиями из zip: не скопированы, установка их вернёт",
+  "many": "\n  {n} настроек совпадают с версиями из zip: не скопированы, установка их вернёт",
+  "other": "\n  {n} настройки совпадают с версиями из zip: не скопированы, установка их вернёт"
+ },
+ "config --fixe : sauvegarde_auto = true ou false": "config --fixe: sauvegarde_auto = true или false"
 }

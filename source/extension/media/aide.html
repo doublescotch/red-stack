@@ -502,14 +502,18 @@ a { color: var(--bleu); }
 <p>Motifs des fichiers de réglages. Un fichier qui en suit un est <b>copié</b> au lieu d'être lié : ce que vous réglez en jeu n'abîme pas l'arbre du mod et survit à sa mise à jour. La première lecture du jeu ajoute seule ce qu'elle trouve modifié.</p>
 <h3>Sauvegardes des réglages</h3>
 <ul>
-<li><b class="b">Sauvegarder maintenant</b> : copie datée de tous les réglages des mods présents dans le jeu, livrés par un zip ou écrits en jeu.</li>
+<li><b class="b">Sauvegarder maintenant</b> : copie datée de ce que les zips ne savent pas rendre. Deux sortes de fichiers : un réglage livré par un zip puis modifié, et tout fichier qu'un mod a écrit en jouant, dans son dossier (mods de Cyber Engine Tweaks, greffons de RED4ext) ou sous un motif de réglage. Rien n'est copié quand rien n'a changé depuis la sauvegarde précédente.</li>
+<li>Ce qui n'est pas pris : un fichier identique à celui de son zip (la pose le rend, et le code d'un mod nommé <code>config.lua</code> n'est donc pas pris pour un réglage), les journaux, les caches, les captures de mesure, les fichiers vides. La sauvegarde reconnaît le bruit à son nom : relisez ce qu'elle a pris par <b class="b">Montrer</b>, et écartez le reste dans « À ne pas prendre ».</li>
+<li><b>Avant « Appliquer »</b> : case à cocher ; une sauvegarde est alors faite avant toute écriture du jeu.</li>
+<li><b>À ne pas prendre</b> : vos motifs, un par ligne, pour écarter ce qu'un mod écrit et qui n'est pas un réglage.</li>
+<li><b>Hors du dossier du jeu</b> : des chemins complets copiés avec chaque sauvegarde ; d'office, les réglages du jeu lui-même (<code>UserSettings.json</code>). Ils ne sont remis que si vous le choisissez à la restauration.</li>
 <li><b class="b">Comparer au jeu</b> : ce qui a changé depuis cette sauvegarde.</li>
-<li><b class="b">Restaurer…</b> : remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.</li>
+<li><b class="b">Restaurer…</b> : remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant. Le réglage d'un mod dont le dossier n'est plus dans le jeu n'est pas remis : posez le mod d'abord.</li>
 </ul>
 <h3>Hors Red Stack</h3>
 <p>Le territoire d'un installateur tiers (ReShade pose lui-même ses shaders). Sous ces motifs, un fichier présent que Red Stack n'a pas posé n'est jamais lié, remplacé ni retiré.</p>
 <h3>Avant d'appliquer</h3>
-<p>Une commande lancée avant toute écriture du jeu (votre propre sauvegarde, par exemple). Si elle échoue, rien n'est écrit.</p>
+<p>Une commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n'est écrit. Pour sauvegarder les réglages, la case « Avant « Appliquer » » des sauvegardes suffit.</p>
 <h3>Référence du jeu</h3>
 <ul>
 <li><b class="b">Créer la référence…</b> copie le jeu sans ses archives (exécutables, bibliothèques, scripts de base). Les fichiers posés par Red Stack sont laissés hors de la copie : inutile de vider le jeu d'abord.</li>

@@ -1298,17 +1298,30 @@ async function ecritReglages(m) {
 async function sauvegarde(m) {
   let dit = '', compare = null;
   if (m.geste === 'cree') {
-    const r = (await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: T('Red Stack : sauvegarde des réglages…') },
-      () => moteur.run(['sauvegarde', '--cree']))).cree;
-    dit = N(r.fichiers, 'Sauvegardé : {n} fichier dans {0}.', 'Sauvegardé : {n} fichiers dans {0}.', r.nom) + (r.jeu_lance ? ` ${T('Le jeu tournait : un fichier en cours d\'écriture peut être incomplet.')}` : '');
+    const s = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: T('Red Stack : sauvegarde des réglages…') },
+      () => moteur.run(['sauvegarde', '--cree']));
+    const r = s.cree;                               // null : tout est déjà dans la dernière sauvegarde, rien n'a été copié
+    dit = r ? N(r.fichiers, 'Sauvegardé : {n} fichier dans {0}.', 'Sauvegardé : {n} fichiers dans {0}.', r.nom) + (r.jeu_lance ? ` ${T('Le jeu tournait : un fichier en cours d\'écriture peut être incomplet.')}` : '')
+      : T('Réglages inchangés depuis la sauvegarde {0} : rien copié.', s.identique.cree);
   } else if ((m.geste === 'compare' || m.geste === 'restaure') && m.nom) {
     compare = await moteur.run(['sauvegarde', '--restaure', '--nom', m.nom]);
     const n = compare.changes.length + compare.absents.length;
-    if (m.geste === 'restaure' && n && await confirme(N(n, 'Restaurer {n} réglage de {0} ?', 'Restaurer {n} réglages de {0} ?', m.nom), N(n, 'Restaurer {n} fichier', 'Restaurer {n} fichiers'),
-      T('ceux d\'aujourd\'hui sont copiés dans les sauvegardes'), T('Entrée = ne rien écrire. Le jeu doit être fermé.'))) {
-      compare = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: T('Red Stack : restauration des réglages…') },
-        () => moteur.run(['sauvegarde', '--restaure', '--nom', m.nom, '--go', '--vrai-jeu']));
-      dit = N(n, '{n} réglage restauré.', '{n} réglages restaurés.');
+    const dehors = (compare.hors_jeu || []).filter((x) => x.etat !== 'identique').length;   // réglages du jeu lui-même : jamais remis sans le choisir
+    if (m.geste === 'restaure' && (n || dehors)) {
+      const choix = [{ label: T('$(close) Ne rien écrire'), description: T('choix par défaut'), v: false }];
+      if (n) choix.push({ label: `$(check) ${N(n, 'Restaurer {n} fichier', 'Restaurer {n} fichiers')}`, description: T('ceux d\'aujourd\'hui sont copiés dans les sauvegardes'), v: [] });
+      if (dehors) {
+        choix.push({ label: `$(check) ${N(n + dehors, 'Restaurer {n} fichier, réglages du jeu compris', 'Restaurer {n} fichiers, réglages du jeu compris')}`,
+          description: N(dehors, '{n} fichier hors du dossier du jeu', '{n} fichiers hors du dossier du jeu'), v: ['--hors-jeu'] });
+      }
+      const ok = await vscode.window.showQuickPick(choix, { title: N(n + dehors, 'Restaurer {n} réglage de {0} ?', 'Restaurer {n} réglages de {0} ?', m.nom),
+        ignoreFocusOut: true, placeHolder: T('Entrée = ne rien écrire. Le jeu doit être fermé.') });
+      if (ok && ok.v) {
+        compare = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: T('Red Stack : restauration des réglages…') },
+          () => moteur.run(['sauvegarde', '--restaure', '--nom', m.nom, '--go', '--vrai-jeu', ...ok.v]));
+        const fait = n + (compare.hors_jeu_remis || 0);
+        dit = N(fait, '{n} réglage restauré.', '{n} réglages restaurés.');
+      }
     }
   }
   envoie({ t: 'sauvegarde', data: await moteur.run(['sauvegarde']), compare, dit });

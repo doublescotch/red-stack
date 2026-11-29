@@ -113,10 +113,13 @@ magasin["sans_mod"] = magasin["sans_mod"] + [{"arbre": "12_Weapons/Ancien Mod-12
 magasin["octets_sans_mod"] = sum(x["octets"] for x in magasin["sans_mod"])
 magasin["retouches"] = magasin["retouches"] + [{"zip": _z[0], "entree": "r6/tweaks/exemple.yaml", "dest": "r6/tweaks/exemple.yaml"}]
 sauve = {"dossier": r"D:\Sauvegardes", "sauvegardes": [
-    {"nom": "_reglages_2026-11-17_140211", "cree": "2026-11-17 14:02", "fichiers": 343, "octets": 38602089, "chemin": r"D:\Sauvegardes\_reglages_2026-11-17_140211", "jeu_lance": False},
+    {"nom": "_reglages_2026-11-17_140211", "cree": "2026-11-17 14:02", "fichiers": 343, "octets": 38602089, "chemin": r"D:\Sauvegardes\_reglages_2026-11-17_140211", "jeu_lance": False,
+     "ecrits": 329, "modifies": 14, "identiques": 108, "hors_jeu": 1},
     {"nom": "_reglages_2026-11-16_091500", "cree": "2026-11-16 09:15", "fichiers": 338, "octets": 38100000, "chemin": r"D:\Sauvegardes\_reglages_2026-11-16_091500", "jeu_lance": True}]}
 sauve_compare = {"sauvegarde": sauve["sauvegardes"][0], "changes": ["bin/x64/plugins/cyber_engine_tweaks/mods/Exemple/settings.json"],
-                 "absents": ["r6/storages/Exemple/etat.json"], "identiques": 341, "restaure": False, "copies": None}
+                 "absents": ["r6/storages/Exemple/etat.json"], "identiques": 340, "restaure": False, "copies": None,
+                 "sans_mod": ["bin/x64/plugins/cyber_engine_tweaks/mods/ModRetire/etat.json"], "hors_jeu_remis": 0,
+                 "hors_jeu": [{"nom": "0_UserSettings.json", "chemin": r"C:\Users\Exemple\AppData\Local\CD Projekt Red\Cyberpunk 2077\UserSettings.json", "etat": "different"}]}
 # FOMOD : le vrai installateur le plus fourni du dépôt (lu seul), montré comme s'il était à la racine de sa pile et suivi
 _fo = max((m for m in etat["mods"] if m.get("fomod") and not m["fomod"].get("erreur")), key=lambda m: m["fomod"]["choix"], default=None)
 if _fo:

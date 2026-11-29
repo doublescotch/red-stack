@@ -1058,7 +1058,6 @@
  "Motifs": "模式",
  "Exemple : <code>bin/x64/reshade-shaders/*</code>. L'effet vient au prochain « Appliquer ».": "示例：<code>bin/x64/reshade-shaders/*</code>。下次“应用”时生效。",
  "Avant d'appliquer": "应用之前",
- "Commande lancée avant toute écriture du jeu, par exemple votre sauvegarde de réglages. Si elle échoue, rien n'est écrit.": "在写入游戏之前运行的命令，例如您的设置备份。如果失败，则不写入任何内容。",
  "Un argument par ligne, le programme en premier ; vide = aucune commande.": "每行一个参数，程序放在第一行；留空 = 无命令。",
  "Commande": "命令",
  "Dossiers exclus": "排除的文件夹",
@@ -1773,7 +1772,6 @@
  "Cette vue est verrouillée jusqu'à la fin (l'arrêt se demande dans la notification de VS Code) ; le reste de Red Stack reste utilisable : liste des mods, conflits, aperçu du plan.": "此视图在完成前处于锁定状态（可在 VS Code 的通知中请求停止）；Red Stack 的其余部分仍可使用：模组列表、冲突、计划预览。",
  "Chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés de son mod. La nouvelle version prend la place de l'ancienne, qui part dans le dossier des retirés de sa pile ; le profil suit seul, il reste à lire l'aperçu du plan et à appliquer.": "每个按 Nexus 网站格式命名的 zip 都会与其模组已发布的文件进行比较。新版本取代旧版本，旧版本移至其栈的退役文件夹；配置文件会自动跟进，剩下的就是查看计划预览并应用。",
  "Fichiers livrés par un mod puis réécrits par lui ou par vous : copiés dans le jeu au lieu d'être liés, donc gardés quand le mod est coupé, remis ou mis à jour. Motifs sur le chemin dans le jeu, un par ligne ; <code>*</code> traverse les dossiers.": "由模组提供、之后被模组或您改写的文件：复制到游戏中而不是链接，因此在模组被禁用、恢复或更新时会保留。按游戏中路径匹配的模式，每行一个；<code>*</code> 可跨越文件夹。",
- "Copie datée des réglages des mods présents dans le jeu, qu'un zip les ait livrés ou que le jeu les ait écrits (motifs ci-dessus ; ni caches, ni journaux, ni fichiers vides). Elle va dans le dossier des sauvegardes. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "游戏中现有模组设置的带日期副本，无论是 zip 提供的还是游戏写入的（按上述模式；不含缓存、日志和空文件）。副本存入备份文件夹。恢复会放回不同或缺失的文件（游戏需关闭）；今天的文件会先被复制。",
  "Copie du jeu sans ses archives, à créer de préférence sur un jeu vierge. Elle permet de contrôler le socle (exécutables, bibliothèques, scripts) et de le remettre si le lanceur force une mise à jour. Son dossier se règle plus haut.": "不含归档的游戏副本，最好在纯净的游戏上创建。它可用于检查基础游戏（可执行文件、库、脚本），并在启动器强制更新时恢复它。其文件夹在上方设置。",
  "chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n'écrit que dans l'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :": "搜索资源、列出归档内容、解包、导出纹理或网格、以 JSON 读取文件、修改它、导入、打包文件夹、构建项目。它只写入下方的工坊，从不写入游戏或仓库，会拒绝匹配全部内容的模式，并在解包前统计文件数。没有 CLI 或工坊时，它什么也不做。在“保存”之后声明一次即可：",
  "Liens <code>nxm://</code> : le bouton « Mod manager download » de Nexus peut envoyer le fichier droit dans Red Stack, qui met à jour le zip du même mod ou range un mod nouveau dans les arrivages de la pile choisie (votre clé d'API Nexus est demandée).": "<code>nxm://</code> 链接：Nexus 的“Mod manager download”按钮可将文件直接发送到 Red Stack，它会更新同一模组的 zip，或将新模组归置到所选栈的新到中（需要您的 Nexus API 密钥）。",
@@ -2311,5 +2309,47 @@
  "Sobre : boutons et étiquettes arrondis": "朴素：圆角按钮和标签",
  "Aspect de la page": "页面外观",
  "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "只有形状改变：颜色仍是 VS Code 主题的颜色。",
- "(Réglage <code>redStack.aspect</code> de VS Code.)": "（VS Code 设置 <code>redStack.aspect</code>。）"
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "（VS Code 设置 <code>redStack.aspect</code>。）",
+ "Réglages inchangés depuis la sauvegarde {0} : rien copié.": "自备份 {0} 以来设置没有变化：未复制任何文件。",
+ "Copie datée de ce que les zips ne savent pas rendre : un réglage livré par un zip puis modifié, et tout fichier qu'un mod a écrit en jouant, dans son dossier ou sous un motif ci-dessus. Un fichier identique à celui de son zip n'est pas copié : la pose le rend. Ni caches, ni journaux, ni fichiers vides.": "带日期的副本，保存 zip 无法还原的内容：由 zip 提供后被修改的设置，以及模组在游戏过程中写入其文件夹或上述模式下的所有文件。与其 zip 中相同的文件不会被复制：安装时会还原。不含缓存、日志和空文件。",
+ "Elle va dans le dossier des sauvegardes ; rien n'est copié quand rien n'a changé depuis la précédente. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "它保存在备份文件夹中；自上一次备份以来没有变化时不会复制任何文件。恢复会在游戏关闭时放回不同或缺失的文件；当前的文件会先被复制。",
+ "Avant « Appliquer »": "“应用” 之前",
+ "Sauvegarder les réglages avant toute écriture du jeu": "在对游戏进行任何写入之前备份设置",
+ "À ne pas prendre": "不包含",
+ "Motifs sur le chemin dans le jeu, un par ligne, pour écarter ce qu'un mod écrit et qui n'est pas un réglage.": "针对游戏内路径的模式，每行一个，用于排除模组写入但不是设置的内容。",
+ "Hors du dossier du jeu": "游戏文件夹之外",
+ "Chemins complets, un par ligne, copiés avec chaque sauvegarde et remis seulement si vous le choisissez à la restauration. Vide = les réglages du jeu lui-même :": "完整路径，每行一个，随每次备份一起复制，仅在恢复时由您选择才放回。留空 = 游戏自身的设置：",
+ "Commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n'est écrit.": "您自己的命令，在对游戏进行任何写入之前运行。如果失败，则不写入任何内容。",
+ "Réglages sauvegardés avant d'écrire : {0}": "写入前已备份设置：{0}",
+ "\nLes réglages des mods sont ceux de la sauvegarde ; `--hors-jeu` remet aussi les fichiers hors du dossier du jeu.": "\n模组的设置与备份一致；`--hors-jeu` 还会放回游戏文件夹之外的文件。",
+ "  hors du dossier du jeu, différent ou absent : {0}": "  游戏文件夹之外，不同或缺失：{0}",
+ "  ! mod absent du jeu, pas remis : {0}": "  ! 模组已不在游戏中，未恢复：{0}",
+ "Restaurer {n} fichier, réglages du jeu compris": {
+  "other": "恢复 {n} 个文件（包括游戏自身的设置）"
+ },
+ "{n} fichier hors du dossier du jeu": {
+  "other": "游戏文件夹之外的 {n} 个文件"
+ },
+ "{n} motif écarté d'office": {
+  "other": "{n} 个始终排除的模式"
+ },
+ "{n} écrit en jeu": {
+  "other": "{n} 个在游戏中写入"
+ },
+ "{n} livré par un zip puis modifié": {
+  "other": "{n} 个由 zip 提供后被修改"
+ },
+ "{n} hors du dossier du jeu": {
+  "other": "{n} 个在游戏文件夹之外"
+ },
+ "{n} fichier hors du dossier du jeu, différent ou absent : remis seulement si vous le choisissez": {
+  "other": "游戏文件夹之外的 {n} 个文件不同或缺失：仅在您选择时才恢复"
+ },
+ "{n} fichier d'un mod absent du jeu : pas remis": {
+  "other": "{n} 个文件属于游戏中已不存在的模组：未恢复"
+ },
+ "\n  {n} réglage identique à celui de son zip : non copié, la pose le rend": {
+  "other": "\n  {n} 个设置与其 zip 中的相同：未复制，安装时会还原"
+ },
+ "config --fixe : sauvegarde_auto = true ou false": "config --fixe：sauvegarde_auto = true 或 false"
 }

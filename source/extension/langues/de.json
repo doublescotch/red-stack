@@ -1143,7 +1143,6 @@
  "Motifs": "Muster",
  "Exemple : <code>bin/x64/reshade-shaders/*</code>. L'effet vient au prochain « Appliquer ».": "Beispiel: <code>bin/x64/reshade-shaders/*</code>. Die Wirkung tritt beim nächsten „Anwenden“ ein.",
  "Avant d'appliquer": "Vor dem Anwenden",
- "Commande lancée avant toute écriture du jeu, par exemple votre sauvegarde de réglages. Si elle échoue, rien n'est écrit.": "Befehl, der vor jedem Schreiben ins Spiel ausgeführt wird, zum Beispiel Ihre Sicherung der Einstellungen. Schlägt er fehl, wird nichts geschrieben.",
  "Un argument par ligne, le programme en premier ; vide = aucune commande.": "Ein Argument pro Zeile, das Programm zuerst; leer = kein Befehl.",
  "Commande": "Befehl",
  "Dossiers exclus": "Ausgeschlossene Ordner",
@@ -1936,7 +1935,6 @@
  "Cette vue est verrouillée jusqu'à la fin (l'arrêt se demande dans la notification de VS Code) ; le reste de Red Stack reste utilisable : liste des mods, conflits, aperçu du plan.": "Diese Ansicht ist bis zum Ende gesperrt (Abbrechen über die Benachrichtigung von VS Code); der Rest von Red Stack bleibt nutzbar: Modliste, Konflikte, Planvorschau.",
  "Chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés de son mod. La nouvelle version prend la place de l'ancienne, qui part dans le dossier des retirés de sa pile ; le profil suit seul, il reste à lire l'aperçu du plan et à appliquer.": "Jedes nach der Form der Nexus-Website benannte Zip wird mit den veröffentlichten Dateien seines Mods verglichen. Die neue Version tritt an die Stelle der alten, die in den Ordner der Ausgemusterten ihres Stapels kommt; das Profil folgt von selbst, es bleibt nur, die Planvorschau zu lesen und anzuwenden.",
  "Fichiers livrés par un mod puis réécrits par lui ou par vous : copiés dans le jeu au lieu d'être liés, donc gardés quand le mod est coupé, remis ou mis à jour. Motifs sur le chemin dans le jeu, un par ligne ; <code>*</code> traverse les dossiers.": "Von einem Mod gelieferte Dateien, die dann von ihm oder von Ihnen neu geschrieben werden: ins Spiel kopiert statt verknüpft, also behalten, wenn der Mod deaktiviert, wieder eingesetzt oder aktualisiert wird. Muster für den Pfad im Spiel, eines pro Zeile; <code>*</code> geht über Ordner hinweg.",
- "Copie datée des réglages des mods présents dans le jeu, qu'un zip les ait livrés ou que le jeu les ait écrits (motifs ci-dessus ; ni caches, ni journaux, ni fichiers vides). Elle va dans le dossier des sauvegardes. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "Datierte Kopie der Einstellungen der im Spiel vorhandenen Mods, ob ein Zip sie geliefert oder das Spiel sie geschrieben hat (Muster oben; weder Caches noch Protokolle noch leere Dateien). Sie kommt in den Ordner der Sicherungen. Wiederherstellen legt abweichende oder fehlende Dateien zurück, bei geschlossenem Spiel; die heutigen werden vorher kopiert.",
  "Copie du jeu sans ses archives, à créer de préférence sur un jeu vierge. Elle permet de contrôler le socle (exécutables, bibliothèques, scripts) et de le remettre si le lanceur force une mise à jour. Son dossier se règle plus haut.": "Kopie des Spiels ohne seine Archive, vorzugsweise von einem sauberen Spiel erstellt. Sie erlaubt es, das Basisspiel zu prüfen (ausführbare Dateien, Bibliotheken, Skripte) und es wiederherzustellen, wenn der Launcher ein Update erzwingt. Ihr Ordner wird weiter oben festgelegt.",
  "chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n'écrit que dans l'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :": "eine Ressource suchen, ein Archiv auflisten, extrahieren, eine Textur oder ein Mesh exportieren, eine Datei als JSON lesen, sie bearbeiten, importieren, einen Ordner packen, ein Projekt bauen. Er schreibt nur in die Werkstatt unten, nie ins Spiel oder ins Depot, lehnt ein Muster ab, das alles erfassen würde, und zählt die Dateien vor dem Extrahieren. Ohne CLI oder Werkstatt tut er nichts. Einmal zu deklarieren, nach „Speichern“:",
  "Liens <code>nxm://</code> : le bouton « Mod manager download » de Nexus peut envoyer le fichier droit dans Red Stack, qui met à jour le zip du même mod ou range un mod nouveau dans les arrivages de la pile choisie (votre clé d'API Nexus est demandée).": "<code>nxm://</code>-Links: Die Schaltfläche „Mod manager download“ von Nexus kann die Datei direkt an Red Stack senden, das das Zip desselben Mods aktualisiert oder einen neuen Mod in die Eingänge des gewählten Stapels einsortiert (Ihr Nexus-API-Schlüssel wird benötigt).",
@@ -2539,5 +2537,56 @@
  "Sobre : boutons et étiquettes arrondis": "Schlicht: abgerundete Schaltflächen und Etiketten",
  "Aspect de la page": "Aussehen der Seite",
  "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "Nur die Formen ändern sich: Die Farben bleiben die des VS-Code-Designs.",
- "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code-Einstellung <code>redStack.aspect</code>.)"
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code-Einstellung <code>redStack.aspect</code>.)",
+ "Réglages inchangés depuis la sauvegarde {0} : rien copié.": "Einstellungen seit der Sicherung {0} unverändert: nichts kopiert.",
+ "Copie datée de ce que les zips ne savent pas rendre : un réglage livré par un zip puis modifié, et tout fichier qu'un mod a écrit en jouant, dans son dossier ou sous un motif ci-dessus. Un fichier identique à celui de son zip n'est pas copié : la pose le rend. Ni caches, ni journaux, ni fichiers vides.": "Datierte Kopie dessen, was die Zips nicht zurückgeben können: eine von einem Zip gelieferte und dann geänderte Einstellung sowie jede Datei, die eine Mod beim Spielen geschrieben hat, in ihrem Ordner oder unter einem der obigen Muster. Eine Datei, die mit der ihres Zips identisch ist, wird nicht kopiert: die Installation stellt sie wieder her. Keine Caches, keine Protokolle, keine leeren Dateien.",
+ "Elle va dans le dossier des sauvegardes ; rien n'est copié quand rien n'a changé depuis la précédente. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "Sie landet im Sicherungsordner; nichts wird kopiert, wenn sich seit der vorigen nichts geändert hat. Wiederherstellen legt abweichende oder fehlende Dateien zurück, bei geschlossenem Spiel; die heutigen werden vorher kopiert.",
+ "Avant « Appliquer »": "Vor „Anwenden“",
+ "Sauvegarder les réglages avant toute écriture du jeu": "Einstellungen vor jedem Schreiben ins Spiel sichern",
+ "À ne pas prendre": "Nicht mitnehmen",
+ "Motifs sur le chemin dans le jeu, un par ligne, pour écarter ce qu'un mod écrit et qui n'est pas un réglage.": "Muster auf den Pfad im Spiel, eines pro Zeile, um auszuschließen, was eine Mod schreibt und keine Einstellung ist.",
+ "Hors du dossier du jeu": "Außerhalb des Spielordners",
+ "Chemins complets, un par ligne, copiés avec chaque sauvegarde et remis seulement si vous le choisissez à la restauration. Vide = les réglages du jeu lui-même :": "Vollständige Pfade, einer pro Zeile, mit jeder Sicherung kopiert und nur zurückgelegt, wenn Sie es beim Wiederherstellen wählen. Leer = die Einstellungen des Spiels selbst:",
+ "Commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n'est écrit.": "Ein eigener Befehl, der vor jedem Schreiben ins Spiel ausgeführt wird. Schlägt er fehl, wird nichts geschrieben.",
+ "Réglages sauvegardés avant d'écrire : {0}": "Einstellungen vor dem Schreiben gesichert: {0}",
+ "\nLes réglages des mods sont ceux de la sauvegarde ; `--hors-jeu` remet aussi les fichiers hors du dossier du jeu.": "\nDie Einstellungen der Mods entsprechen der Sicherung; `--hors-jeu` legt auch die Dateien außerhalb des Spielordners zurück.",
+ "  hors du dossier du jeu, différent ou absent : {0}": "  außerhalb des Spielordners, abweichend oder fehlend: {0}",
+ "  ! mod absent du jeu, pas remis : {0}": "  ! Mod nicht mehr im Spiel, nicht zurückgelegt: {0}",
+ "Restaurer {n} fichier, réglages du jeu compris": {
+  "one": "{n} Datei wiederherstellen, Spieleinstellungen inbegriffen",
+  "other": "{n} Dateien wiederherstellen, Spieleinstellungen inbegriffen"
+ },
+ "{n} fichier hors du dossier du jeu": {
+  "one": "{n} Datei außerhalb des Spielordners",
+  "other": "{n} Dateien außerhalb des Spielordners"
+ },
+ "{n} motif écarté d'office": {
+  "one": "{n} Muster, das immer ausgelassen wird",
+  "other": "{n} Muster, die immer ausgelassen werden"
+ },
+ "{n} écrit en jeu": {
+  "one": "{n} im Spiel geschrieben",
+  "other": "{n} im Spiel geschrieben"
+ },
+ "{n} livré par un zip puis modifié": {
+  "one": "{n} von einem Zip geliefert, dann geändert",
+  "other": "{n} von einem Zip geliefert, dann geändert"
+ },
+ "{n} hors du dossier du jeu": {
+  "one": "{n} außerhalb des Spielordners",
+  "other": "{n} außerhalb des Spielordners"
+ },
+ "{n} fichier hors du dossier du jeu, différent ou absent : remis seulement si vous le choisissez": {
+  "one": "{n} Datei außerhalb des Spielordners, abweichend oder fehlend: nur auf Ihren Wunsch zurückgelegt",
+  "other": "{n} Dateien außerhalb des Spielordners, abweichend oder fehlend: nur auf Ihren Wunsch zurückgelegt"
+ },
+ "{n} fichier d'un mod absent du jeu : pas remis": {
+  "one": "{n} Datei einer Mod, die nicht mehr im Spiel ist: nicht zurückgelegt",
+  "other": "{n} Dateien von Mods, die nicht mehr im Spiel sind: nicht zurückgelegt"
+ },
+ "\n  {n} réglage identique à celui de son zip : non copié, la pose le rend": {
+  "one": "\n  {n} Einstellung identisch mit der ihres Zips: nicht kopiert, die Installation stellt sie wieder her",
+  "other": "\n  {n} Einstellungen identisch mit denen ihres Zips: nicht kopiert, die Installation stellt sie wieder her"
+ },
+ "config --fixe : sauvegarde_auto = true ou false": "config --fixe: sauvegarde_auto = true oder false"
 }

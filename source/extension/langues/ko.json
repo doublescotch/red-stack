@@ -1058,7 +1058,6 @@
  "Motifs": "패턴",
  "Exemple : <code>bin/x64/reshade-shaders/*</code>. L'effet vient au prochain « Appliquer ».": "예: <code>bin/x64/reshade-shaders/*</code>. 다음 “적용” 때 반영됩니다.",
  "Avant d'appliquer": "적용하기 전",
- "Commande lancée avant toute écriture du jeu, par exemple votre sauvegarde de réglages. Si elle échoue, rien n'est écrit.": "게임에 쓰기 전에 실행할 명령(예: 설정 백업). 명령이 실패하면 아무것도 기록되지 않습니다.",
  "Un argument par ligne, le programme en premier ; vide = aucune commande.": "한 줄에 인수 하나, 프로그램을 맨 앞에. 비우면 명령 없음.",
  "Commande": "명령",
  "Dossiers exclus": "제외할 폴더",
@@ -1773,7 +1772,6 @@
  "Cette vue est verrouillée jusqu'à la fin (l'arrêt se demande dans la notification de VS Code) ; le reste de Red Stack reste utilisable : liste des mods, conflits, aperçu du plan.": "이 보기는 끝날 때까지 잠깁니다(중지는 VS Code 알림에서 요청). Red Stack의 나머지 기능은 계속 사용할 수 있습니다: mod 목록, 충돌, 계획 미리 보기.",
  "Chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés de son mod. La nouvelle version prend la place de l'ancienne, qui part dans le dossier des retirés de sa pile ; le profil suit seul, il reste à lire l'aperçu du plan et à appliquer.": "Nexus 사이트 형식으로 이름이 지정된 각 zip을 해당 mod의 게시된 파일과 비교합니다. 새 버전이 이전 버전을 대신하며, 이전 버전은 해당 스택의 폐기 폴더로 이동합니다. 프로필은 자동으로 따라가므로 계획 미리 보기를 확인하고 적용하기만 하면 됩니다.",
  "Fichiers livrés par un mod puis réécrits par lui ou par vous : copiés dans le jeu au lieu d'être liés, donc gardés quand le mod est coupé, remis ou mis à jour. Motifs sur le chemin dans le jeu, un par ligne ; <code>*</code> traverse les dossiers.": "mod가 제공한 뒤 mod나 사용자가 다시 쓰는 파일: 연결하지 않고 게임에 복사하므로, mod를 비활성화하거나 되돌리거나 업데이트해도 유지됩니다. 게임 내 경로에 대한 패턴, 한 줄에 하나. <code>*</code>는 폴더를 넘어 일치합니다.",
- "Copie datée des réglages des mods présents dans le jeu, qu'un zip les ait livrés ou que le jeu les ait écrits (motifs ci-dessus ; ni caches, ni journaux, ni fichiers vides). Elle va dans le dossier des sauvegardes. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "게임에 있는 mod 설정의 날짜별 복사본, zip이 제공했든 게임이 썼든 상관없음 (위 패턴 기준, 캐시, 로그, 빈 파일 제외). 백업 폴더에 저장됩니다. 복원하면 게임이 종료된 상태에서 다르거나 없는 파일을 되돌리며, 현재 파일은 먼저 복사됩니다.",
  "Copie du jeu sans ses archives, à créer de préférence sur un jeu vierge. Elle permet de contrôler le socle (exécutables, bibliothèques, scripts) et de le remettre si le lanceur force une mise à jour. Son dossier se règle plus haut.": "아카이브를 뺀 게임 복사본으로, 가능하면 깨끗한 게임에서 만드십시오. 이를 통해 기본 게임 (실행 파일, 라이브러리, 스크립트)을 검사하고 런처가 업데이트를 강제하면 되돌릴 수 있습니다. 폴더는 위에서 지정합니다.",
  "chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n'écrit que dans l'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :": "리소스 검색, 아카이브 나열, 추출, 텍스처나 메시 내보내기, 파일을 JSON으로 읽기, 수정, 가져오기, 폴더 패킹, 프로젝트 빌드. 아래 작업 공간에만 쓰며, 게임이나 저장소에는 절대 쓰지 않고, 모든 것을 대상으로 하는 패턴은 거부하며 추출 전에 파일 수를 셉니다. CLI나 작업 공간이 없으면 아무것도 하지 않습니다. “저장” 후 한 번만 등록하면 됩니다:",
  "Liens <code>nxm://</code> : le bouton « Mod manager download » de Nexus peut envoyer le fichier droit dans Red Stack, qui met à jour le zip du même mod ou range un mod nouveau dans les arrivages de la pile choisie (votre clé d'API Nexus est demandée).": "<code>nxm://</code> 링크: Nexus의 “Mod manager download” 단추로 파일을 Red Stack에 바로 보낼 수 있으며, Red Stack은 같은 mod의 zip을 업데이트하거나 새 mod를 선택한 스택의 입고에 정리합니다(Nexus API 키 필요).",
@@ -2311,5 +2309,47 @@
  "Sobre : boutons et étiquettes arrondis": "단순: 둥근 버튼과 레이블",
  "Aspect de la page": "페이지 모양",
  "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "형태만 바뀌며 색은 VS Code 테마의 색 그대로입니다.",
- "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code 설정 <code>redStack.aspect</code>)"
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code 설정 <code>redStack.aspect</code>)",
+ "Réglages inchangés depuis la sauvegarde {0} : rien copié.": "백업 {0} 이후 설정이 바뀌지 않았습니다: 아무것도 복사하지 않았습니다.",
+ "Copie datée de ce que les zips ne savent pas rendre : un réglage livré par un zip puis modifié, et tout fichier qu'un mod a écrit en jouant, dans son dossier ou sous un motif ci-dessus. Un fichier identique à celui de son zip n'est pas copié : la pose le rend. Ni caches, ni journaux, ni fichiers vides.": "zip이 되돌려 줄 수 없는 것의 날짜별 사본입니다: zip이 제공한 뒤 변경된 설정, 그리고 모드가 플레이 중에 자기 폴더나 위 패턴 아래에 기록한 모든 파일. zip의 것과 같은 파일은 복사하지 않습니다: 설치하면 돌아옵니다. 캐시, 로그, 빈 파일은 제외합니다.",
+ "Elle va dans le dossier des sauvegardes ; rien n'est copié quand rien n'a changé depuis la précédente. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "백업 폴더에 저장됩니다. 이전 백업 이후 바뀐 것이 없으면 아무것도 복사하지 않습니다. 복원은 게임을 닫은 상태에서 다르거나 없는 파일을 되돌립니다. 현재 파일은 먼저 복사됩니다.",
+ "Avant « Appliquer »": "“적용” 전",
+ "Sauvegarder les réglages avant toute écriture du jeu": "게임에 쓰기 전에 설정을 백업",
+ "À ne pas prendre": "제외할 항목",
+ "Motifs sur le chemin dans le jeu, un par ligne, pour écarter ce qu'un mod écrit et qui n'est pas un réglage.": "게임 내 경로에 대한 패턴(한 줄에 하나). 모드가 기록하지만 설정이 아닌 것을 제외합니다.",
+ "Hors du dossier du jeu": "게임 폴더 밖",
+ "Chemins complets, un par ligne, copiés avec chaque sauvegarde et remis seulement si vous le choisissez à la restauration. Vide = les réglages du jeu lui-même :": "전체 경로(한 줄에 하나). 백업할 때마다 복사되며 복원 시 선택한 경우에만 되돌립니다. 비어 있음 = 게임 자체의 설정:",
+ "Commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n'est écrit.": "게임에 쓰기 전에 실행되는 사용자 명령입니다. 실패하면 아무것도 쓰지 않습니다.",
+ "Réglages sauvegardés avant d'écrire : {0}": "쓰기 전에 설정을 백업했습니다: {0}",
+ "\nLes réglages des mods sont ceux de la sauvegarde ; `--hors-jeu` remet aussi les fichiers hors du dossier du jeu.": "\n모드 설정은 백업과 같습니다. `--hors-jeu`는 게임 폴더 밖의 파일도 되돌립니다.",
+ "  hors du dossier du jeu, différent ou absent : {0}": "  게임 폴더 밖, 다르거나 없음: {0}",
+ "  ! mod absent du jeu, pas remis : {0}": "  ! 모드가 게임에 없어 되돌리지 않음: {0}",
+ "Restaurer {n} fichier, réglages du jeu compris": {
+  "other": "파일 {n}개 복원 (게임 자체 설정 포함)"
+ },
+ "{n} fichier hors du dossier du jeu": {
+  "other": "게임 폴더 밖의 파일 {n}개"
+ },
+ "{n} motif écarté d'office": {
+  "other": "항상 제외되는 패턴 {n}개"
+ },
+ "{n} écrit en jeu": {
+  "other": "게임 중에 기록된 파일 {n}개"
+ },
+ "{n} livré par un zip puis modifié": {
+  "other": "zip이 제공한 뒤 변경된 파일 {n}개"
+ },
+ "{n} hors du dossier du jeu": {
+  "other": "게임 폴더 밖 {n}개"
+ },
+ "{n} fichier hors du dossier du jeu, différent ou absent : remis seulement si vous le choisissez": {
+  "other": "게임 폴더 밖의 파일 {n}개가 다르거나 없습니다: 선택한 경우에만 되돌립니다"
+ },
+ "{n} fichier d'un mod absent du jeu : pas remis": {
+  "other": "게임에 없는 모드의 파일 {n}개: 되돌리지 않음"
+ },
+ "\n  {n} réglage identique à celui de son zip : non copié, la pose le rend": {
+  "other": "\n  설정 {n}개는 zip의 것과 같습니다: 복사하지 않음, 설치하면 돌아옵니다"
+ },
+ "config --fixe : sauvegarde_auto = true ou false": "config --fixe: sauvegarde_auto = true 또는 false"
 }

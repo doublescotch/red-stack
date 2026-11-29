@@ -210,9 +210,12 @@ TOOLS = [
           "mesure": {"type": "string", "description": "`vue` mods: `id` of a Red Profiler capture, as `vue` mesures gives it"},
           "mod": {"type": "string", "description": "`vue` mods: text contained in the zip key or in the name Red Profiler gives the mod"},
           "limite": {"type": "integer", "description": "Rows returned at most (default 40)"}}),
-    tool("red_stack_sauvegardes", "Backups of the mods' settings (files never linked, delivered or written in game). Without an argument: the "
-                                  "list. `cree`: makes one now (dated copy, the game is not touched). `compare` (name of a backup, or “derniere” "
-                                  "for the latest): what a restore would change in the game; restoring is done in VS Code.",
+    tool("red_stack_sauvegardes", "Backups of the mods' settings: what the zips cannot give back (a setting delivered by a zip then changed, "
+                                  "and any file a mod wrote while playing), plus the game's own settings outside its folder. Without an argument: the "
+                                  "list. `cree`: makes one now (dated copy, the game is not touched; when nothing changed since the latest backup "
+                                  "nothing is copied, `cree` is null and `identique` names that backup). `compare` (name of a backup, or “derniere” "
+                                  "for the latest): what a restore would change in the game (`sans_mod`: files of a mod that is no longer in the "
+                                  "game, never put back; `hors_jeu`: files outside the game folder); restoring is done in VS Code.",
          {"cree": {"type": "boolean"}, "compare": {"type": "string"}}),
     tool("red_stack_mises_a_jour", "Updates available on Nexus for the zips of the repository (read only, public API, no key): per zip, the version "
                                    "in place, the Nexus file that replaces it, the proposed name; the “à voir” (to check) cases (archived file, "
@@ -590,12 +593,13 @@ class Serveur:
         return d
 
     def red_stack_sauvegardes(self, p):
-        if p.get("cree"):
-            return self.rs("sauvegarde", "--cree")["cree"]
+        if p.get("cree"):                            # `cree` nul : rien n'a changé depuis `identique`, aucune copie de plus
+            d = self.rs("sauvegarde", "--cree")
+            return {"cree": d["cree"], "identique": d["identique"]}
         if p.get("compare"):                         # aperçu seul : jamais --go ici
             nom = [] if p["compare"].lower() in ("derniere", "dernière") else ["--nom", p["compare"]]
             d = self.rs("sauvegarde", "--restaure", *nom)
-            for k in ("changes", "absents"):
+            for k in ("changes", "absents", "sans_mod"):
                 d[k + "_total"], d[k] = len(d[k]), d[k][:80]
             return d
         d = self.rs("sauvegarde")

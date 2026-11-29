@@ -2770,12 +2770,19 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
       + `<div class="champ haut"><label for="l_reglages">${T`Vos motifs`}</label>${zone('l_reglages', d.reglages, 3)}<span></span>`
       + `<small>${T`La première lecture du jeu y ajoute ce qu\'elle trouve modifié.`}</small></div>`
       + `<details><summary>${N(d.reglages_defaut.length, '{n} motif par défaut, toujours appliqués', '{n} motifs par défaut, toujours appliqués')}</summary><pre>${h(d.reglages_defaut.join('\n'))}</pre></details></fieldset>`);
-    html.push(`<fieldset><legend>${T`Sauvegardes des réglages`}</legend><p class="aide">${T`Copie datée des réglages des mods présents dans le jeu, qu\'un zip les ait livrés ou que le jeu les ait écrits (motifs ci-dessus ; ni caches, ni journaux, ni fichiers vides). Elle va dans le dossier des sauvegardes. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d\'aujourd\'hui sont copiés avant.`}</p>`
+    html.push(`<fieldset><legend>${T`Sauvegardes des réglages`}</legend><p class="aide">${T`Copie datée de ce que les zips ne savent pas rendre : un réglage livré par un zip puis modifié, et tout fichier qu\'un mod a écrit en jouant, dans son dossier ou sous un motif ci-dessus. Un fichier identique à celui de son zip n\'est pas copié : la pose le rend. Ni caches, ni journaux, ni fichiers vides.`} `
+      + `${T`Elle va dans le dossier des sauvegardes ; rien n\'est copié quand rien n\'a changé depuis la précédente. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d\'aujourd\'hui sont copiés avant.`}</p>`
+      + `<div class="champ haut"><label for="s_auto">${T`Avant « Appliquer »`}</label><label><input type="checkbox" id="s_auto"${d.sauvegarde_auto ? ' checked' : ''}> ${T`Sauvegarder les réglages avant toute écriture du jeu`}</label><span></span></div>`
+      + `<div class="champ haut"><label for="l_sexclus">${T`À ne pas prendre`}</label>${zone('l_sexclus', d.sauvegarde_exclus || [])}<span></span>`
+      + `<small>${T`Motifs sur le chemin dans le jeu, un par ligne, pour écarter ce qu\'un mod écrit et qui n\'est pas un réglage.`}</small></div>`
+      + `<details><summary>${N((d.sauvegarde_exclus_defaut || []).length, '{n} motif écarté d\'office', '{n} motifs écartés d\'office')}</summary><pre>${h((d.sauvegarde_exclus_defaut || []).join('\n'))}</pre></details>`
+      + `<div class="champ haut"><label for="l_shors">${T`Hors du dossier du jeu`}</label>${zone('l_shors', d.sauvegarde_hors_jeu || [])}<span></span>`
+      + `<small>${T`Chemins complets, un par ligne, copiés avec chaque sauvegarde et remis seulement si vous le choisissez à la restauration. Vide = les réglages du jeu lui-même :`} <code>${h((d.sauvegarde_hors_jeu_defaut || []).join(' ; '))}</code></small></div>`
       + `<div class="rang"><button type="button" data-sauve="cree">${T`Sauvegarder maintenant`}</button><button type="button" data-sauve="liste">${T`Voir les sauvegardes`}</button></div><div id="etatSauve"></div></fieldset>`);
     html.push(`<fieldset><legend>${T`Hors Red Stack`}</legend><p class="aide">${T`Territoire d\'un installateur tiers (ReShade pose lui-même ses shaders). Sous ces motifs, un fichier déjà présent que Red Stack n\'a pas posé`} `
       + `${T`n\'est jamais lié, remplacé ni retiré ; un fichier absent qu\'un mod apporte est posé en copie et part avec lui.`}</p>`
       + `<div class="champ haut"><label for="l_hors">${T`Motifs`}</label>${zone('l_hors', d.hors)}<span></span><small>${T`Exemple : <code>bin/x64/reshade-shaders/*</code>. L\'effet vient au prochain « Appliquer ».`}</small></div></fieldset>`);
-    html.push(`<fieldset><legend>${T`Avant d\'appliquer`}</legend><p class="aide">${T`Commande lancée avant toute écriture du jeu, par exemple votre sauvegarde de réglages. Si elle échoue, rien n\'est écrit.`} `
+    html.push(`<fieldset><legend>${T`Avant d\'appliquer`}</legend><p class="aide">${T`Commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n\'est écrit.`} `
       + `${T`Un argument par ligne, le programme en premier ; vide = aucune commande.`}</p>`
       + `<div class="champ haut"><label for="l_avant">${T`Commande`}</label>${zone('l_avant', d.avant_applique)}<span></span></div></fieldset>`);
     html.push(`<fieldset><legend>${T`Référence du jeu`}</legend><p class="aide">${T`Copie du jeu sans ses archives, à créer de préférence sur un jeu vierge. Elle permet de contrôler le socle (exécutables, bibliothèques, scripts) et de le remettre si le lanceur force une mise à jour. Son dossier se règle plus haut.`}</p>`
@@ -2888,15 +2895,18 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     let s = m.dit ? `<p class="aide"><span class="pastille vert"></span>${h(m.dit)}</p>` : '';
     if (c) {
       const n = c.changes.length + c.absents.length;
+      const dehors = (c.hors_jeu || []).filter((x) => x.etat !== 'identique').map((x) => x.chemin);   // réglages du jeu lui-même : remis à la demande
       const liste = (titre, x) => (x.length ? `<details open><summary>${titre}</summary><pre>${h(x.slice(0, 200).join('\n'))}</pre></details>` : '');
       s += `<p class="aide"><span class="pastille ${c.restaure || !n ? 'vert' : 'ambre'}"></span>${T`Sauvegarde du ${h(c.sauvegarde.cree)} :`} `
-        + (c.restaure ? N(n, '{n} fichier remis dans le jeu.', '{n} fichiers remis dans le jeu.') + (c.copies ? ` ${T`Ceux d'avant : <code>${h(c.copies)}</code>`}` : '')
+        + (c.restaure ? N(n + (c.hors_jeu_remis || 0), '{n} fichier remis dans le jeu.', '{n} fichiers remis dans le jeu.') + (c.copies ? ` ${T`Ceux d'avant : <code>${h(c.copies)}</code>`}` : '')
           : n ? N(n, '{n} fichier du jeu diffèrent d\'elle, {0} identiques.', '{n} fichiers du jeu diffèrent d\'elle, {0} identiques.', c.identiques) : T('les réglages du jeu sont ceux de cette sauvegarde.')) + '</p>'
         + (c.restaure ? '' : liste(N(c.changes.length, '{n} fichier différent dans le jeu', '{n} fichiers différents dans le jeu'), c.changes)
-          + liste(N(c.absents.length, '{n} fichier absent du jeu', '{n} fichiers absents du jeu'), c.absents));
+          + liste(N(c.absents.length, '{n} fichier absent du jeu', '{n} fichiers absents du jeu'), c.absents)
+          + liste(N(dehors.length, '{n} fichier hors du dossier du jeu, différent ou absent : remis seulement si vous le choisissez', '{n} fichiers hors du dossier du jeu, différents ou absents : remis seulement si vous le choisissez'), dehors))
+        + liste(N((c.sans_mod || []).length, '{n} fichier d\'un mod absent du jeu : pas remis', '{n} fichiers de mods absents du jeu : pas remis'), c.sans_mod || []);
     }
     s += l.length ? '<table class="sauves"><tbody>' + l.slice(0, 30).map((r) => `<tr><td>${h(r.cree)}${r.jeu_lance ? ` <small title="${T`Le jeu tournait pendant la copie`}">${T`(jeu lancé)`}</small>` : ''}</td>`
-      + `<td>${N(r.fichiers, '{n} fichier', '{n} fichiers')}</td><td>${taille(r.octets) || '< 1 Mo'}</td>`
+      + `<td${r.ecrits == null ? '' : ` title="${h([N(r.ecrits, '{n} écrit en jeu', '{n} écrits en jeu'), N(r.modifies, '{n} livré par un zip puis modifié', '{n} livrés par un zip puis modifiés'), N(r.hors_jeu, '{n} hors du dossier du jeu', '{n} hors du dossier du jeu')].join(T(', ')))}"`}>${N(r.fichiers, '{n} fichier', '{n} fichiers')}</td><td>${taille(r.octets) || '< 1 Mo'}</td>`
       + `<td><button type="button" data-sauve="compare" data-nom="${h(r.nom)}">${T`Comparer au jeu`}</button> <button type="button" data-sauve="restaure" data-nom="${h(r.nom)}">${T`Restaurer…`}</button> `
       + `<button type="button" data-montre="${h(r.chemin)}">${T`Montrer`}</button></td></tr>`).join('') + '</tbody></table>'
       + (l.length > 30 ? `<p class="aide">${T`${l.length - 30} plus anciennes dans <code>${h(m.data.dossier)}</code>.`}</p>` : '')
@@ -2916,6 +2926,9 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     conf.contenu = { mots_gardes: lignes($('k_mots').value), piles_nom_complet: lignes($('k_piles').value), listes_de_conflits: lignes($('k_listes').value),
       prefixes: Object.fromEntries($('k_prefixes').value.split(/\r?\n/).map((l) => l.split('=>')).filter((x) => x.length === 2 && x[0].trim() && x[1].trim()).map(([a, b]) => [a.replace(/^\s+/, ''), b.trim()])) };
     conf.avant_applique = lignes($('l_avant').value);
+    conf.sauvegarde_auto = $('s_auto').checked;
+    conf.sauvegarde_exclus = lignes($('l_sexclus').value);
+    conf.sauvegarde_hors_jeu = lignes($('l_shors').value);
     conf.reference_exclus = lignes($('l_exclus').value);
     $('reglages').querySelector('.pied .dit').textContent = T('Enregistrement…');
     vscode.postMessage({ t: 'reglagesEcrit', conf, poste: { python: $('p_python').value, donnees: $('p_donnees').value } });

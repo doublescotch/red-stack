@@ -1044,7 +1044,8 @@ check("profil « t » intact après l'essai", c["pose"] == c["remplace"] == c["r
 # ---------------------------------------------------------------- 21. magasin (liens, poids réel) et sauvegarde des réglages
 print("21. sauvegarde et restauration des réglages, état du magasin")
 CR = "bin/x64/plugins/cyber_engine_tweaks/mods/regle/"
-mkzip("9_Sauve/Regle-5151-1-0-1700000000.zip", {A + "gros.archive": "g" * 5000, CR + "settings.json": "defaut", CR + "init.lua": "code"})
+mkzip("9_Sauve/Regle-5151-1-0-1700000000.zip", {A + "gros.archive": "g" * 5000, CR + "settings.json": "defaut", CR + "init.lua": "code",
+                                                CR + "config.lua": "code nommé comme un réglage"})
 rs("profils", "--profil", "m", "--copie", "t")
 rs("bascule", "on", "--profil", "m", "--mod", "9_Sauve/Regle")
 rs("applique", "--profil", "m", "--go", "--vrai-jeu")
@@ -1052,29 +1053,71 @@ put(CR + "settings.json", "choisi")                 # le joueur règle le mod
 put("r6/storages/regle/etat.json", "ecrit en jeu")  # fichier que le mod crée, livré par aucun zip
 put("r6/cache/modded/final.redscripts", "cache")
 put("r6/storages/regle/vide.json", "")
+put(CR + "etat_du_mod.dat", "etat")                 # écrit par le mod dans SON dossier, sous un nom qu'aucun motif ne connaît
+put(CR + "regle.log", "journal")
+put(CR + "logs/hier.txt", "journal")
+FANTOME = "bin/x64/plugins/cyber_engine_tweaks/mods/fantome/notes.json"
+put(FANTOME, "mod sans zip")                        # mod posé à la main : aucun zip ne le livre
+HJ = os.path.join(BASE, "hors_jeu", "UserSettings.json")   # réglages du jeu lui-même, hors de son dossier : jamais ceux du poste
+os.makedirs(os.path.dirname(HJ), exist_ok=True)
+open(HJ, "w").write("graphismes 1")
+rs("config", "--fixe", json.dumps({"sauvegarde_hors_jeu": [HJ]}))
 s = rs("sauvegarde", "--cree")
 dans = lambda rel: os.path.isfile(os.path.join(s["cree"]["chemin"], rel.replace("/", os.sep)))
 check("sauvegarde : le réglage livré puis changé et le fichier écrit en jeu sont copiés ; ni code, ni archive, ni cache, ni fichier vide",
       dans(CR + "settings.json") and dans("r6/storages/regle/etat.json") and not dans(CR + "init.lua") and not dans(A + "gros.archive")
       and not dans("r6/cache/modded/final.redscripts") and not dans("r6/storages/regle/vide.json") and s["cree"]["fichiers"] >= 2, str(s)[:400])
+check("sauvegarde : ce qu'un mod écrit dans son dossier est pris sans motif, ses journaux non ; un réglage resté celui du zip n'est pas copié",
+      dans(CR + "etat_du_mod.dat") and dans(FANTOME) and not dans(CR + "regle.log") and not dans(CR + "logs/hier.txt")
+      and not dans(CR + "config.lua") and s["cree"]["identiques"] >= 1 and s["cree"]["modifies"] >= 1 and s["cree"]["ecrits"] >= 3, str(s["cree"]))
+check("sauvegarde : le fichier hors du dossier du jeu est copié avec elle",
+      s["cree"]["hors_jeu"] == 1 and open(os.path.join(s["cree"]["chemin"], "_hors_jeu", "0_UserSettings.json")).read() == "graphismes 1", str(s["cree"]))
 l = rs("sauvegarde")
 check("la sauvegarde est listée, avec sa date, son nombre de fichiers et son poids",
       l["sauvegardes"][0]["nom"] == s["cree"]["nom"] and l["sauvegardes"][0]["octets"] > 0 and l["sauvegardes"][0]["cree"], str(l)[:300])
+s2 = rs("sauvegarde", "--cree")
+check("relancée sans que rien ait changé : aucune copie de plus, la précédente est nommée",
+      s2["cree"] is None and s2["identique"]["nom"] == s["cree"]["nom"] and len(s2["sauvegardes"]) == len(l["sauvegardes"]), str(s2)[:300])
 put(CR + "settings.json", "autre")
 os.remove(os.path.join(JEU, "r6", "storages", "regle", "etat.json"))
+open(HJ, "w").write("graphismes 2")
+shutil.rmtree(os.path.dirname(os.path.join(JEU, FANTOME.replace("/", os.sep))))   # le mod sans zip n'est plus dans le jeu
 d = rs("sauvegarde", "--restaure", "--nom", s["cree"]["nom"])
 check("aperçu d'une restauration : un différent, un absent, rien d'écrit",
       [x.lower() for x in d["changes"]] == [CR + "settings.json"] and d["absents"] == ["r6/storages/regle/etat.json"]
       and d["restaure"] is False and get(CR + "settings.json") == "autre", str(d)[:400])
+check("aperçu : le réglage d'un mod absent du jeu est dit à part, le fichier hors du jeu est dit différent",
+      d["sans_mod"] == [FANTOME] and [h["etat"] for h in d["hors_jeu"]] == ["different"], str(d)[:600])
 d = rs("sauvegarde", "--restaure", "--nom", s["cree"]["nom"], "--go", "--vrai-jeu")
 check("restauration : les deux réglages reviennent, celui d'avant est copié dans les sauvegardes",
       d["restaure"] and get(CR + "settings.json") == "choisi" and get("r6/storages/regle/etat.json") == "ecrit en jeu"
       and open(os.path.join(d["copies"], "reglages", *CR.split("/")[:-1], "settings.json")).read() == "autre", str(d)[:400])
+check("restauration : rien n'est remis dans le dossier d'un mod absent, ni hors du jeu sans le demander",
+      get(FANTOME) is None and open(HJ).read() == "graphismes 2" and d["hors_jeu_remis"] == 0, str(d)[:400])
 d = rs("sauvegarde", "--restaure", "--go", "--vrai-jeu")
 check("relancée sans nom (la plus récente) : plus rien à remettre", d["restaure"] is False and not d["changes"] and not d["absents"], str(d)[:300])
+d = rs("sauvegarde", "--restaure", "--go", "--vrai-jeu", "--hors-jeu")
+check("--hors-jeu : le fichier hors du dossier du jeu revient, celui d'avant est copié",
+      d["restaure"] and d["hors_jeu_remis"] == 1 and open(HJ).read() == "graphismes 1"
+      and open(os.path.join(d["copies"], "_hors_jeu", "0_UserSettings.json")).read() == "graphismes 2", str(d)[:400])
 check("sauvegarde inconnue : refusée", "inconnue" in str(rs("sauvegarde", "--restaure", "--nom", "_reglages_1999", ok=False)))
 g = rs("journal", "--geste", "reglages")
-check("historique : la sauvegarde et la restauration y sont", [e["sens"] for e in g["entrees"]] == ["restaure", "sauve"], str(g)[:300])
+check("historique : la sauvegarde et les restaurations y sont", [e["sens"] for e in g["entrees"]] == ["restaure", "restaure", "sauve"], str(g)[:300])
+rs("config", "--fixe", json.dumps({"sauvegarde_auto": True}))
+put(CR + "settings.json", "regle encore")
+rs("bascule", "off", "--profil", "m", "--mod", "9_Sauve/Regle")
+rs("applique", "--profil", "m", "--go", "--vrai-jeu")
+l2 = rs("sauvegarde")
+check("sauvegarde avant « Appliquer » : une sauvegarde de plus, faite avant l'écriture, avec le réglage du moment",
+      len(l2["sauvegardes"]) == len(l["sauvegardes"]) + 1
+      and open(os.path.join(l2["sauvegardes"][0]["chemin"], *(CR + "settings.json").split("/"))).read() == "regle encore", str(l2)[:300])
+rs("bascule", "on", "--profil", "m", "--mod", "9_Sauve/Regle")
+rs("applique", "--profil", "m", "--go", "--vrai-jeu")
+check("« Appliquer » suivant, réglages inchangés : aucune copie de plus", len(rs("sauvegarde")["sauvegardes"]) == len(l2["sauvegardes"]))
+check("config --fixe : sauvegarde_auto veut un booléen, un chemin hors du jeu relatif est refusé",
+      "true ou false" in str(rs("config", "--fixe", json.dumps({"sauvegarde_auto": "oui"}), ok=False))
+      and "relatif" in str(rs("config", "--fixe", json.dumps({"sauvegarde_hors_jeu": ["UserSettings.json"]}), ok=False)))
+rs("config", "--fixe", json.dumps({"sauvegarde_auto": False}))
 c = rs("plan", "--profil", "m")["compte"]
 check("le plan ne veut rien défaire : le réglage restauré reste « modifié en jeu », gardé",
       c["pose"] == c["remplace"] == c["retire"] == 0 and c["garde_modifie"] >= 1, str(c))
@@ -1090,7 +1133,7 @@ if MAGASIN:
     g2 = rs("magasin", "--profil", "m")
     orphelin = next((x for x in g2["sans_mod"] if x["arbre"] == "9_Sauve/Regle-5151-1-0-1700000000"), None)
     check("mod coupé : son arbre est dit sans mod actif, avec son poids ; deux liens de moins dans le jeu (archive et code)",
-          bool(orphelin) and orphelin["octets"] >= 5000 and orphelin["fichiers"] == 3 and g2["jeu"]["lies"] == g["jeu"]["lies"] - 2
+          bool(orphelin) and orphelin["octets"] >= 5000 and orphelin["fichiers"] == 4 and g2["jeu"]["lies"] == g["jeu"]["lies"] - 2
           and g2["octets_sans_mod"] >= 5000, str((orphelin, g["jeu"], g2["jeu"])))
     pv = rs("purge", "--profil", "m")
     check("purge sans --go : dit le poids, ne supprime rien", pv["supprimes"] is False and pv["octets"] >= 5000 and os.path.isdir(orphelin["chemin"]), str(pv)[:200])

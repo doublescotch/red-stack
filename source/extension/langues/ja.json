@@ -1058,7 +1058,6 @@
  "Motifs": "パターン",
  "Exemple : <code>bin/x64/reshade-shaders/*</code>. L'effet vient au prochain « Appliquer ».": "例: <code>bin/x64/reshade-shaders/*</code>。次の「適用」から有効になります。",
  "Avant d'appliquer": "適用の前に",
- "Commande lancée avant toute écriture du jeu, par exemple votre sauvegarde de réglages. Si elle échoue, rien n'est écrit.": "ゲームへの書き込みの前に実行するコマンド (例: 設定のバックアップ)。失敗した場合は何も書き込まれません。",
  "Un argument par ligne, le programme en premier ; vide = aucune commande.": "1 行に 1 つの引数、最初はプログラム。空欄 = コマンドなし。",
  "Commande": "コマンド",
  "Dossiers exclus": "除外するフォルダー",
@@ -1773,7 +1772,6 @@
  "Cette vue est verrouillée jusqu'à la fin (l'arrêt se demande dans la notification de VS Code) ; le reste de Red Stack reste utilisable : liste des mods, conflits, aperçu du plan.": "このビューは終了するまでロックされます (停止は VS Code の通知から行います)。Red Stack の他の部分は引き続き使えます: MOD 一覧、競合、プランのプレビュー。",
  "Chaque zip nommé à la forme du site Nexus est comparé aux fichiers publiés de son mod. La nouvelle version prend la place de l'ancienne, qui part dans le dossier des retirés de sa pile ; le profil suit seul, il reste à lire l'aperçu du plan et à appliquer.": "Nexus サイトの形式で名前が付いた各 zip を、その MOD の公開ファイルと比較します。新しいバージョンが旧バージョンと入れ替わり、旧バージョンはスタックの除去済みフォルダーへ移ります。プロファイルは自動で追従するので、あとはプランのプレビューを確認して適用するだけです。",
  "Fichiers livrés par un mod puis réécrits par lui ou par vous : copiés dans le jeu au lieu d'être liés, donc gardés quand le mod est coupé, remis ou mis à jour. Motifs sur le chemin dans le jeu, un par ligne ; <code>*</code> traverse les dossiers.": "MOD が提供し、その後 MOD 自身またはあなたが書き直すファイル: リンクではなくゲームにコピーされるため、MOD を無効化、再インストール、更新しても保持されます。ゲーム内のパスに対するパターン (1 行に 1 つ)。<code>*</code> はフォルダーをまたぎます。",
- "Copie datée des réglages des mods présents dans le jeu, qu'un zip les ait livrés ou que le jeu les ait écrits (motifs ci-dessus ; ni caches, ni journaux, ni fichiers vides). Elle va dans le dossier des sauvegardes. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "ゲーム内にある MOD の設定を日付付きでコピーします。zip が提供したものも、ゲームが書き込んだものも対象です (上記のパターン。キャッシュ、ログ、空のファイルは除く)。コピーはバックアップ フォルダーに保存されます。復元では、異なるファイルや欠けているファイルを、ゲームを終了した状態で戻します。現在のファイルは先にコピーされます。",
  "Copie du jeu sans ses archives, à créer de préférence sur un jeu vierge. Elle permet de contrôler le socle (exécutables, bibliothèques, scripts) et de le remettre si le lanceur force une mise à jour. Son dossier se règle plus haut.": "アーカイブを除いたゲームのコピーで、できればクリーンなゲームで作成してください。これでゲーム本体 (実行ファイル、ライブラリ、スクリプト) を検査でき、ランチャーが強制アップデートした場合に元に戻せます。フォルダーは上で設定します。",
  "chercher une ressource, lister une archive, extraire, exporter une texture ou un mesh, lire un fichier en JSON, le retoucher, importer, packer un dossier, construire un projet. Il n'écrit que dans l'atelier ci-dessous, jamais dans le jeu ni dans le dépôt, refuse un motif qui prendrait tout et compte les fichiers avant d'extraire. Sans CLI ni atelier, il ne fait rien. À déclarer une fois, après « Enregistrer » :": "リソースの検索、アーカイブの一覧表示、展開、テクスチャやメッシュのエクスポート、ファイルの JSON での読み取りと編集、インポート、フォルダーのパック、プロジェクトのビルド。書き込むのは下の作業フォルダーだけで、ゲームやリポジトリには決して書き込みません。すべてに一致するパターンは拒否し、展開の前にファイル数を数えます。CLI と作業フォルダーがなければ何もしません。「保存」の後に一度だけ登録します:",
  "Liens <code>nxm://</code> : le bouton « Mod manager download » de Nexus peut envoyer le fichier droit dans Red Stack, qui met à jour le zip du même mod ou range un mod nouveau dans les arrivages de la pile choisie (votre clé d'API Nexus est demandée).": "<code>nxm://</code> リンク: Nexus の「Mod manager download」ボタンで、ファイルを直接 Red Stack に送ることができます。Red Stack は同じ MOD の zip を更新するか、新しい MOD を選択したスタックの新着に格納します (Nexus API キーが必要です)。",
@@ -2311,5 +2309,47 @@
  "Sobre : boutons et étiquettes arrondis": "シンプル：丸みのあるボタンとラベル",
  "Aspect de la page": "ページの外観",
  "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "変わるのは形だけで、色は VS Code のテーマのままです。",
- "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code の設定 <code>redStack.aspect</code>)"
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code の設定 <code>redStack.aspect</code>)",
+ "Réglages inchangés depuis la sauvegarde {0} : rien copié.": "バックアップ {0} 以降、設定に変更はありません: 何もコピーしていません。",
+ "Copie datée de ce que les zips ne savent pas rendre : un réglage livré par un zip puis modifié, et tout fichier qu'un mod a écrit en jouant, dans son dossier ou sous un motif ci-dessus. Un fichier identique à celui de son zip n'est pas copié : la pose le rend. Ni caches, ni journaux, ni fichiers vides.": "zip からは戻せないものの日付付きコピーです: zip が提供し、その後変更された設定と、mod がプレイ中に自分のフォルダーまたは上記パターンの下に書き込んだすべてのファイル。zip のものと同一のファイルはコピーしません (インストールで戻ります)。キャッシュ、ログ、空のファイルは含みません。",
+ "Elle va dans le dossier des sauvegardes ; rien n'est copié quand rien n'a changé depuis la précédente. Restaurer remet les fichiers différents ou absents, jeu fermé ; ceux d'aujourd'hui sont copiés avant.": "バックアップフォルダーに保存されます。前回から何も変わっていなければ何もコピーしません。復元は、ゲームを閉じた状態で、異なるファイルや存在しないファイルを戻します。現在のファイルは先にコピーされます。",
+ "Avant « Appliquer »": "「適用」 の前",
+ "Sauvegarder les réglages avant toute écriture du jeu": "ゲームへの書き込みの前に設定をバックアップする",
+ "À ne pas prendre": "含めないもの",
+ "Motifs sur le chemin dans le jeu, un par ligne, pour écarter ce qu'un mod écrit et qui n'est pas un réglage.": "ゲーム内のパスに対するパターン (1 行に 1 つ)。mod が書き込むが設定ではないものを除外します。",
+ "Hors du dossier du jeu": "ゲームフォルダーの外",
+ "Chemins complets, un par ligne, copiés avec chaque sauvegarde et remis seulement si vous le choisissez à la restauration. Vide = les réglages du jeu lui-même :": "完全なパス (1 行に 1 つ)。バックアップのたびにコピーされ、復元時に選択した場合のみ戻します。空 = ゲーム自体の設定:",
+ "Commande à vous, lancée avant toute écriture du jeu. Si elle échoue, rien n'est écrit.": "ゲームへの書き込みの前に実行される、ユーザー独自のコマンドです。失敗した場合は何も書き込みません。",
+ "Réglages sauvegardés avant d'écrire : {0}": "書き込みの前に設定をバックアップしました: {0}",
+ "\nLes réglages des mods sont ceux de la sauvegarde ; `--hors-jeu` remet aussi les fichiers hors du dossier du jeu.": "\nmod の設定はバックアップと同じです。`--hors-jeu` はゲームフォルダー外のファイルも戻します。",
+ "  hors du dossier du jeu, différent ou absent : {0}": "  ゲームフォルダー外、異なるか存在しない: {0}",
+ "  ! mod absent du jeu, pas remis : {0}": "  ! mod がゲームにないため戻しません: {0}",
+ "Restaurer {n} fichier, réglages du jeu compris": {
+  "other": "{n} 個のファイルを復元 (ゲーム自体の設定を含む)"
+ },
+ "{n} fichier hors du dossier du jeu": {
+  "other": "ゲームフォルダー外のファイル {n} 個"
+ },
+ "{n} motif écarté d'office": {
+  "other": "常に除外されるパターン {n} 個"
+ },
+ "{n} écrit en jeu": {
+  "other": "ゲーム中に書き込まれたもの {n} 個"
+ },
+ "{n} livré par un zip puis modifié": {
+  "other": "zip が提供し、その後変更されたもの {n} 個"
+ },
+ "{n} hors du dossier du jeu": {
+  "other": "ゲームフォルダー外 {n} 個"
+ },
+ "{n} fichier hors du dossier du jeu, différent ou absent : remis seulement si vous le choisissez": {
+  "other": "ゲームフォルダー外のファイル {n} 個が異なるか存在しません: 選択した場合のみ戻します"
+ },
+ "{n} fichier d'un mod absent du jeu : pas remis": {
+  "other": "ゲームにない mod のファイル {n} 個: 戻しません"
+ },
+ "\n  {n} réglage identique à celui de son zip : non copié, la pose le rend": {
+  "other": "\n  {n} 個の設定は zip のものと同一です: コピーしません (インストールで戻ります)"
+ },
+ "config --fixe : sauvegarde_auto = true ou false": "config --fixe: sauvegarde_auto = true または false"
 }

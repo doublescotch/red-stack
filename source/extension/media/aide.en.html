@@ -440,14 +440,18 @@
 <p>Patterns of the settings files. A file that matches one is <b>copied</b> instead of being linked: what you set in game does not damage the tree of the mod and survives its update. The first reading of the game adds on its own what it finds modified.</p>
 <h3>Settings backups</h3>
 <ul>
-<li><b class="b">Back up now</b>: a dated copy of all the settings of the mods present in the game, shipped by a zip or written in game.</li>
+<li><b class="b">Back up now</b>: a dated copy of what the zips cannot give back. Two kinds of files: a setting shipped by a zip then changed, and any file a mod wrote while you played, in its own folder (Cyber Engine Tweaks mods, RED4ext plugins) or under a settings pattern. Nothing is copied when nothing has changed since the previous backup.</li>
+<li>What is left out: a file identical to the one in its zip (installing gives it back, so a mod's code named <code>config.lua</code> is not taken for a setting), logs, caches, measurement captures, empty files. The backup recognises noise by its name: check what it took with <b class="b">Show</b>, and rule out the rest in “Not to take”.</li>
+<li><b>Before “Apply”</b>: a checkbox; a backup is then made before any writing of the game.</li>
+<li><b>Not to take</b>: your patterns, one per line, to rule out what a mod writes that is not a setting.</li>
+<li><b>Outside the game folder</b>: full paths copied with every backup; by default, the game's own settings (<code>UserSettings.json</code>). They are put back only if you choose so when restoring.</li>
 <li><b class="b">Compare with the game</b>: what has changed since that backup.</li>
-<li><b class="b">Restore…</b>: puts back the files that differ or are missing, with the game closed; today's files are copied first.</li>
+<li><b class="b">Restore…</b>: puts back the files that differ or are missing, with the game closed; today's files are copied first. The setting of a mod whose folder is no longer in the game is not put back: install the mod first.</li>
 </ul>
 <h3>Outside Red Stack</h3>
 <p>The territory of a third-party installer (ReShade installs its shaders itself). Under these patterns, a file that is present and that Red Stack did not install is never linked, replaced or removed.</p>
 <h3>Before applying</h3>
-<p>A command run before any writing of the game (your own backup, for example). If it fails, nothing is written.</p>
+<p>A command of yours, run before any writing of the game. If it fails, nothing is written. To back up the settings, the “Before “Apply”” checkbox of the backups is enough.</p>
 <h3>Game reference</h3>
 <ul>
 <li><b class="b">Create the reference…</b> copies the game without its archives (executables, libraries, base scripts). The files installed by Red Stack are left out of the copy: no need to empty the game first.</li>

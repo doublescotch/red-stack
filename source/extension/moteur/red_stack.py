@@ -52,7 +52,8 @@ pose et retire directement depuis les zips. Un PROFIL dit, par zip, s'il est act
   python -I red_stack.py convention --range --cle ARRIVAGE --de ZIP [--nom NOM] [--go]   un zip téléchargé à la main prend la
                                                                place du zip qu'il met à jour (aucune clé d'API)
   `plan --json` porte une `empreinte` ; `applique --go --si-plan EMPREINTE` refuse si le plan a changé depuis l'aperçu.
-  config.json `avant_applique` : commande (liste) lancée avant d'écrire le vrai jeu, ex. la sauvegarde des réglages.
+  config.json `avant_applique` : commande (liste) lancée avant d'écrire le vrai jeu.
+  config.json `sauvegarde_auto` : true = sauvegarde des réglages avant d'écrire le vrai jeu (rien copié si rien n'a changé).
   Options communes : --json, --jeu <racine> (banc), --depot <racine>, --vrai-jeu (exigé pour écrire le vrai jeu),
   --force (remplace aussi les fichiers modifiés en jeu ou inconnus, après copie dans le dossier des sauvegardes, `_red_stack_<date>`).
   --remplace DEST (répétable) : ne remplace que CE fichier présent et pas posé par l'outil, avec la même copie de sauvegarde.
@@ -1022,28 +1023,118 @@ def arbres_sans_mod(store, index, prof):
     return [p for _, _, p in arbres_du_magasin(store) if os.path.normcase(p) not in keep]
 
 
-# Sauvegarde des réglages : copie datée des fichiers de réglages du jeu (motifs REGLAGES + ceux de l'utilisateur), qu'un
-# mod les ait livrés ou que le jeu les ait écrits. Jamais pris : les caches (recalculés au lancement), le socle du jeu,
-# les journaux, les fichiers vides, le territoire d'un installateur tiers. Un dossier par sauvegarde dans le dossier des
-# sauvegardes, avec son manifeste (taille et CRC de chaque copie).
+# Sauvegarde des réglages : copie datée de ce que les zips du dépôt ne savent pas rendre. Deux natures (codes du manifeste) :
+#   `modifie` : un réglage (motifs REGLAGES + ceux de l'utilisateur) livré par un zip, et qui n'est plus celui d'aucun zip ;
+#   `ecrit`   : un fichier qu'aucun zip du dépôt ne livre, dans le dossier d'un mod (SAUVE_MODS) ou sous un motif de réglage.
+# Un fichier identique à celui d'un zip n'est jamais copié : la pose le rend (c'est ainsi que le code Lua d'un mod, nommé
+# `config.lua`, n'est pas pris pour un réglage). Jamais pris non plus : les caches (recalculés au lancement), le socle du
+# jeu, les journaux, les captures de mesure, les fichiers vides, le territoire d'un installateur tiers, et les motifs que
+# l'utilisateur écarte (config.json `sauvegarde_exclus`). S'y ajoutent des fichiers hors du dossier du jeu (les réglages du
+# jeu lui-même), jamais remis sans qu'on le demande. Un dossier par sauvegarde, avec son manifeste (taille et CRC de chaque
+# copie) ; rien n'est copié quand tout est identique à la sauvegarde précédente.
 SAUVE_MARK = "red_stack_reglages.json"
 SAUVE_PREFIXE = "_reglages_"
+SAUVE_HORS = "_hors_jeu"                             # dans une sauvegarde : les copies des fichiers hors du dossier du jeu
 SAUVE_EXCLUS = ["r6/cache/*", "engine/config/base/*", "engine/config/platform/*", "archive/pc/content/*", "archive/pc/ep1/*",
-                "*.log", "*.bak", "*.tmp"]
+                "*.log", "*.bak", "*.tmp",
+                "*.log.*", "*_log.txt", "*-log.txt", "*/log.txt", "*.jsonl", "*/logs/*", "*/log/*",      # journaux
+                "*.cache", "*/cache.json", "*/cache/*", "*/caches/*", "*.cached.json", "*.defaults.json",  # recalculés
+                "*/captures/*", "*/crashes/*", "*/dumps/*", "*.dmp", "*.lock", "*.running", "*.pid",       # mesures, plantages, verrous
+                "*/language/*", "*.exe", "*.dll", "*.asi", "*.pdb"]                                        # modèles de langue, binaires
+SAUVE_MODS = [_CET + "mods/*/*", "red4ext/plugins/*/*"]   # le dossier d'un mod : ce qu'il y écrit en jouant est son état
+SAUVE_HORS_JEU = [os.path.join("%LOCALAPPDATA%", "CD Projekt Red", "Cyberpunk 2077", f) for f in ("UserSettings.json", "HDRUserSettings.json")]
 
 
-def reglages_du_jeu(jeu, store):
-    exclu = lambda d: any(fnmatch.fnmatchcase(d, p) for p in SAUVE_EXCLUS)
-    out = []
+def livres_du_depot(index):
+    """destination minuscule -> {(crc, taille)} de tout ce qu'un zip du dépôt livre là, actif ou non"""
+    out = {}
+    for mod in index.values():
+        for e in mod["entrees"]:
+            if e.get("d"):
+                out.setdefault(e["d"].lower(), set()).add((e["c"], e["s"]))
+    return out
+
+
+def reglages_du_jeu(jeu, store, livres, exclus=()):
+    """([(destination, nature)], identiques) : ce qu'une sauvegarde prend, et le nombre de réglages laissés parce qu'un zip
+    du dépôt porte le même fichier."""
+    rx_exclu = re.compile("|".join(fnmatch.translate(p.lower().replace("\\", "/")) for p in list(SAUVE_EXCLUS) + list(exclus)))
+    rx_mod = re.compile("|".join(fnmatch.translate(p) for p in SAUVE_MODS))
+    out, identiques = [], 0
     for top in ROOTS:
         for base, dirs, files in os.walk(os.path.join(jeu.root, top)):
             rel = os.path.relpath(base, jeu.root).replace(os.sep, "/")
-            dirs[:] = [x for x in dirs if not exclu(f"{rel}/{x}/_".lower())]
+            dirs[:] = [x for x in dirs if not rx_exclu.match(f"{rel}/{x}/_".lower())]
             for f in files:
                 dest = rel + "/" + f
-                if store.est_reglage(dest) and not exclu(dest.lower()) and not (HORS and est_hors(dest)) and jeu.size(dest):
-                    out.append(dest)
-    return sorted(out, key=str.lower)
+                dl = dest.lower()
+                if rx_exclu.match(dl) or (HORS and est_hors(dest)) or not jeu.size(dest):
+                    continue
+                if dl in livres:
+                    if not store.est_reglage(dest):  # fichier lié à l'arbre du mod : une retouche, tenue par le magasin
+                        continue
+                    if (jeu.crc(dest), jeu.size(dest)) in livres[dl]:
+                        identiques += 1
+                    else:
+                        out.append((dest, "modifie"))
+                elif store.est_reglage(dest) or rx_mod.match(dl):
+                    out.append((dest, "ecrit"))
+    return sorted(out, key=lambda x: x[0].lower()), identiques
+
+
+def hors_jeu_de(conf):
+    """fichiers de réglages hors du dossier du jeu : chemins complets, variables d'environnement résolues"""
+    return [os.path.abspath(os.path.expandvars(p)) for p in (conf.get("sauvegarde_hors_jeu") or SAUVE_HORS_JEU)]
+
+
+def dossier_du_mod(dest):
+    """le dossier du mod qui tient ce fichier (`…/cyber_engine_tweaks/mods/<mod>`, `red4ext/plugins/<mod>`), ou None"""
+    p = dest.split("/")
+    low = [x.lower() for x in p]
+    if low[:5] == _CET.split("/")[:4] + ["mods"] and len(p) > 6:
+        return "/".join(p[:6])
+    if low[:2] == ["red4ext", "plugins"] and len(p) > 3:
+        return "/".join(p[:3])
+    return None
+
+
+def sauve_reglages(conf, jeu, store, index, racine, nom_jeu, lance):
+    """fait une sauvegarde des réglages. Rend (dossier créé ou None, nom de la sauvegarde identique ou None, identiques
+    laissés aux zips). Rien n'est copié quand la dernière sauvegarde porte déjà exactement ces fichiers."""
+    liste, identiques = reglages_du_jeu(jeu, store, livres_du_depot(index), conf.get("sauvegarde_exclus", []))
+    hors = [p for p in hors_jeu_de(conf) if os.path.isfile(p) and os.path.getsize(p)]
+    if not liste and not hors:
+        sys.exit(T("Aucun fichier de réglages dans le jeu : rien à sauvegarder."))
+    vu = {rel.lower(): [jeu.size(rel), jeu.crc(rel)] for rel, _ in liste}
+    vu_hors = {os.path.normcase(p): [os.path.getsize(p), crc_fichier(p)] for p in hors}
+    jeu.save()
+    der = next(iter(sauvegardes_reglages(racine)), None)
+    if der:
+        try:
+            m = json.load(open(os.path.join(der["chemin"], SAUVE_MARK), encoding="utf-8"))
+        except (OSError, ValueError):
+            m = {}
+        if ({k.lower(): v for k, v in m.get("fichiers", {}).items()} == vu
+                and {os.path.normcase(h["chemin"]): [h["taille"], h["crc"]] for h in m.get("hors_jeu", {}).values()} == vu_hors):
+            return None, der["nom"], identiques
+    dossier = os.path.join(racine, SAUVE_PREFIXE + datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S"))
+    files, natures, dehors = {}, {}, {}
+    for rel, nature in liste:
+        cible = Magasin.lp(os.path.join(dossier, rel.replace("/", os.sep)))
+        os.makedirs(os.path.dirname(cible), exist_ok=True)
+        shutil.copy2(jeu.path(rel), cible)
+        files[rel] = [os.path.getsize(cible), crc_fichier(cible)]   # relu sur la COPIE : c'est elle qu'on restaurera
+        natures[rel] = nature
+    for i, p in enumerate(hors):
+        nom = f"{i}_{os.path.basename(p)}"
+        cible = Magasin.lp(os.path.join(dossier, SAUVE_HORS, nom))
+        os.makedirs(os.path.dirname(cible), exist_ok=True)
+        shutil.copy2(p, cible)
+        dehors[nom] = {"chemin": p, "taille": os.path.getsize(cible), "crc": crc_fichier(cible)}
+    json.dump({"cree": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "jeu": nom_jeu, "jeu_lance": lance, "fichiers": files,
+               "natures": natures, "identiques": identiques, "hors_jeu": dehors},
+              open(os.path.join(dossier, SAUVE_MARK), "w", encoding="utf-8"), ensure_ascii=False)
+    return dossier, None, identiques
 
 
 def crc_fichier(path):
@@ -1064,9 +1155,13 @@ def sauvegardes_reglages(racine):
                 m = json.load(open(mark, encoding="utf-8"))
             except ValueError:
                 continue
+            nat = collections.Counter(m.get("natures", {}).values())
             rows.append({"nom": d, "cree": m.get("cree", ""), "fichiers": len(m.get("fichiers", {})),
                          "octets": sum(v[0] for v in m.get("fichiers", {}).values()), "chemin": os.path.join(racine, d),
-                         "jeu_lance": bool(m.get("jeu_lance"))})
+                         "jeu_lance": bool(m.get("jeu_lance")),
+                         # d'avant la 1.9.0 (manifeste sans natures) : None, la sauvegarde prenait aussi les fichiers des zips
+                         "ecrits": nat["ecrit"] if "natures" in m else None, "modifies": nat["modifie"] if "natures" in m else None,
+                         "identiques": m.get("identiques"), "hors_jeu": len(m.get("hors_jeu", {}))})
     return rows
 
 
@@ -3205,6 +3300,21 @@ def conf_fixe(conf, neuf):
         elif k == "avant_applique":
             liste(k, v)
             conf[k] = [x for x in v if x.strip()]
+        elif k == "sauvegarde_auto":                 # sauvegarde des réglages avant toute écriture du jeu par « Appliquer »
+            if not isinstance(v, bool):
+                sys.exit(T("config --fixe : sauvegarde_auto = true ou false"))
+            conf[k] = v
+        elif k == "sauvegarde_exclus":               # motifs que la sauvegarde des réglages ne prend pas
+            liste(k, v)
+            conf[k] = propre(x.replace("\\", "/").strip("/").lower() for x in v)
+        elif k == "sauvegarde_hors_jeu":             # fichiers de réglages hors du dossier du jeu ; liste vide : ceux d'office
+            liste(k, v)
+            for x in propre(v):
+                if not os.path.isabs(os.path.expandvars(x)):
+                    sys.exit(T("config --fixe : {0} = un chemin complet, depuis la racine du disque (« {1} » est un chemin relatif)", k, x))
+            conf[k] = propre(v)
+            if not conf[k]:
+                conf.pop(k)
         elif k == "maj_ignores":                     # mods dont les mises à jour Nexus ne sont plus proposées (`modId|radical`)
             liste(k, v)
             conf[k] = sorted(propre(v))
@@ -3232,6 +3342,9 @@ def conf_view(conf, data, conf_path):
             "convention": {k: list(v) for k, v in CONV.items()}, "convention_defaut": CONVENTION,
             "reglages": conf["reglages"], "reglages_defaut": REGLAGES, "hors": conf["hors"],
             "reference_exclus": conf.get("reference_exclus", REF_EXCLUS), "avant_applique": conf.get("avant_applique", []),
+            "sauvegarde_auto": bool(conf.get("sauvegarde_auto")), "sauvegarde_exclus": conf.get("sauvegarde_exclus", []),
+            "sauvegarde_exclus_defaut": SAUVE_EXCLUS, "sauvegarde_hors_jeu": conf.get("sauvegarde_hors_jeu", []),
+            "sauvegarde_hors_jeu_defaut": SAUVE_HORS_JEU,
             "nouveaux_actifs": bool(conf.get("nouveaux_actifs")), "maj_ignores": conf.get("maj_ignores", []), "contenu": {**CONTENU, **conf.get("contenu", {})},
             "veille": veille(conf, data),
             "ecarts": ecarts_du_depot(conf["depot"]) if os.path.isdir(conf.get("depot") or "?") else None}
@@ -5465,6 +5578,7 @@ def main():
     ap.add_argument("--remplace", action="append", default=[], metavar="DEST",
                     help="plan, applique : remplace par le zip CE fichier présent que l'outil n'a pas posé (répétable ; l'ancien est copié dans les sauvegardes)")
     ap.add_argument("--vrai-jeu", action="store_true")
+    ap.add_argument("--hors-jeu", action="store_true", help="sauvegarde --restaure : remet aussi les fichiers hors du dossier du jeu (réglages du jeu lui-même)")
     ap.add_argument("--magasin", help="racine des arbres par mod (défaut : « <jeu> - Red Stack », à côté du jeu)")
     ap.add_argument("--sans-magasin", action="store_true", help="pose directe depuis les zips, sans arbre ni lien")
     ap.add_argument("--ajoute", help="reglage : motif à ne jamais lier (ex. bin/x64/plugins/cyber_engine_tweaks/mods/MonMod/etat.lua)")
@@ -5781,24 +5895,20 @@ def main():
         racine = conf.get("sauvegardes") or os.path.join(data, "sauvegardes")
         regle = store or Magasin(".", conf["reglages"])
         if a.cree:
-            lance = real and game_running()
-            dossier = os.path.join(racine, SAUVE_PREFIXE + datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S"))
-            files = {}
-            for rel in reglages_du_jeu(jeu, regle):
-                cible = Magasin.lp(os.path.join(dossier, rel.replace("/", os.sep)))
-                os.makedirs(os.path.dirname(cible), exist_ok=True)
-                shutil.copy2(jeu.path(rel), cible)
-                files[rel] = [os.path.getsize(cible), crc_fichier(cible)]   # relu sur la COPIE : c'est elle qu'on restaurera
-            if not files:
-                sys.exit(T("Aucun fichier de réglages dans le jeu : rien à sauvegarder."))
-            json.dump({"cree": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "jeu": a.jeu, "jeu_lance": lance, "fichiers": files},
-                      open(os.path.join(dossier, SAUVE_MARK), "w", encoding="utf-8"), ensure_ascii=False)
-            historise(data, "reglages", sens="sauve", de=dossier, fichiers=len(files))
+            dossier, pareil, laisses = sauve_reglages(conf, jeu, regle, index, racine, a.jeu, real and game_running())
+            if dossier:
+                historise(data, "reglages", sens="sauve", de=dossier, fichiers=len(json.load(open(os.path.join(dossier, SAUVE_MARK), encoding="utf-8"))["fichiers"]))
         rows = sauvegardes_reglages(racine)
         if a.cree:
             r = rows[0]
-            return out({"cree": r, "sauvegardes": rows, "dossier": racine},
+            if pareil:                               # tout est déjà dans la dernière sauvegarde : aucune copie de plus
+                return out({"cree": None, "identique": r, "sauvegardes": rows, "dossier": racine},
+                           T("Réglages inchangés depuis la sauvegarde {0} : rien copié.", r['nom']))
+            return out({"cree": r, "identique": None, "sauvegardes": rows, "dossier": racine},
                        T("Réglages sauvegardés : {0}\n  {1} fichiers, {2} Mo", r['chemin'], r['fichiers'], f"{r['octets'] / 1e6:.1f}")
+                       + "\n  " + T(", ").join([N(r["ecrits"], "{n} écrit en jeu", "{n} écrits en jeu"), N(r["modifies"], "{n} livré par un zip puis modifié", "{n} livrés par un zip puis modifiés"),
+                                                N(r["hors_jeu"], "{n} hors du dossier du jeu", "{n} hors du dossier du jeu")])
+                       + (N(laisses, "\n  {n} réglage identique à celui de son zip : non copié, la pose le rend", "\n  {n} réglages identiques à ceux de leur zip : non copiés, la pose les rend") if laisses else "")
                        + (T("\n  ! le jeu tournait : un fichier en cours d'écriture peut être incomplet") if r["jeu_lance"] else ""))
         if not a.restaure:
             return out({"sauvegardes": rows, "dossier": racine},
@@ -5808,20 +5918,39 @@ def main():
         if not r:
             sys.exit(T("sauvegarde --restaure : sauvegarde inconnue ({0}) ; `sauvegarde` les liste", a.nom or 'aucune'))
         m = json.load(open(os.path.join(r["chemin"], SAUVE_MARK), encoding="utf-8"))
-        absents, changes = [], []
+        absents, changes, sans_mod = [], [], []
         for rel, (size, crc) in m["fichiers"].items():
-            if jeu.size(rel) is None:
+            racine_mod = dossier_du_mod(rel)
+            if racine_mod and not os.path.isdir(jeu.path(racine_mod)):   # mod pas reposé (ou renommé) : son réglage resterait orphelin
+                sans_mod.append(rel)
+            elif jeu.size(rel) is None:
                 absents.append(rel)
             elif not jeu.same(rel, crc, size):
                 changes.append(rel)
         jeu.save()
+        dehors = []                                  # réglages du jeu lui-même, hors de son dossier : remis à la demande seulement
+        for nom, h in m.get("hors_jeu", {}).items():
+            etat = ("absent" if not os.path.isfile(h["chemin"]) else
+                    "identique" if [os.path.getsize(h["chemin"]), crc_fichier(h["chemin"])] == [h["taille"], h["crc"]] else "different")
+            dehors.append({"nom": nom, "chemin": h["chemin"], "etat": etat})
+        hors_todo = [h for h in dehors if h["etat"] != "identique"] if a.hors_jeu else []
         todo = absents + changes
-        fait = bool(a.go and todo)
+        fait = bool(a.go and (todo or hors_todo))
         if fait:
             if real and not a.vrai_jeu:
                 sys.exit(T("Cible = le vrai jeu : ajouter --vrai-jeu (jeu fermé)."))
             if real and game_running():
                 sys.exit(T("Le jeu tourne : le fermer d'abord."))
+            for h in hors_todo:
+                src = Magasin.lp(os.path.join(r["chemin"], SAUVE_HORS, h["nom"]))
+                if not os.path.isfile(src) or os.path.getsize(src) != m["hors_jeu"][h["nom"]]["taille"]:
+                    sys.exit(T("Sauvegarde abîmée, restauration arrêtée : {0}", h["nom"]))
+                if os.path.isfile(h["chemin"]):      # le fichier d'aujourd'hui : copié avant d'être remplacé
+                    b = os.path.join(stamp, SAUVE_HORS, h["nom"])
+                    os.makedirs(os.path.dirname(b), exist_ok=True)
+                    shutil.copy2(h["chemin"], b)
+                os.makedirs(os.path.dirname(h["chemin"]), exist_ok=True)
+                shutil.copy2(src, h["chemin"])
             for rel in todo:
                 src, target = Magasin.lp(os.path.join(r["chemin"], rel.replace("/", os.sep))), jeu.path(rel)
                 if not os.path.isfile(src) or os.path.getsize(src) != m["fichiers"][rel][0]:
@@ -5833,13 +5962,18 @@ def main():
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 drop(target)                         # jamais écrire à travers un lien vers le magasin
                 shutil.copy2(src, target)
-            historise(data, "reglages", sens="restaure", de=r["chemin"], fichiers=len(todo), sauvegarde=stamp if changes else None)
-        return out({"sauvegarde": r, "absents": absents, "changes": changes, "identiques": len(m["fichiers"]) - len(todo),
-                    "restaure": fait, "copies": stamp if fait and changes else None},
+            historise(data, "reglages", sens="restaure", de=r["chemin"], fichiers=len(todo) + len(hors_todo), sauvegarde=stamp if changes else None)
+        copies = fait and (changes or any(h["etat"] == "different" for h in hors_todo))
+        return out({"sauvegarde": r, "absents": absents, "changes": changes, "sans_mod": sans_mod,
+                    "identiques": len(m["fichiers"]) - len(todo) - len(sans_mod), "hors_jeu": dehors, "hors_jeu_remis": len(hors_todo) if fait else 0,
+                    "restaure": fait, "copies": stamp if copies else None},
                    T("Sauvegarde {0} du {1} : {2} fichiers ; dans le jeu aujourd'hui : {3}, {4}\n", r['nom'], r['cree'], len(m['fichiers']), N(len(changes), "{n} différent", "{n} différents"), N(len(absents), "{n} absent", "{n} absents"))
-                   + "\n".join([T("  ~ différent : {0}", x) for x in changes[:80]] + [f"  + absent : {x}" for x in absents[:80]])
-                   + (suite(N(len(todo), "\nRESTAURÉ : {n} fichier", "\nRESTAURÉ : {n} fichiers"), T("ceux d'avant copiés dans {0}", stamp) if changes else "") if fait
-                      else T("\nLes réglages du jeu sont ceux de la sauvegarde.") if not todo
+                   + "\n".join([T("  ~ différent : {0}", x) for x in changes[:80]] + [f"  + absent : {x}" for x in absents[:80]]
+                               + [T("  ! mod absent du jeu, pas remis : {0}", x) for x in sans_mod[:80]]
+                               + [T("  hors du dossier du jeu, différent ou absent : {0}", h["chemin"]) for h in dehors if h["etat"] != "identique"])
+                   + (suite(N(len(todo) + len(hors_todo), "\nRESTAURÉ : {n} fichier", "\nRESTAURÉ : {n} fichiers"), T("ceux d'avant copiés dans {0}", stamp) if copies else "") if fait
+                      else T("\nLes réglages du jeu sont ceux de la sauvegarde.") if not todo and not [h for h in dehors if h["etat"] != "identique"]
+                      else T("\nLes réglages des mods sont ceux de la sauvegarde ; `--hors-jeu` remet aussi les fichiers hors du dossier du jeu.") if not todo
                       else T("\nRien écrit : `sauvegarde --restaure --nom NOM --go` les remet (jeu fermé).")))
 
     def journal(ligne):
@@ -7111,6 +7245,12 @@ def main():
         sys.exit(T("Le jeu tourne : le fermer d'abord."))
     if a.si_plan and a.si_plan != mark:
         sys.exit(T("Le plan a changé depuis l'aperçu ({0} attendu, {1} à présent) : rien écrit, revoir l'aperçu.", a.si_plan, mark))
+    if real and conf.get("sauvegarde_auto") and any(counts[k] for k in ("pose", "remplace", "retire", "lie", "delie")):
+        racine = conf.get("sauvegardes") or os.path.join(data, "sauvegardes")   # les réglages d'abord : rien n'est encore écrit
+        dossier, pareil, _ = sauve_reglages(conf, jeu, store or Magasin(".", conf["reglages"]), index, racine, a.jeu, False)
+        if dossier:
+            historise(data, "reglages", sens="sauve", de=dossier, fichiers=len(json.load(open(os.path.join(dossier, SAUVE_MARK), encoding="utf-8"))["fichiers"]))
+        txt.append(T("Réglages sauvegardés avant d'écrire : {0}", dossier) if dossier else T("Réglages inchangés depuis la sauvegarde {0} : rien copié.", pareil))
     if real and conf.get("avant_applique") and any(counts[k] for k in ("pose", "remplace", "retire", "lie", "delie")):
         r = subprocess.run(conf["avant_applique"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode:
