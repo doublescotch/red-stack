@@ -148,7 +148,8 @@ AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfol
                    "objets": ["with no item owned", "Saves folder…", "Filter: mod or item", "Mod detail", "<b>Owned</b>", "Weapon attachments", "Equipment mods"], "detail": ["Pack options", "Show the zip", "Rename the content…"],
                    "plan": ["already in place", "Apply to the game…", "Plan of the profile", "mod disabled"], "arrivages": ["Wanted name", "Re-read Nexus", "File the update…"],
                    "maj": ["Zip of the repository", "New version", "free account", "Stop ignoring"], "fomod": ["Installer of “", "What the installer installs"],
-                   "telemetrie": ["What the numbers say", "Folders…", "Per stack"] + (["1% low", "Worst frame", "Scene"] if tele["mesures"] else ["No measurement found."]),
+                   "telemetrie": ["<b>Measured</b>", "<b>Estimated</b>", "What the numbers do not say", "Folders…", "Per stack", "Crashes and freezes"] + (["1% low", "Worst frame", "Scene", "With no box ticked"] if tele["mesures"] else ["No measurement found."]),
+                   "telemetrie_plantages": ["Verdict of the report"] if tele["plantages"] else ["No crash report read."],
                    "telemetrie_mods": ["ms / frame", "Other threads", "History: "] if TELE_RP else [],
                    "couts": ["ms / frame"] if TELE_RP else [],
                    "dependances": ["Here, the mods that the most active mods depend on", "Filter: mod…", "required by "],
@@ -397,14 +398,24 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                               "Ignorer l'installateur : piocher à la main", '<img src="data:image/png', "← Détail du mod"]),
                             # télémétrie : le fil des mesures par session ; puis la lecture par mod, l'historique du premier ouvert
                             ("telemetrie", "recoit({t:'telemetrie', data: D.tele});",
-                             ['<body class="analyse telemetrie conf"', 'data-tvue="mesures" class="on"', "Ce que les chiffres disent", "Dossiers…", 'data-ofen="regle"']
-                             + (['<table class="tele">', 'data-tlib="', "1 % bas", "Pire image", "Scène"] if tele["mesures"] else ["Aucune mesure trouvée."])),
+                             ['<body class="analyse telemetrie conf"', 'data-tvue="mesures" class="on"', "<b>Mesuré</b>", "<b>Estimé</b>", "Ce que les chiffres ne disent pas", "Dossiers…", 'data-ofen="regle"',
+                              '<button class="puce', 'data-tsrc="rp"', 'data-tsrc="pm"', 'data-tvue="plantages"']
+                             + (['<table class="tele">', 'data-tlib="', "1 % bas", "Pire image", "Scène", "Sans case cochée"] if tele["mesures"] else ["Aucune mesure trouvée."])
+                             + (['data-tcamp=""'] if tele["campagnes"] else [])),
+                            # la puce des rapports montre ce qu'elle compte : un rapport par ligne, ouvert au clic ; la puce d'une source filtre le fil
+                            ("telemetrie_plantages", "recoit({t:'telemetrie', data: D.tele});"
+                                                     "document.querySelector('.chiffres [data-tsrc=\"rp\"]').click();"
+                                                     "const filtre = document.querySelector('.chiffres [data-tsrc=\"rp\"]').classList.contains('on') && [...document.querySelectorAll('#conflits table.tele tbody td:nth-child(3)')].every((c) => c.textContent === 'Red Profiler');"
+                                                     "document.querySelector('.chiffres [data-tvue=\"plantages\"]').click();"
+                                                     "document.title = 'plantages ' + document.querySelectorAll('#conflits table.tele tbody tr').length + ' sur ' + D.tele.plantages.length + (filtre ? ' filtre ok' : ' filtre non');",
+                             ['<body class="analyse telemetrie conf"', 'data-tvue="plantages" class="on"', f"<title>plantages {len(tele['plantages'])} sur {len(tele['plantages'])} filtre ok</title>"]
+                             + (['data-ouvre="', "Verdict du rapport"] if tele["plantages"] else ["Aucun rapport de plantage lu."])),
                             ("telemetrie_mods", "recoit({t:'telemetrie', data: D.tele});"
                                                 "document.querySelector('[data-tvue=\"mods\"]').click();"
                                                 "const tm = document.querySelector('#conflits [data-tmod]'); if (tm) tm.click();"
                                                 "document.title = 'mods ' + (tm ? document.querySelectorAll('#conflits svg.courbe circle').length : 'sans capture');",
                              ['<body class="analyse telemetrie conf"', 'data-tvue="mods" class="on"']
-                             + (['<svg class="courbe"', "Historique : ", "Autres fils", "Lignes de Red Profiler : ", '<svg class="barre"'] if TELE_RP else ["<title>mods sans capture</title>"])),
+                             + (['<svg class="courbe"', "Historique : ", "Autres fils", "Lignes de Red Profiler : ", '<svg class="barre"', "≈ fps"] if TELE_RP else ["<title>mods sans capture</title>"])),
                             # la colonne « ms / image » de la liste : cochée, elle se montre, chaque coût ouvre l'historique du mod
                             ("couts", "const cc = document.getElementById('couts'); cc.checked = true; cc.dispatchEvent(new Event('change', {bubbles: true}));"
                                       "const ct = document.querySelector('#liste [data-tele]'); if (ct) ct.click();"
@@ -430,8 +441,8 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
             + "setTimeout(() => { recoit({t:'etat', data: D.etat, profils: D.profils}); recoit({t:'conflits', data: D.conflits}); " + suite + " }, 0); } }; }\n</script>\n")
     html = page.replace("<script nonce=\"banc\">\n(function () {", stub + "<script nonce=\"banc\">\n(function () {", 1)
     assert stub in html
-    if vue in ("plie_conflits", "conflits", "code", "objets", "objets_transfert", "telemetrie", "telemetrie_mods", "dependances", "chaine", "graphe", "ordre", "paires", "ressource", "puces", "identiques", "fichier"):   # l'onglet d'analyse : la même page, corps marqué par l'extension
-        html = html.replace("<body>", '<body class="analyse code">' if vue == "code" else '<body class="analyse objets">' if vue in ("objets", "objets_transfert") else '<body class="analyse dependances">' if vue in ("dependances", "chaine", "graphe") else '<body class="analyse telemetrie">' if vue in ("telemetrie", "telemetrie_mods") else '<body class="analyse">', 1)
+    if vue in ("plie_conflits", "conflits", "code", "objets", "objets_transfert", "telemetrie", "telemetrie_mods", "telemetrie_plantages", "dependances", "chaine", "graphe", "ordre", "paires", "ressource", "puces", "identiques", "fichier"):   # l'onglet d'analyse : la même page, corps marqué par l'extension
+        html = html.replace("<body>", '<body class="analyse code">' if vue == "code" else '<body class="analyse objets">' if vue in ("objets", "objets_transfert") else '<body class="analyse dependances">' if vue in ("dependances", "chaine", "graphe") else '<body class="analyse telemetrie">' if vue in ("telemetrie", "telemetrie_mods", "telemetrie_plantages") else '<body class="analyse">', 1)
     f = os.path.join(OUT, vue + ".html")
     open(f, "w", encoding="utf-8").write(html)
     url = "file:///" + f.replace("\\", "/").replace(" ", "%20")

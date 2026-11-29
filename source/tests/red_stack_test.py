@@ -2073,10 +2073,24 @@ check("mesures de la plus récente à la plus ancienne ; chaque capture dit qu'e
       [x["id"] for x in r["mesures"]] == [idc, ida, idb] and all(x["la"] for x in r["mesures"]), str([x["id"] for x in r["mesures"]]))
 e = rs("etat", "--profil", "t")["telemetrie"]
 check("`etat` : par zip, coût de sa dernière capture, date, moyenne et nombre de captures ; un mod d'archives n'a pas de ligne",
-      e["mesures"] == 3 and e["quand"] == m[idc]["fin"] and e["par"][TL] == [2.0, m[idc]["fin"], 2.0, 1]
-      and e["par"][TS] == [0.75, m[idc]["fin"], 0.75, 2] and TA not in e["par"], str(e))
+      e["mesures"] == 3 and e["quand"] == m[idc]["fin"]
+      and e["par"][TL] == [2.0, m[idc]["fin"], 2.0, 1, 50.0]
+      and e["par"][TS] == [0.75, m[idc]["fin"], 0.75, 2, 50.0] and TA not in e["par"], str(e))
+# une capture au format inattendu (colonne renommée par une mise à jour de Red Profiler) : pas une mesure, mais dite, pas tue
+idx = capture(maintenant + datetime.timedelta(hours=2, minutes=30), LIGNES)
+fx = os.path.join(RP, idx[3:], "mods.csv")
+bon = open(fx, encoding="utf-8").read()
+open(fx, "w", encoding="utf-8").write(bon.replace("main_ms", "main_thread_ms"))
+r = rs("telemetrie", "--profil", "t")
+check("capture au format inattendu : pas une mesure, comptée à part pour être dite à l'écran",
+      len(r["mesures"]) == 3 and r["sources"]["red_profiler"]["illisibles"] == 1 and r["sources"]["red_profiler"]["mesures"] == 3, str(r["sources"]))
+shutil.rmtree(os.path.join(RP, idx[3:]))
+check("la capture illisible effacée n'est plus comptée", rs("telemetrie", "--profil", "t")["sources"]["red_profiler"]["illisibles"] == 0)
 # PresentMon : deux versions de colonnes, un autre programme dans le même fichier, un CSV qui n'en est pas un
 os.makedirs(os.path.join(PM, "campagne"))
+refus = rs("config", "--fixe", json.dumps({"presentmon": os.path.join("relatif", "mesures")}), ok=False)
+check("réglages : un chemin relatif est refusé (il partirait du dossier courant du moteur), rien n'est écrit",
+      "relatif" in str(refus) and rs("config")["presentmon"] == "", str(refus))
 rs("config", "--fixe", json.dumps({"presentmon": PM}))
 with open(os.path.join(PM, "campagne", "run_a.csv"), "w", encoding="utf-8-sig", newline="") as f:
     w = csv.writer(f)
@@ -2120,6 +2134,27 @@ check("session : le lancement daté par RED4ext réunit ses mesures et son rappo
       and s0["plantages"][0]["vie"] == 1202, str(s0))
 check("sans lancement connu : rangée par jour et par config",
       all(not s["connue"] for s in r["sessions"][1:]) and any(s["debut"] == m[idb]["debut"][:10] and s["mesures"] == [idb] for s in r["sessions"]), str(r["sessions"][1:]))
+check("campagne : le premier sous-dossier du dossier réglé ; un fichier à sa racine et une capture Red Profiler n'en ont pas",
+      pa["campagne"] == "campagne" and pb2["campagne"] == "" and m[idc]["campagne"] == ""
+      and r["campagnes"] == [{"nom": "campagne", "mesures": 1, "debut": pa["debut"], "fin": pa["fin"]}], str(r["campagnes"]))
+rap = r["plantages"]
+check("rapports de plantage : la liste que la puce compte, chacun avec son fichier sur le disque ; celui de la session aussi",
+      len(rap) == 1 and rap[0]["la"] is True and os.path.isfile(rap[0]["chemin"]) and rap[0]["verdict"] == "Likely culprit: Lourd"
+      and s0["plantages"][0]["chemin"] == rap[0]["chemin"], str(rap))
+check("sources : un dossier réglé à la main est dit tel, un dossier d'office non",
+      r["sources"]["presentmon"]["regle"] is True and r["sources"]["red_profiler"]["regle"] is False, str(r["sources"]))
+# le dossier réglé change (une campagne seule, puis de nouveau la racine) : la même mesure, renommée, son libellé gardé
+rs("telemetrie", "--profil", "t", "--mesure", "pm:campagne/run_a.csv", "--nom", "pont")
+rs("config", "--fixe", json.dumps({"presentmon": os.path.join(PM, "campagne")}))
+r2 = rs("telemetrie", "--profil", "t")
+m2 = {x["id"]: x for x in r2["mesures"]}
+check("dossier réglé changé : la mesure suit sous son nouveau nom, libellé gardé, ni relue ni doublée",
+      "pm:run_a.csv" in m2 and "pm:campagne/run_a.csv" not in m2 and m2["pm:run_a.csv"]["libelle"] == "pont"
+      and r2["sources"]["presentmon"]["mesures"] == 2, str(sorted(m2)))
+rs("config", "--fixe", json.dumps({"presentmon": PM}))
+r2 = rs("telemetrie", "--profil", "t")
+check("retour à la racine : la mesure reprend son nom de campagne",
+      {x["id"] for x in r2["mesures"] if x["source"] == "pm"} == {"pm:campagne/run_a.csv", "pm:run_b.csv"}, str([x["id"] for x in r2["mesures"]]))
 rs("telemetrie", "--profil", "t", "--mesure", idc, "--nom", "  balcon de l'appartement  ")
 refus = rs("telemetrie", "--profil", "t", "--mesure", "rp:inconnue", "--nom", "x", ok=False)
 shutil.rmtree(os.path.join(RP, ida[3:]))

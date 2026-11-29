@@ -359,6 +359,7 @@ body:not(.avecms) #sonde td.ms, body:not(.avecms) #sonde th.ms { display: table-
 #conflits table.tele td.lib input { width: 100%; max-width: 520px; box-sizing: border-box; background: var(--champ); border: 1px solid var(--trait); border-radius: 3px; padding: 2px 6px; }
 #conflits table.tele td.trait, #conflits table.tele th.trait { width: 108px; padding: 0 4px; }
 #conflits table.tele td.du { color: var(--pale); }
+#conflits table.tele td.res { white-space: normal; min-width: 280px; }
 #conflits h4.session { margin: 12px 12px 2px; }
 #conflits h4.session small { color: var(--pale); font-weight: 400; margin-left: 4px; }
 svg.barre { width: 100px; height: 6px; vertical-align: middle; background: var(--trait); }
@@ -522,6 +523,10 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   // télémétrie : un temps en millisecondes (trois décimales sous la milliseconde), un nombre, une date « jour à heure »
   const msDit = (v) => { const n = v >= 10 ? 1 : v >= 1 ? 2 : 3; return (v || 0).toLocaleString(LANGUE, { minimumFractionDigits: n, maximumFractionDigits: n }); };
   const nbDit = (v, n) => (v || 0).toLocaleString(LANGUE, { minimumFractionDigits: n || 0, maximumFractionDigits: n || 0 });
+  // estimation : les fps qu'un temps de `ms` par image coûte quand l'image dure `image` ms (fps sans lui, moins fps avec lui).
+  // Un plafond : vrai seulement si ce temps retient l'image (processeur limitant) ; dit « ≈ » partout où il est montré.
+  const fpsPerdus = (ms, image) => (ms > 0 && image > ms ? 1000 / (image - ms) - 1000 / image : 0);
+  const fpsDit = (g) => (g >= 0.05 ? '−' + nbDit(g, 1) : '');
   const quandDit = (x) => { const [jour, heure] = String(x || '').slice(0, 16).split('T'); return heure ? T`${jour} à ${heure}` : jour; };
   function trie(lignes) {
     const f = CLE_TRI[E.tri.col];
@@ -639,7 +644,10 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       const pile = tous.filter((r) => !r.lieu), actifsPile = pile.filter((r) => r.actif).length;
       const etatCase = actifsPile === 0 ? '' : actifsPile === pile.length ? 'checked' : 'data-mi="1"';
       const coutPile = E.couts && tele ? pile.filter((r) => r.actif).reduce((a, r) => a + (cout(r) || [0])[0], 0) : 0;
-      const coutDit = coutPile ? `${msDit(coutPile)} ms · ` : '';   // scripts des mods actifs de la pile, par image
+      // scripts de la pile, par image : ses mods actifs, puis le dernier coût connu de ses mods coupés (une pile coupée garde ainsi un total)
+      const coutCoupes = E.couts && tele ? pile.filter((r) => !r.actif).reduce((a, r) => a + (cout(r) || [0])[0], 0) : 0;
+      const coutDit = coutPile || coutCoupes >= 0.0005 ? `<span title="${T`Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).`}">`
+        + [coutPile ? `${msDit(coutPile)} ms` : '', coutCoupes >= 0.0005 ? T`+${msDit(coutCoupes)} ms coupés` : ''].filter(Boolean).join(' ') + '</span> · ' : '';
       // filtres des zips rangés : la case de la pile coche ces zips pour un lot, elle ne touche jamais le profil
       const rangesVus = vus.filter(cochable), coches = rangesVus.filter((r) => E.lot.has(r.cle)).length;
       html.push(`<details class="pile" data-pile="${h(s)}"${E.plies.has(s) ? '' : ' open'}><summary>`
@@ -666,7 +674,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
           `<td class="nature">${(r.natures || []).map((x) => `<button class="nat ${x}${E.nature === x ? ' on' : ''}" data-nature="${x}" title="${T`${h(NATURE[x][1])} Clic : ne montrer que ces mods ; second clic : tous.`}">${NATURE[x][0]}</button>`).join('')}</td>`,
           `<td class="nb" title="${r.hors ? T`Fichiers posés dans le jeu / fichiers que le zip peut poser ; ${r.hors} hors Red Stack (installateur tiers), non comptés` : T`Fichiers posés dans le jeu / fichiers que le zip peut poser`}">${r.fichiers_poses} / ${r.posables}</td>`,
           `<td class="nb">${taille(r.taille)}</td>`,
-          (() => { const c = cout(r); return `<td class="ms">${c ? `<button class="lien${c[1] === tele.quand ? '' : ' vieux'}" data-tele="${h(r.cle)}" title="${h(T`${msDit(c[0])} ms de script par image dans la capture du ${quandDit(c[1])} ; moyenne ${msDit(c[2])} ms sur ${N(c[3], '{n} capture', '{n} captures')}. Clic : son historique.`)}">${msDit(c[0])}</button>` : '–'}</td>`; })(),
+          (() => { const c = cout(r); return `<td class="ms">${c ? `<button class="lien${c[1] === tele.quand ? '' : ' vieux'}" data-tele="${h(r.cle)}" title="${h(T`${msDit(c[0])} ms de script par image dans la capture du ${quandDit(c[1])} ; moyenne ${msDit(c[2])} ms sur ${N(c[3], '{n} capture', '{n} captures')}. Clic : son historique.` + (c[4] && fpsDit(fpsPerdus(c[0], 1000 / c[4])) ? ' ' + T`Estimation : à ${nbDit(c[4], 1)} fps, ce temps coûte au plus ${nbDit(fpsPerdus(c[0], 1000 / c[4]), 1)} fps, si le processeur limite le fps.` : ''))}">${msDit(c[0])}</button>` : '–'}</td>`; })(),
           `<td class="actions">${ico('detail', T('Détail : fichiers, options, priorités'))}${ico('zip', T('Montrer le zip dans le dépôt'))}`
           + `${ico('arbre', r.arbre ? T('Ouvrir son arbre dans le magasin') : T('Aucun arbre : mod parqué ou magasin absent'), r.arbre ? '' : ' disabled')}`
           + `${ico('nexus', l.nexus ? T('Page Nexus du mod') : T('Aucun numéro Nexus dans le nom du zip'), l.nexus ? ` data-id="${h(l.nexus)}"` : ' disabled')}`
@@ -1377,21 +1385,45 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     const rp = d.mesures.filter((m) => m.source === 'rp');   // de la plus récente à la plus ancienne
     for (const id of [...C.tChoix]) if (!parId.has(id)) C.tChoix.delete(id);
     const lues = C.tChoix.size ? rp.filter((m) => C.tChoix.has(m.id)) : rp.slice(0, 1);
-    const puce = (x, texte) => `<span class="puce${x.existe ? '' : ' attente'}" title="${h(!x.dossier ? T('Dossier à régler : bouton « Dossiers… ».') : x.existe ? T`Dossier lu : ${x.dossier}` : T`Dossier introuvable : ${x.dossier}`)}">${texte}</span>`;
+    // une puce dit ce qu'elle compte et le montre au clic : les mesures de cette source, ou la liste des rapports
+    const puce = (x, texte, attr, on) => `<button class="puce${x.existe ? '' : ' attente'}${on ? ' on' : ''}" ${attr} aria-pressed="${!!on}" title="${h((!x.dossier ? T('Dossier à régler : bouton « Dossiers… ».') : x.existe ? T`Dossier lu : ${x.dossier}` : T`Dossier introuvable : ${x.dossier}`) + ' ' + T('Un clic montre ce que ce chiffre compte.'))}">${texte}</button>`;
     const th = (mot, titre, cl) => `<th${cl ? ` class="${cl}"` : ''}${titre ? ` title="${h(titre)}"` : ''}>${mot}</th>`;
+    const camps = d.campagnes || [];
+    if (C.tCamp && !camps.some((c) => c.nom === C.tCamp)) C.tCamp = '';
+    // un dossier réglé à la main et introuvable se dit en clair ; un dossier d'office absent (outil pas installé) est ignoré
+    const perdus = ['red_profiler', 'presentmon', 'plantages'].filter((k) => src[k].regle && !src[k].existe).map((k) =>
+      `<p class="avis"><span class="pastille ambre"></span>${T`${TELEMETRIE.find((c) => c[0] === k)[1]} : le dossier réglé est introuvable, rien n'y est lu (${h(src[k].dossier)}).`} <button class="mini" data-ofen="regle">${T`Dossiers…`}</button></p>`).join('');
     const html = ['<div class="intro">'
-      + `<div class="chiffres">${puce(src.red_profiler, N(src.red_profiler.mesures, '{n} capture de Red Profiler', '{n} captures de Red Profiler'))}`
-      + puce(src.presentmon, N(src.presentmon.mesures, '{n} mesure de PresentMon', '{n} mesures de PresentMon'))
-      + puce(src.plantages, N(src.plantages.rapports, '{n} rapport de plantage', '{n} rapports de plantage'))
+      + `<div class="chiffres">${puce(src.red_profiler, N(src.red_profiler.mesures, '{n} capture de Red Profiler', '{n} captures de Red Profiler'), 'data-tsrc="rp"', vue === 'mesures' && C.tSrc === 'rp')}`
+      + puce(src.presentmon, N(src.presentmon.mesures, '{n} mesure de PresentMon', '{n} mesures de PresentMon'), 'data-tsrc="pm"', vue === 'mesures' && C.tSrc === 'pm')
+      + puce(src.plantages, N(src.plantages.rapports, '{n} rapport de plantage', '{n} rapports de plantage'), 'data-tvue="plantages"', vue === 'plantages')
       + `<span class="pousse"></span><button data-ofen="regle" title="${T`Les trois dossiers lus se règlent dans « Réglages », section « Télémétrie »`}">${T`Dossiers…`}</button></div>`
-      + `<div class="grille"><span>${T`Montrer`}</span>` + [['mesures', T('Mesures')], ['piles', T('Par pile')], ['mods', T('Par mod')]].map(([k, mot]) =>
+      + perdus
+      + (src.red_profiler.illisibles ? `<p class="avis"><span class="pastille ambre"></span>${N(src.red_profiler.illisibles, '{n} capture de Red Profiler non lue : format inattendu (Red Profiler mis à jour ?) ou capture en cours.', '{n} captures de Red Profiler non lues : format inattendu (Red Profiler mis à jour ?) ou capture en cours.')}</p>` : '')
+      + `<div class="grille"><span>${T`Montrer`}</span>` + [['mesures', T('Mesures')], ['piles', T('Par pile')], ['mods', T('Par mod')], ['plantages', T('Plantages et gels')]].map(([k, mot]) =>
         `<button data-tvue="${k}" class="${vue === k ? 'on' : ''}" aria-pressed="${vue === k}">${mot}</button>`).join('') + '</div>'
-      + `<p>${T`<b>Ce que les chiffres disent</b> : Red Profiler mesure le temps passé dans les scripts des mods (Redscript et Lua de Cyber Engine Tweaks). Le coût d'un mod est son temps sur le fil principal, par image. Un mod d'archives, de textures ou un greffon natif n'a pas de ligne : son coût ne se lit que dans l'écart de fps entre deux mesures de la même scène.`}</p>`
-      + `<p>${T`Chaque mesure garde le nombre de mods posés dans le jeu à ce moment, relu dans l'historique de Red Stack. Un résumé de chaque mesure est gardé dans les données de Red Stack : il reste quand les captures sont effacées. Lecture seule : rien n'est écrit dans le jeu ni dans les dossiers lus.`}</p>`
+      + (vue === 'mesures' && camps.length ? `<div class="grille"><span title="${T`Une campagne est un sous-dossier du dossier des mesures de PresentMon : rangez-y les mesures d'une même recherche, et reprenez-la quand vous voulez.`}">${T`Campagne`}</span>`
+        + `<button data-tcamp="" class="${C.tCamp ? '' : 'on'}" aria-pressed="${!C.tCamp}">${T`Toutes les mesures`}</button>`
+        + camps.map((c) => `<button data-tcamp="${h(c.nom)}" class="${C.tCamp === c.nom ? 'on' : ''}" aria-pressed="${C.tCamp === c.nom}" title="${h(T`${N(c.mesures, '{n} mesure', '{n} mesures')}, du ${quandDit(c.debut)} au ${quandDit(c.fin)}`)}">${h(c.nom)}</button>`).join('') + '</div>' : '')
+      + (vue === 'plantages' ? '' : `<p>${T`<b>Mesuré</b> : le temps passé dans les scripts de chaque mod (Redscript et Lua de Cyber Engine Tweaks), par image, sur le fil principal (Red Profiler) ; le fps, le « 1 % bas » et les temps du processeur et de la carte graphique par image, pour le jeu entier (PresentMon). Chaque chiffre vaut pour la scène jouée et pour les mods posés à ce moment.`}</p>`
+      + `<p>${T`<b>Estimé</b> : les fps qu'un mod coûte (« ≈ fps »), calculés depuis son temps de script et le fps de la capture. C'est un plafond : il n'est atteint que si le processeur limite le fps, et les fps de plusieurs mods ne s'additionnent pas. Les mods posés pendant une mesure sont aussi une déduction : l'historique de Red Stack rejoué à l'envers.`}</p>`
+      + `<p>${T`<b>Ce que les chiffres ne disent pas</b> : le coût d'un mod d'archives, de textures ou d'un greffon natif (il n'a pas de ligne : son coût ne se lit que dans l'écart de fps entre deux mesures de la même scène) ; ce qu'un mod fait faire au moteur du jeu (personnages, physique, rendu) ; son coût une fois d'autres mods ajoutés, qui peut monter avec eux.`}</p>`
+      + `<p>${T`Un résumé de chaque mesure est gardé dans les données de Red Stack : il reste quand les captures sont effacées. Lecture seule : rien n'est écrit dans le jeu ni dans les dossiers lus.`}</p>`)
       + '</div>'];
     const haut = $('conflits').scrollTop;
     const pose = (corps) => { $('conflits').innerHTML = html.join('') + corps; $('conflits').scrollTop = haut; };
     const vide = `<p class="vide">${T('Rien ne correspond à ces filtres.')}</p>`;
+    if (vue === 'plantages') {                        // ce que la puce des rapports compte : un rapport par ligne, ouvert au clic
+      const rapports = d.plantages || [];
+      if (!rapports.length) return pose(`<p class="vide">${T`Aucun rapport de plantage lu.`}</p>`);
+      const vus = rapports.filter((p) => !t || `${p.verdict} ${p.resume} ${p.fichier}`.toLowerCase().includes(t));
+      return pose((vus.length ? '<table class="tele"><thead><tr>' + th(T('Date')) + th(T('Sorte')) + th(T('Jeu lancé depuis'), '', 'nb')
+          + th(T('Verdict du rapport')) + th(T('Résumé')) + '</tr></thead><tbody>'
+          + vus.map((p) => `<tr><td>${p.la ? `<button class="lien" data-ouvre="${h(p.chemin)}" data-ligne="1" title="${h(T`Ouvrir ce rapport dans l'éditeur` + ' : ' + p.fichier)}">${h(quandDit(p.date))}</button>` : `${h(quandDit(p.date))} <small title="${h(p.fichier)}">${T`rapport effacé du disque`}</small>`}</td>`
+            + `<td><span class="puce alerte">${p.genre === 'gel' ? T`gel` : T`plantage`}</span></td>`
+            + `<td class="nb">${p.vie ? T`${nbDit(Math.floor(p.vie / 60))} min` : ''}</td><td>${h(p.verdict)}</td><td class="du res">${h(p.resume)}</td></tr>`).join('')
+          + '</tbody></table>' : vide));
+    }
     if (!d.mesures.length) {
       return pose(`<p class="vide">${T`Aucune mesure trouvée.`} ${T`Red Profiler écrit ses captures dans le dossier du jeu : elles sont lues d'office. Les fichiers CSV de PresentMon se lisent dans le dossier réglé dans « Réglages », section « Télémétrie ».`}</p>`);
     }
@@ -1409,13 +1441,20 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
         + `<td title="${h(m.chemin)}">${h(m.fin.slice(11, 16))}</td><td>${SRC_TEL[m.source]}</td><td class="nb">${nbDit(m.duree)} s</td><td class="nb">${nbDit(m.fps, 1)}</td>`
         + `<td class="nb">${m.bas1 ? nbDit(m.bas1, 1) : ''}</td><td class="nb">${m.cpu ? msDit(m.cpu) : ''}</td><td class="nb">${m.gpu ? msDit(m.gpu) : ''}</td>`
         + `<td class="nb">${m.source === 'rp' ? msDit(m.principal) : ''}</td><td class="nb">${m.source === 'rp' && m.pics ? `${msDit(m.pire)} · ${m.pics}` : ''}</td><td class="nb">${m.n_mods}</td>`
-        + `<td class="lib"><input type="text" data-tlib="${h(m.id)}" value="${h(C.tLib[m.id] !== undefined ? C.tLib[m.id] : m.libelle)}" placeholder="${T`lieu, scène…`}" maxlength="120" spellcheck="false" aria-label="${T`Scène`}"></td></tr>`;
-      return pose(d.sessions.slice(0, 80).map((x) => {
+        + `<td class="lib"><input type="text" data-tlib="${h(m.id)}" value="${h(C.tLib[m.id] !== undefined ? C.tLib[m.id] : m.libelle)}" placeholder="${T`nommer la scène…`}" maxlength="120" spellcheck="false" aria-label="${T`Scène`}"></td></tr>`;
+      // filtres : la source d'une puce ; une campagne garde ses sessions entières (ses mesures et les captures prises avec elles)
+      const sessions = d.sessions.map((x) => ({ x, l: x.mesures.map((id) => parId.get(id)).filter(Boolean) }))
+        .filter(({ l }) => !C.tCamp || l.some((m) => m.campagne === C.tCamp))
+        .map(({ x, l }) => ({ x, l: l.filter((m) => (!C.tSrc || m.source === C.tSrc) && (!C.tCamp || m.source !== 'pm' || m.campagne === C.tCamp)) }))
+        .filter(({ l }) => l.length);
+      const mode = `<p class="compte">${T`Sans case cochée, « Par pile » et « Par mod » lisent la capture Red Profiler la plus récente (ligne surlignée) ; cochez-en plusieurs pour lire leur moyenne. La colonne « ms / image » de la liste des mods ne suit pas les cases : chaque mod y porte son coût dans la dernière capture où il a une ligne.`} `
+        + `${T`« Scène » est une note à vous, gardée avec la mesure (le lieu, ce que vous y faisiez) : ce n'est pas un filtre.`}</p>`;
+      return pose(mode + (sessions.length ? sessions.slice(0, 80).map(({ x, l }) => {
         const [jour, heure] = x.debut.slice(0, 16).split('T');
         return `<h4 class="session">${x.connue ? T`Session du ${h(jour)} à ${h(heure)}` : T`Le ${h(jour)}, lancement du jeu non daté`}`
-          + x.plantages.map((p) => ` <span class="puce alerte" title="${h(p.resume)}">${p.genre === 'gel' ? T`gel à ${h(p.date.slice(11, 16))}` : T`plantage à ${h(p.date.slice(11, 16))}`}</span><small>${h(p.verdict)}</small>`).join('')
-          + `</h4><table class="tele">${tete}<tbody>${x.mesures.map((id) => parId.get(id)).filter(Boolean).map(ligne).join('')}</tbody></table>`;
-      }).join(''));
+          + x.plantages.map((p) => ` <button class="puce alerte" data-ouvre="${h(p.chemin || '')}" data-ligne="1" title="${h(p.resume + ' ' + T`Ouvrir ce rapport dans l'éditeur`)}">${p.genre === 'gel' ? T`gel à ${h(p.date.slice(11, 16))}` : T`plantage à ${h(p.date.slice(11, 16))}`}</button><small>${h(p.verdict)}</small>`).join('')
+          + `</h4><table class="tele">${tete}<tbody>${l.map(ligne).join('')}</tbody></table>`;
+      }).join('') : vide));
     }
     if (!rp.length) return pose(`<p class="vide">${T`Aucune capture de Red Profiler : la lecture par pile et par mod vient d'elles.`}</p>`);
     const idDe = (r) => r.cle || '?' + r.noms[0];
@@ -1428,7 +1467,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     const rangs = [...cumul.values()].map((x) => Object.assign(x, { ms: x.ms / x.n, fil: x.fil / x.n, appels: x.appels / x.n,
       nom: x.cle ? titreZip(x.cle) : x.noms[0] === 'Vanilla' ? jeuDit : x.noms[0].replace(/^cet:/, ''),
       pile: x.cle ? x.cle.split('/')[0] : x.noms[0] === 'Vanilla' ? '' : T('sans zip dans le dépôt') })).sort((a, b) => b.ms - a.ms);
-    const total = rangs.reduce((a, x) => a + x.ms, 0) || 1, max = (rangs[0] && rangs[0].ms) || 1, cols = lues.length > 1 ? 9 : 8;
+    const total = rangs.reduce((a, x) => a + x.ms, 0) || 1, max = (rangs[0] && rangs[0].ms) || 1, cols = lues.length > 1 ? 10 : 9;
+    const image = lues.reduce((a, m) => a + 1000 / (m.fps || 1), 0) / lues.length;   // durée moyenne d'une image des captures lues, en ms
     // historique d'un mod : toutes les captures où il a une ligne, de la plus ancienne à la plus récente
     const histo = (x) => {
       const pts = rp.map((m) => ({ m, r: m.mods.find((r) => idDe(r) === x.id) })).filter((q) => q.r).reverse();
@@ -1440,17 +1480,18 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
         + `<p>${T`Historique : ${N(pts.length, '{n} capture', '{n} captures')}, de ${msDit(Math.min(...v))} à ${msDit(hi)} ms par image, moyenne ${msDit(v.reduce((a, y) => a + y, 0) / v.length)} ms.`}`
         + (x.cle && E.data && E.data.mods.some((r) => r.cle === x.cle) ? ` <button class="lien" data-va="${h(x.cle)}" title="${T`Ouvrir le détail de ce mod`}">${T`Détail du mod`}</button>` : '')
         + ` <small>${T`Lignes de Red Profiler : ${h(x.noms.join(', '))}`}</small></p>`
-        + '<ul>' + pts.slice().reverse().slice(0, 40).map((q) => `<li>${h(quandDit(q.m.fin))} · <b>${msDit(q.r.ms)} ms</b> · ${nbDit(q.m.fps, 1)} fps · ${N(q.m.n_mods, '{n} mod', '{n} mods')}${q.m.libelle ? ` · ${h(q.m.libelle)}` : ''}</li>`).join('')
+        + '<ul>' + pts.slice().reverse().slice(0, 40).map((q) => `<li>${h(quandDit(q.m.fin))} · <b>${msDit(q.r.ms)} ms</b> · ${nbDit(q.m.fps, 1)} fps${fpsDit(fpsPerdus(q.r.ms, 1000 / (q.m.fps || 1))) ? ` (≈ ${fpsDit(fpsPerdus(q.r.ms, 1000 / (q.m.fps || 1)))})` : ''} · ${N(q.m.n_mods, '{n} mod', '{n} mods')}${q.m.libelle ? ` · ${h(q.m.libelle)}` : ''}</li>`).join('')
         + '</ul></div></div></td></tr>';
     };
     const tete = '<thead><tr>' + th(T('Mod')) + th(T('Pile')) + th(T('ms / image'), T('Temps de script de ce mod par image, sur le fil principal, en millisecondes.'), 'nb') + '<th class="trait"></th>'
+      + th('≈ fps', T("Estimation, pas une mesure : les fps que ce temps de script coûte, au fps de la capture. Un plafond : il n'est atteint que si le processeur limite le fps, et les fps de plusieurs mods ne s'additionnent pas."), 'nb')
       + th(T('Part'), T('Part de ce mod dans le temps de script du fil principal.'), 'nb')
       + th(T('Autres fils'), T("Temps de script par image hors du fil principal, en millisecondes : il ne retient pas l'image, sauf processeur saturé."), 'nb')
       + th(T('Appels / image'), '', 'nb')
       + th(T('Pire pic'), T("Son temps le plus long dans une image lente qu'il mène, en millisecondes, et le nombre de ces images."), 'nb')
       + (lues.length > 1 ? th(T('Captures'), T('Nombre de captures cochées où ce mod a une ligne.'), 'nb') : '') + '</tr></thead>';
     const ligneMod = (x, sansPile) => `<tr${C.tMod === x.id ? ' class="choisi"' : ''}><td class="mod"><button class="lien" data-tmod="${h(x.id)}" title="${T`Montrer son historique, capture par capture`}">${h(x.nom)}</button></td>`
-      + `<td class="du">${sansPile ? '' : h(nomPile(x.pile))}</td><td class="nb"><b>${msDit(x.ms)}</b></td><td class="trait">${barre(x.ms / max)}</td><td class="nb">${nbDit(100 * x.ms / total, 1)} %</td>`
+      + `<td class="du">${sansPile ? '' : h(nomPile(x.pile))}</td><td class="nb"><b>${msDit(x.ms)}</b></td><td class="trait">${barre(x.ms / max)}</td><td class="nb">${fpsDit(fpsPerdus(x.ms, image))}</td><td class="nb">${nbDit(100 * x.ms / total, 1)} %</td>`
       + `<td class="nb">${msDit(x.fil)}</td><td class="nb">${nbDit(x.appels, 1)}</td><td class="nb">${x.pics ? `${msDit(x.pic)} · ${x.pics}` : ''}</td>${lues.length > 1 ? `<td class="nb">${x.n} / ${lues.length}</td>` : ''}</tr>`
       + (C.tMod === x.id ? histo(x) : '');
     const entete = `<p class="compte">${lues.length > 1 ? N(lues.length, 'Moyenne de {n} capture', 'Moyenne de {n} captures') : T`Capture du ${h(quandDit(lues[0].fin))}`}`
@@ -1464,7 +1505,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     pose(entete + sommes.map(([p, l, somme]) => {
       const id = 'tp:' + p, ouvert = C.deplies.has(id);
       const debut = `<details class="arch" data-groupe="${h(id)}"${ouvert ? ' open' : ''}><summary><b>${h(p ? nomPile(p) : jeuDit)}</b><span class="du">${N(l.length, '{n} mod', '{n} mods')}</span>`
-        + `<span class="bilan">${barre(somme / sommes[0][2])} <b>${msDit(somme)} ms</b> · ${nbDit(100 * somme / total, 1)} %</span></summary>`;
+        + `<span class="bilan">${barre(somme / sommes[0][2])} <b>${msDit(somme)} ms</b>${fpsDit(fpsPerdus(somme, image)) ? ` · ≈ ${fpsDit(fpsPerdus(somme, image))} fps` : ''} · ${nbDit(100 * somme / total, 1)} %</span></summary>`;
       return ouvert ? debut + `<div class="corps"><table class="tele">${tete}<tbody>${l.map((x) => ligneMod(x, true)).join('')}</tbody></table></div></details>` : debut + '</details>';
     }).join('') + (vus.length ? '' : vide));
   }
@@ -2440,7 +2481,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
       Object.assign(E.conf, { dep: garde && garde.dep, dDepart: depart || '', dSens: sens || (garde && garde.dSens) || 'chute', dVue: (garde && garde.dVue) || 'liste', dZoom: (garde && garde.dZoom) || 1 });
     }
     if (TEL) {                                      // un mod demandé depuis la liste : la lecture par mod, filtrée sur lui, son historique ouvert
-      Object.assign(E.conf, { tel: garde && garde.tel, tVue: cle ? 'mods' : (garde && garde.tVue) || 'mesures', tMod: cle || '', tChoix: (garde && garde.tChoix) || new Set(), tLib: {} });
+      Object.assign(E.conf, { tel: garde && garde.tel, tVue: cle ? 'mods' : (garde && garde.tVue) || 'mesures', tMod: cle || '', tChoix: (garde && garde.tChoix) || new Set(), tLib: {}, tSrc: (garde && garde.tSrc) || '', tCamp: (garde && garde.tCamp) || '' });
       $('cherche').value = cle ? titreZip(cle) : '';
     }
     if (cle && !CODE && !OBJ && !DEP && !TEL) $('cherche').value = titreZip(cle);
@@ -2495,6 +2536,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     else if (d.orelit) C.objEchec = false;
     else if (d.ofen) return vscode.postMessage({ t: 'ouvreReglages' });
     else if (d.tlib !== undefined || d.tchoix !== undefined) return;   // libellé et case d'une mesure : joués au « change »
+    else if (d.tsrc) { C.tSrc = C.tSrc === d.tsrc && (C.tVue || 'mesures') === 'mesures' ? '' : d.tsrc; C.tVue = 'mesures'; }   // la puce d'une source : ses mesures seules ; second clic : toutes
+    else if (d.tcamp !== undefined) C.tCamp = d.tcamp;
     else if (d.tvue) C.tVue = d.tvue;
     else if (d.tmod !== undefined) C.tMod = C.tMod === d.tmod ? '' : d.tmod;
     else if (d.trelit) C.telEchec = false;
@@ -2604,7 +2647,7 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
   ];
   const TELEMETRIE = [
     ['red_profiler', T('Captures de Red Profiler'), T('Le dossier où Red Profiler écrit ses captures, un dossier daté par capture.')],
-    ['presentmon', T('Mesures de PresentMon'), T('Le dossier où vous rangez les fichiers CSV de PresentMon ; ses sous-dossiers sont lus aussi, sur deux niveaux.')],
+    ['presentmon', T('Mesures de PresentMon'), T('Le dossier racine de vos fichiers CSV de PresentMon, en chemin complet. Chaque sous-dossier est une campagne de mesures ; ils sont lus sur deux niveaux.')],
     ['plantages', T('Rapports de plantage'), T("Le dossier où Advanced Crash Reporter écrit ses rapports.")],
   ];
   const WOLVENKIT = [
@@ -2631,7 +2674,8 @@ body.analyse header > *:not(h1):not(#cherche):not(.pousse), body.analyse #chiffr
     document.body.classList.add('regle');
     boutonVue('regle', true);
     const chemin = ([k, mot, aide]) => {
-      const manque = (k === 'depot' || k === 'jeu') && !(d[k] && d.existe[k]);
+      const mesure = k === 'red_profiler' || k === 'presentmon' || k === 'plantages';   // réglé et introuvable : rien n'y serait lu
+      const manque = ((k === 'depot' || k === 'jeu') && !(d[k] && d.existe[k])) || (mesure && !!d[k] && !d.existe[k]);
       const defaut = d.effectif[k] ? T`Vide = ${d.effectif[k]}` : aide;
       const etat = k === 'reference' ? (d.existe.reference ? T('Référence présente.') : T('Aucune référence à cet endroit.'))
         : k === 'wolvenkit' ? (d[k] ? (d.existe.wolvenkit ? T('CLI trouvée.') : T('WolvenKit.CLI.exe introuvable à cet endroit.')) : '')
