@@ -59,8 +59,8 @@ check("initialize rend la version demandée et le nom du serveur",
       r["result"]["protocolVersion"] == "2025-06-18" and r["result"]["serverInfo"]["name"] == "red-stack", r)
 rpc("notifications/initialized", notif=True)
 tools = rpc("tools/list")["result"]["tools"]
-check("tools/list : 29 outils, tous avec un schéma objet",
-      len(tools) == 29 and all(t["inputSchema"]["type"] == "object" for t in tools), len(tools))
+check("tools/list : 30 outils, tous avec un schéma objet",
+      len(tools) == 30 and all(t["inputSchema"]["type"] == "object" for t in tools), len(tools))
 check("ping répond", rpc("ping")["result"] == {})
 check("méthode inconnue = erreur -32601", rpc("nimporte")["error"]["code"] == -32601)
 r = rpc("tools/call", {"name": "red_stack_inexistant", "arguments": {}})
@@ -191,6 +191,35 @@ check("objets : réponse lisible sans sauvegarde à lire (dossier dit, comptes, 
       not err and "dossier" in o and isinstance(o["mods"], list) and all(x["possedes"] == 0 for x in o["mods"]), o)
 o, err = call("red_stack_objets", profil="mcp", partie="Aucune-Sauvegarde")
 check("objets : sauvegarde inconnue = erreur dite", err and "Aucune-Sauvegarde" in o, o)
+# télémétrie (1.8.0) : une capture Red Profiler d'essai dans le jeu du banc, lue par l'outil ; lecture seule, capture retirée ensuite
+import shutil
+RP = os.path.join(JEU, "red4ext", "plugins", "RedProfiler", "captures")
+t0, err = call("red_stack_telemetrie")
+cap = os.path.join(RP, "2026-01-02_03-04-05")
+os.makedirs(cap)
+open(os.path.join(cap, "mods.csv"), "w", encoding="utf-8").write("mod,exclusive_ms,share_pct,inclusive_ms,calls,functions,main_ms,worker_ms\n"
+                                                                 "Lourd,2040,1.0,2040,3000,2,2000.0,40.0\ncet:Leger,30,1.0,30,3000,2,30.0,0.0\n")
+open(os.path.join(cap, "summary.txt"), "w", encoding="utf-8").write("RedProfiler capture x\nduration_s,20.0\nframes,1000\nfps,50.0\nscript_ms_per_frame,4.2\n")
+t1, err1 = call("red_stack_telemetrie")
+t2, err2 = call("red_stack_telemetrie", vue="mods", limite=1)
+t3, err3 = call("red_stack_telemetrie", vue="mods", mod="leger")
+t4, err4 = call("red_stack_telemetrie", vue="plantages")
+check("télémétrie : sans capture rien n'est inventé ; une capture lue donne sa ligne (50 fps, 2,03 ms de scripts sur le fil principal)",
+      not err and t0["total"] == 0 and t0["sources"]["red_profiler"]["mesures"] == 0 and not err1 and t1["total"] == 1
+      and t1["mesures"][0]["id"] == "rp:2026-01-02_03-04-05" and t1["mesures"][0]["fps"] == 50.0 and abs(t1["mesures"][0]["principal"] - 2.03) < 1e-6
+      and t1["mesures"][0]["capture_presente"] is True, [t0, t1])
+check("télémétrie, vue mods : le mod le plus lourd d'abord, coupé à la limite ; une ligne sans zip sûr garde son nom, jamais un zip deviné",
+      not err2 and t2["mods_total"] == 2 and len(t2["mods"]) == 1 and t2["mods"][0]["noms"] == ["Lourd"] and t2["mods"][0]["ms"] == 2.0
+      and t2["mods"][0]["fil"] == 0.04 and t2["mods"][0]["mod"] is None, t2)
+check("télémétrie : l'historique d'un mod par le nom que lui donne Red Profiler ; les rapports de plantage en liste",
+      not err3 and t3["total"] == 1 and t3["historique"][0]["mesure"] == "rp:2026-01-02_03-04-05" and t3["historique"][0]["ms"] == 0.03
+      and not err4 and t4["plantages"] == [] and t4["total"] == 0, [t3, t4])
+check("télémétrie : une capture inconnue et une vue inconnue sont des erreurs dites, pas un résultat vide",
+      call("red_stack_telemetrie", vue="mods", mesure="rp:rien")[1] and call("red_stack_telemetrie", vue="autre")[1])
+shutil.rmtree(os.path.join(JEU, "red4ext", "plugins", "RedProfiler"))
+for f in os.listdir(DONNEES):
+    if f.startswith("telemetrie_"):
+        os.remove(os.path.join(DONNEES, f))
 check("LE JEU N'A PAS BOUGÉ pendant ces lectures", snapshot() == before)
 check("LE DÉPÔT N'A PAS BOUGÉ (aucun zip créé, renommé ni récrit par le serveur)",
       depot_avant == sorted((os.path.relpath(os.path.join(d, f), DEPOT), os.path.getsize(os.path.join(d, f))) for d, _, fs in os.walk(DEPOT) for f in fs))

@@ -719,16 +719,17 @@ const instantane = () => {
   controle('thème inconnu refusé, case des icônes en couleur notée', reglagesPoste.colorTheme === 'Red Stack Rouge' && reglagesPoste.barreEnCouleur === true && th2.barre === true, th2);
   delete reglagesPoste.colorTheme; delete reglagesPoste.barreEnCouleur;
   n = recus.length;                                 // section « Affichage » (1.5.0) : unités et envoi des coches, écrits dans les réglages
-  versPage({ t: 'theme', unites: 'octets', cochesAuto: true });
+  versPage({ t: 'theme', unites: 'octets', cochesAuto: true, aspect: 'sobre' });
   const th3 = (await attend('theme', n)).data;
   n = recus.length;
-  versPage({ t: 'theme', unites: 'nimporte' });
+  versPage({ t: 'theme', unites: 'nimporte', aspect: 'nimporte' });
   const th4 = (await attend('theme', n)).data;
-  controle('affichage : unités en octets et coches seules notées, une unité inconnue ignorée ; la page les reçoit',
-    reglagesPoste.unites === 'octets' && reglagesPoste.cochesAuto === true && th3.unites === 'octets' && th3.cochesAuto === true && th4.unites === 'octets', [th3, th4]);
-  versPage({ t: 'theme', unites: 'langue', cochesAuto: false });
-  await jusqua(() => reglagesPoste.unites === undefined && reglagesPoste.cochesAuto === undefined);
-  controle('affichage remis d\'office : les deux réglages retirés', reglagesPoste.unites === undefined && reglagesPoste.cochesAuto === undefined, reglagesPoste);
+  controle('affichage : unités en octets, coches seules et aspect sobre notés, une unité et un aspect inconnus ignorés ; la page les reçoit',
+    reglagesPoste.unites === 'octets' && reglagesPoste.cochesAuto === true && th3.unites === 'octets' && th3.cochesAuto === true && th4.unites === 'octets'
+    && reglagesPoste.aspect === 'sobre' && th3.aspect === 'sobre' && th4.aspect === 'sobre', [th3, th4]);
+  versPage({ t: 'theme', unites: 'langue', cochesAuto: false, aspect: 'jeu' });
+  await jusqua(() => reglagesPoste.unites === undefined && reglagesPoste.cochesAuto === undefined && reglagesPoste.aspect === undefined);
+  controle('affichage remis d\'office : les trois réglages retirés', reglagesPoste.unites === undefined && reglagesPoste.cochesAuto === undefined && reglagesPoste.aspect === undefined, reglagesPoste);
   // le manuel : un onglet à lui, page entière (ni nonce ni version restés en gabarit), rouvert une seule fois
   const pageMessages = versPage, crees = etat.crees;
   n = recus.length;

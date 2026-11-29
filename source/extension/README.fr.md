@@ -190,8 +190,8 @@ que nous recommandons avec ces thèmes.
 
 ## Pilotage par une session Claude Code
 
-Le paquet porte un serveur MCP (29 outils) : une session lit l'état, les conflits, l'historique,
-les arrivages et les mises à jour proposées, change un profil et prépare un plan. Elle n'écrit ni
+Le paquet porte un serveur MCP (30 outils) : une session lit l'état, les conflits, l'historique,
+les mesures de performance, les arrivages et les mises à jour proposées, change un profil et prépare un plan. Elle n'écrit ni
 le jeu ni le dépôt de zips : parquer, renommer, télécharger restent vos gestes, dans la page.
 Pour le jeu, elle dépose une demande, que cette extension vous montre (plan
 chiffré, Appliquer ou Refuser). La commande qui le déclare, avec les bons chemins, se copie depuis

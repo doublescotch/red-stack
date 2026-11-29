@@ -191,8 +191,8 @@ icon pack, which we recommend with these themes.
 
 ## Driving by a Claude Code session
 
-The package carries an MCP server (29 tools): a session reads the state, the conflicts, the history,
-the arrivals and the proposed updates, changes a profile and prepares a plan. It writes neither
+The package carries an MCP server (30 tools): a session reads the state, the conflicts, the history,
+the performance measurements, the arrivals and the proposed updates, changes a profile and prepares a plan. It writes neither
 the game nor the zip repository: parking, renaming, downloading stay your actions, in the page.
 For the game, it leaves a request, which this extension shows you (plan with its figures, Apply or
 Refuse). The command that declares it, with the right paths, can be copied from the page:

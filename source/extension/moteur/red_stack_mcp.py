@@ -190,6 +190,26 @@ TOOLS = [
                     "description": "Only this kind (weapon, clothing, cyberware, weapon attachment, equipment mod)"},
           "sans_objet_possede": {"type": "boolean", "description": "Only the mods of which no item is owned"},
           "limite": {"type": "integer", "description": "Mods returned at most (default 60)"}}),
+    tool("red_stack_telemetrie", "Performance measurements, read if they are there (read only: Red Stack measures nothing and writes nothing to "
+                                 "the game): Red Profiler captures (script time per mod), PresentMon CSV files (fps, CPU and GPU time) and "
+                                 "Advanced Crash Reporter reports. `vue` mesures (default): one row per measurement, most recent first; `fps`, "
+                                 "`ms` (frame time), `bas1` / `bas01` (1% and 0.1% low, in fps), `cpu` / `gpu` (ms per frame) come from "
+                                 "PresentMon; `principal` (ms of scripts per frame on the main thread), `script` (all threads), `pics` "
+                                 "(slow frames) and `pire` (worst frame, ms) from Red Profiler; `session` = the game launch it belongs to, "
+                                 "when known. `vue` mods: the rows of ONE Red Profiler capture (`mesure`, default the most recent), heaviest "
+                                 "first: `ms` = script time of the mod per frame on the main thread, `fil` = on other threads (never added "
+                                 "to its cost), `pic` = its worst entry in a slow frame; with `mod`, the history of that mod capture by "
+                                 "capture. `vue` plantages: crash and freeze reports with their verdict. MEASURED: these numbers, for the "
+                                 "scene played and the mods installed at that moment. DEDUCED: `n_mods` and `config` (the history of Red "
+                                 "Stack replayed backwards). NOT SAID: the cost of a mod made of archives or textures, or of a native "
+                                 "plugin (it has no row: only the fps gap between two measurements of the same scene shows it); a missing "
+                                 "row means “not seen”, not “free”.",
+         {"vue": {"type": "string", "enum": ["mesures", "mods", "plantages"]},
+          "source": {"type": "string", "enum": ["rp", "pm"], "description": "`vue` mesures: only Red Profiler (rp) or PresentMon (pm)"},
+          "campagne": {"type": "string", "description": "`vue` mesures: only this PresentMon campaign (a subfolder of the folder set), as `campagnes` names it"},
+          "mesure": {"type": "string", "description": "`vue` mods: `id` of a Red Profiler capture, as `vue` mesures gives it"},
+          "mod": {"type": "string", "description": "`vue` mods: text contained in the zip key or in the name Red Profiler gives the mod"},
+          "limite": {"type": "integer", "description": "Rows returned at most (default 40)"}}),
     tool("red_stack_sauvegardes", "Backups of the mods' settings (files never linked, delivered or written in game). Without an argument: the "
                                   "list. `cree`: makes one now (dated copy, the game is not touched). `compare` (name of a backup, or “derniere” "
                                   "for the latest): what a restore would change in the game; restoring is done in VS Code.",
@@ -375,6 +395,39 @@ class Serveur:
         return {"dossier": d["dossier"], "partie": partie, "erreur": d["erreur"], "parties": [x["nom"] for x in d["parties"][:30]],
                 "possedes": d["possedes"], "objets": d["objets"], "non_classes": d["non_classes"], "limites": d["limites"][:20],
                 "tweakdb": d.get("tweakdb"), "pieces_illisibles": d.get("pieces_illisibles"), "mods_total": len(mods), "mods": mods[:n]}
+
+    def red_stack_telemetrie(self, p):
+        d = self.rs("telemetrie")                    # sans --mesure : rien n'est écrit que le résumé gardé des mesures lues
+        vue, n = p.get("vue") or "mesures", int(p.get("limite") or 40)
+        if vue not in ("mesures", "mods", "plantages"):
+            raise ValueError("`vue`: mesures, mods or plantages")
+        tete = {"sources": d["sources"], "campagnes": d["campagnes"], "reste_a_lire": d["reste"]}
+        plein = lambda o, cles: {k: o[k] for k in cles if o.get(k) not in (None, "", [])}
+        if vue == "plantages":
+            return {**tete, "total": len(d["plantages"]),
+                    "plantages": [plein(r, ("date", "genre", "vie", "lancement", "verdict", "resume", "fichier", "la")) for r in d["plantages"][:n]]}
+        session = {i: s["debut"] for s in d["sessions"] if s["connue"] for i in s["mesures"]}
+        chiffres = ("id", "source", "debut", "duree", "images", "fps", "ms", "bas1", "bas01", "cpu", "gpu", "principal", "script", "pics", "pire",
+                    "libelle", "campagne", "config", "n_mods")
+        ligne = lambda m: {**plein(m, chiffres), **({"session": session[m["id"]]} if m["id"] in session else {}), "capture_presente": m["la"]}
+        if vue == "mods":
+            rp = [m for m in d["mesures"] if m["source"] == "rp"]
+            cout = lambda r: {"mod": r["cle"] or None, "noms": r["noms"], **{k: round(r[k], 4) for k in ("ms", "fil", "appels", "pic")}, "pics": r["pics"]}
+            if p.get("mod"):
+                t = p["mod"].lower()
+                hist = [{"mesure": m["id"], "debut": m["debut"], "fps": m["fps"], "n_mods": m["n_mods"], **cout(r)} for m in rp for r in m["mods"]
+                        if t in (r["cle"] or "").lower() or any(t in x.lower() for x in r["noms"])]
+                return {**tete, "captures": len(rp), "total": len(hist), "historique": hist[:n]}
+            m = next((x for x in rp if x["id"] == p["mesure"]), None) if p.get("mesure") else (rp[0] if rp else None)
+            if p.get("mesure") and m is None:
+                raise ValueError("`mesure`: the id of a Red Profiler capture, as `vue` mesures gives it: " + p["mesure"])
+            if m is None:
+                return {**tete, "mesure": None, "mods": []}
+            rangs = sorted(m["mods"], key=lambda r: -r["ms"])
+            return {**tete, "mesure": ligne(m), "mods_total": len(rangs), "mods": [cout(r) for r in rangs[:n]]}
+        rangs = [m for m in d["mesures"] if (not p.get("source") or m["source"] == p["source"])
+                 and (not p.get("campagne") or m["campagne"].lower() == p["campagne"].lower())]
+        return {**tete, "total": len(rangs), "mesures": [ligne(m) for m in rangs[:n]]}
 
     def red_stack_ordre(self, p):
         args = ["--nom=" + p["archive"]] if p.get("archive") else []

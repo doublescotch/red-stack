@@ -2534,5 +2534,10 @@
  "Dossier réglé mais introuvable : {0}": "Folder set but not found: {0}",
  "config --fixe : {0} = un chemin complet, depuis la racine du disque (« {1} » est un chemin relatif)": "config --fixe: {0} = a full path, from the root of the drive (“{1}” is a relative path)",
  "+{0} ms coupés": "+{0} ms disabled",
- "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Script time per frame, read from the Red Profiler captures: that of the active mods of the stack, then the last known cost of its disabled mods (older captures)."
+ "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Script time per frame, read from the Red Profiler captures: that of the active mods of the stack, then the last known cost of its disabled mods (older captures).",
+ "Aspect du jeu : angles vifs, coins coupés, capitales": "Look of the game: sharp angles, cut corners, capitals",
+ "Sobre : boutons et étiquettes arrondis": "Plain: rounded buttons and labels",
+ "Aspect de la page": "Look of the page",
+ "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "Only the shapes change: the colours stay those of the VS Code theme.",
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code setting <code>redStack.aspect</code>.)"
 }

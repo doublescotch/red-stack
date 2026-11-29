@@ -58,7 +58,7 @@ function activate(context) {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('workbench.colorTheme') || e.affectsConfiguration('redStack.barreEnCouleur')) envoie({ t: 'theme', data: etatTheme() });
       if (e.affectsConfiguration('redStack.barreEnCouleur')) barreEnCouleur();
-      else if (e.affectsConfiguration('redStack.unites') || e.affectsConfiguration('redStack.cochesAuto')) envoie({ t: 'theme', data: etatTheme() });
+      else if (e.affectsConfiguration('redStack.unites') || e.affectsConfiguration('redStack.cochesAuto') || e.affectsConfiguration('redStack.aspect')) envoie({ t: 'theme', data: etatTheme() });
       else if (e.affectsConfiguration('redStack.langue')) changeLangue();
       else if (e.affectsConfiguration('redStack')) branche();
     }),
@@ -338,11 +338,12 @@ function habilleAide(p) {
 /** Thème de couleurs et icônes de la barre d'activité, depuis la page « Réglages » : écrit les réglages de l'utilisateur, tout de suite. */
 // Affichage (sa demande du 28/11) : unités des poids (`redStack.unites` : celles de la langue, octets Ko / Mo / Go en base 1024
 // comme l'Explorateur de Windows, ou bytes KB / MB / GB) ; coches de la liste envoyées seules après une pause, ou au
-// bouton « Valider » (`redStack.cochesAuto`, décoché d'office).
+// bouton « Valider » (`redStack.cochesAuto`, décoché d'office). Aspect de la page (sa demande du 29/11, `redStack.aspect`) :
+// celui du jeu d'office, « sobre » pour qui préfère les formes d'avant ; la page seule le lit, par sa classe `jeu`.
 const UNITES = ['langue', 'octets', 'bytes'];
 const prefs = () => {
   const c = vscode.workspace.getConfiguration('redStack');
-  return { unites: UNITES.includes(c.get('unites')) ? c.get('unites') : 'langue', cochesAuto: c.get('cochesAuto') === true };
+  return { unites: UNITES.includes(c.get('unites')) ? c.get('unites') : 'langue', cochesAuto: c.get('cochesAuto') === true, aspect: c.get('aspect') === 'sobre' ? 'sobre' : 'jeu' };
 };
 const etatTheme = () => ({ theme: vscode.workspace.getConfiguration('workbench').get('colorTheme') || '',
   barre: vscode.workspace.getConfiguration('redStack').get('barreEnCouleur') === true, themes: Object.keys(ACCENTS), ...prefs() });
@@ -353,6 +354,9 @@ async function regleTheme(m) {
   }
   if (UNITES.includes(m.unites)) {
     await vscode.workspace.getConfiguration('redStack').update('unites', m.unites === 'langue' ? undefined : m.unites, vscode.ConfigurationTarget.Global);
+  }
+  if (m.aspect === 'jeu' || m.aspect === 'sobre') {   // l'aspect du jeu est celui d'office : seul « sobre » s'écrit
+    await vscode.workspace.getConfiguration('redStack').update('aspect', m.aspect === 'jeu' ? undefined : m.aspect, vscode.ConfigurationTarget.Global);
   }
   if (typeof m.cochesAuto === 'boolean') {
     await vscode.workspace.getConfiguration('redStack').update('cochesAuto', m.cochesAuto || undefined, vscode.ConfigurationTarget.Global);

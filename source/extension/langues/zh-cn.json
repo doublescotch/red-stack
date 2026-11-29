@@ -2306,5 +2306,10 @@
  "Dossier réglé mais introuvable : {0}": "文件夹已设置但找不到：{0}",
  "config --fixe : {0} = un chemin complet, depuis la racine du disque (« {1} » est un chemin relatif)": "config --fixe：{0} = 完整路径，从磁盘根目录开始（“{1}”是相对路径）",
  "+{0} ms coupés": "+{0} ms 已禁用",
- "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "每帧脚本时间，读取自 Red Profiler 捕获：先是该栈中已启用模组的时间，然后是其已禁用模组最后一次已知的开销（较早的捕获）。"
+ "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "每帧脚本时间，读取自 Red Profiler 捕获：先是该栈中已启用模组的时间，然后是其已禁用模组最后一次已知的开销（较早的捕获）。",
+ "Aspect du jeu : angles vifs, coins coupés, capitales": "游戏外观：锐角、切角、大写字母",
+ "Sobre : boutons et étiquettes arrondis": "朴素：圆角按钮和标签",
+ "Aspect de la page": "页面外观",
+ "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "只有形状改变：颜色仍是 VS Code 主题的颜色。",
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "（VS Code 设置 <code>redStack.aspect</code>。）"
 }

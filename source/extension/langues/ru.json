@@ -2990,5 +2990,10 @@
  "Dossier réglé mais introuvable : {0}": "Папка задана, но не найдена: {0}",
  "config --fixe : {0} = un chemin complet, depuis la racine du disque (« {1} » est un chemin relatif)": "config --fixe: {0} = полный путь, от корня диска («{1}» — относительный путь)",
  "+{0} ms coupés": "+{0} мс отключено",
- "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Время скриптов на кадр, прочитанное из захватов Red Profiler: у активных модов стопки, затем последние известные затраты её отключённых модов (более старые захваты)."
+ "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Время скриптов на кадр, прочитанное из захватов Red Profiler: у активных модов стопки, затем последние известные затраты её отключённых модов (более старые захваты).",
+ "Aspect du jeu : angles vifs, coins coupés, capitales": "Вид игры: острые углы, срезанные уголки, прописные буквы",
+ "Sobre : boutons et étiquettes arrondis": "Простой: скруглённые кнопки и метки",
+ "Aspect de la page": "Вид страницы",
+ "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "Меняются только формы: цвета остаются цветами темы VS Code.",
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(Параметр VS Code <code>redStack.aspect</code>.)"
 }

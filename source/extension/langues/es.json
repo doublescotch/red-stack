@@ -2534,5 +2534,10 @@
  "Dossier réglé mais introuvable : {0}": "Carpeta configurada pero no encontrada: {0}",
  "config --fixe : {0} = un chemin complet, depuis la racine du disque (« {1} » est un chemin relatif)": "config --fixe: {0} = una ruta completa, desde la raíz del disco («{1}» es una ruta relativa)",
  "+{0} ms coupés": "+{0} ms desactivados",
- "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Tiempo de script por fotograma, leído en las capturas de Red Profiler: el de los mods activos de la pila y, después, el último coste conocido de sus mods desactivados (capturas más antiguas)."
+ "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Tiempo de script por fotograma, leído en las capturas de Red Profiler: el de los mods activos de la pila y, después, el último coste conocido de sus mods desactivados (capturas más antiguas).",
+ "Aspect du jeu : angles vifs, coins coupés, capitales": "Aspecto del juego: ángulos vivos, esquinas cortadas, mayúsculas",
+ "Sobre : boutons et étiquettes arrondis": "Sobrio: botones y etiquetas redondeados",
+ "Aspect de la page": "Aspecto de la página",
+ "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "Solo cambian las formas: los colores siguen siendo los del tema de VS Code.",
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(Ajuste <code>redStack.aspect</code> de VS Code.)"
 }

@@ -2990,5 +2990,10 @@
  "Dossier réglé mais introuvable : {0}": "Folder ustawiony, ale nie znaleziony: {0}",
  "config --fixe : {0} = un chemin complet, depuis la racine du disque (« {1} » est un chemin relatif)": "config --fixe: {0} = pełna ścieżka, od katalogu głównego dysku („{1}” to ścieżka względna)",
  "+{0} ms coupés": "+{0} ms wyłączone",
- "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Czas skryptów na klatkę, odczytany z przechwyceń Red Profiler: aktywnych modów stosu, a następnie ostatni znany koszt jego wyłączonych modów (starsze przechwycenia)."
+ "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Czas skryptów na klatkę, odczytany z przechwyceń Red Profiler: aktywnych modów stosu, a następnie ostatni znany koszt jego wyłączonych modów (starsze przechwycenia).",
+ "Aspect du jeu : angles vifs, coins coupés, capitales": "Wygląd gry: ostre kąty, ścięte narożniki, wersaliki",
+ "Sobre : boutons et étiquettes arrondis": "Prosty: zaokrąglone przyciski i etykiety",
+ "Aspect de la page": "Wygląd strony",
+ "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "Zmieniają się tylko kształty: kolory pozostają kolorami motywu VS Code.",
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(Ustawienie VS Code <code>redStack.aspect</code>.)"
 }

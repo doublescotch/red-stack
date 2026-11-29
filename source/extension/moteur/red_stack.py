@@ -3533,7 +3533,13 @@ def tele_releve(conf, data, jeu, depot, index, plafond=None, reel=True):
             s = sig(temoin)
         except OSError:
             continue
-        if t["mesures"].get(ident_, {}).get("sig") == s or t["illisibles"].get(ident_) == s:
+        connue = t["mesures"].get(ident_)
+        if connue and connue.get("sig") == s:
+            if os.path.normcase(connue.get("chemin", "")) != os.path.normcase(chemin):
+                # la campagne a été déplacée sous une autre racine (même nom, même fichier) : la mesure suit son fichier
+                connue["chemin"], change = chemin, True
+            continue
+        if t["illisibles"].get(ident_) == s:
             continue
         vieux = connus.get(os.path.normcase(chemin))
         if vieux and vieux != ident_ and ident_ not in t["mesures"] and t["mesures"][vieux].get("sig") == s:

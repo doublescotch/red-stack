@@ -88,7 +88,7 @@ if not contenu["ops"]:                      # la première ligne n'a rien à ren
     contenu = dict(contenu, etat="a_renommer", base="Exemple", ops=[{"de": "archive/pc/mod/exemple.archive", "vers": "archive/pc/mod/Exemple.archive"}],
                    gardes=[{"chemin": "r6/scripts/zz_commun", "raison": "dossier à préfixe d'ordre du créateur"}])
 poste = {"langue": {"voulue": "auto", "enCours": LANGUE, "deVSCode": "en", "langues": [{"code": "fr", "nom": "Français"}, {"code": "en", "nom": "English"}]},
-         "theme": {"theme": "Red Stack Jaune", "barre": False, "themes": ["Red Stack Rouge", "Red Stack Jaune"], "unites": "langue", "cochesAuto": False}, "python": "python", "donnees": DONNEES, "donneesDefaut": r"C:\Users\vous\AppData\Roaming\Code\User\globalStorage\doublescotch.red-stack\donnees",
+         "theme": {"theme": "Red Stack Jaune", "barre": False, "themes": ["Red Stack Rouge", "Red Stack Jaune"], "unites": "langue", "cochesAuto": False, "aspect": "jeu"}, "python": "python", "donnees": DONNEES, "donneesDefaut": r"C:\Users\vous\AppData\Roaming\Code\User\globalStorage\doublescotch.red-stack\donnees",
          "moteur": TOOL, "mcp": "claude mcp add red-stack -- python -I \"...\\red_stack_mcp.py\" --donnees \"" + DONNEES + "\""}
 poste["mcpWk"] = poste["mcp"].replace("red-stack --", "red-stack-wolvenkit --").replace("red_stack_mcp.py", "red_stack_wk_mcp.py")
 pack = next((m["cle"] for m in etat["mods"] if not m["lieu"] and m["actif"] and len(m["options"]) > 2), etat["mods"][0]["cle"])
@@ -140,7 +140,7 @@ FABRIQUE = _lj[_lj.index("// <fabrique>") + len("// <fabrique>"):_lj.index("// <
 TEXTES = json.load(open(os.path.join(HERE, "..", "langues", LANGUE + ".json"), encoding="utf-8")) if LANGUE != "fr" else {}
 page = (open(os.path.join(HERE, "..", "media", "page.html"), encoding="utf-8").read().replace("{{nonce}}", "banc")
         .replace("{{langue}}", "(" + FABRIQUE + ")(" + json.dumps(LANGUE) + ", " + json.dumps(TEXTES, ensure_ascii=False).replace("</", "<\\/") + ")")
-        .replace("{{prefs}}", json.dumps({"unites": "langue", "cochesAuto": False})))   # comme `prefs()` de l'extension, réglages d'office
+        .replace("{{prefs}}", json.dumps({"unites": "langue", "cochesAuto": False, "aspect": "jeu"})))   # comme `prefs()` de l'extension, réglages d'office
 # textes attendus dans une autre langue que le français (RED_STACK_LANGUE=en) : quelques-uns par vue, pris au catalogue
 AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfold all", "Full names"], "coches": ["2 pending changes", "First confirm or cancel the pending ticks"],"historique": ["recorded actions", "Applied"],
                    "magasin": ["Real size", "Windows Explorer adds up", "Trees without an active mod", "Purge "], "conflits": ["archives loaded", "per archive", "Wins over"],
@@ -157,9 +157,19 @@ AILLEURS = {"en": {"liste": ["active mods out of", "Plan preview", "Fold / unfol
                    "graphe": ["Tier 1 · "],
                    "prerequis": ["read in its code", "What falls without it…", "Everything it needs…", "<h3>Requirements</h3>", "deduced from its files", "Read on Nexus", "⚠ requirement", "outside Nexus, not checked", "Required by 1 mod of the repository, 1 of them active"],
                    "noms": ["In-game names of", "Author's name"], "ressource": ["per resource", "taken from", "lost by"],
-                   "reglages": ["<legend>Display</legend>", "Size units", "<legend>Language</legend>", "Automatic (VS Code: en)", "Settings backups", "Back up now", "Save", "<legend>Theme</legend>", "Current theme: <b>Red Stack Jaune</b>"]}}
+                   "reglages": ["<legend>Display</legend>", "Size units", "Look of the page", "<legend>Language</legend>", "Automatic (VS Code: en)", "Settings backups", "Back up now", "Save", "<legend>Theme</legend>", "Current theme: <b>Red Stack Jaune</b>"]}}
 fails = []
-for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan", 'class="pile"', 'class="cf"', 'data-act="parque"', 'id="histo"', 'id="scripts"', "Dernière lecture à", 'aria-label="Actualiser"', 'id="plieTout"', 'id="aide"']),
+for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan", 'class="pile"', 'class="cf"', 'data-act="parque"', 'id="histo"', 'id="scripts"', "Dernière lecture à", 'aria-label="Actualiser"', 'id="plieTout"', 'id="aide"', 'class="jeu"']),
+                            # aspect (1.8.0) : celui du jeu d'office, par une classe de la racine (le corps reste tel quel) ; « sobre » reçu des
+                            # réglages rend les formes d'avant sans recharger, et la liste se remesure
+                            ("sobre", "const b = document.getElementById('nouveau'), r = () => getComputedStyle(b).borderTopLeftRadius, R = document.documentElement.classList;"
+                                      "const jeu = R.contains('jeu') && r() === '0px' && document.body.className === '', L = document.getElementById('liste');"
+                                      "const l0 = L.style.getPropertyValue('--l-etat');"
+                                      "recoit({t:'theme', data: {theme: '', barre: false, themes: [], unites: 'langue', cochesAuto: false, aspect: 'sobre'}});"
+                                      "const sobre = !R.contains('jeu') && r() === '3px', l1 = L.style.getPropertyValue('--l-etat');"
+                                      "recoit({t:'theme', data: {theme: '', barre: false, themes: [], unites: 'langue', cochesAuto: false, aspect: 'jeu'}});"
+                                      "document.title = 'sobre ' + (jeu && sobre && R.contains('jeu') && l0 !== l1 && L.style.getPropertyValue('--l-etat') === l0 ? 'ok' : 'non ' + [jeu, sobre, l0, l1]);",
+                             ["<title>sobre ok</title>", 'class="jeu"']),
                             ("plie", "document.getElementById('plieTout').click();"
                                      "document.title = 'plie ' + document.querySelectorAll('#liste details.pile[open]').length + ' sur ' + (document.querySelectorAll('#liste details.pile').length > 3 ? 'n' : 'trop peu');",
                              ["<title>plie 0 sur n</title>"]),
@@ -429,7 +439,7 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                              ["Sauvegardes des réglages", "Sauvegarder maintenant", "Comparer au jeu", "Restaurer…", "du jeu diffèrent d'elle", "(jeu lancé)", "Convention du dépôt", "Hors Red Stack", "Créer la référence", "Enregistrer", "Convention du contenu des zips", 'id="k_prefixes"', 'id="c_depot"', 'id="c_nouveaux"', "claude mcp add", 'id="c_wolvenkit"', 'id="c_atelier"', 'id="copieMcpWk"', "claude mcp add red-stack-wolvenkit", "avant d'extraire",
                               "vont aujourd'hui à <b>Vortex.exe</b>", 'id="nxmInscrit"', "Recevoir les liens nxm:// dans Red Stack…",
                               "<legend>Thème</legend>", "<legend>Langue</legend>", 'id="p_langue"', "Automatique (VS Code : en)", "Thème en cours : <b>Red Stack Jaune</b>", 'data-theme="Red Stack Rouge">Activer Red Stack Rouge', "✓ Red Stack Jaune", 'id="p_barre"', "Autre thème…",
-                              "<legend>Affichage</legend>", 'id="p_unites"', 'id="p_cochesAuto"', "Unités des poids"])):
+                              "<legend>Affichage</legend>", 'id="p_unites"', 'id="p_cochesAuto"', "Unités des poids", 'id="p_aspect"', "Aspect de la page", '<option value="jeu" selected'])):
     if MAJ_VIDE and vue in ("plie_vues", "maj_verrou"):
         print(f"  --   {vue} : sans objet, aucune mise à jour à montrer dans ce dépôt")
         continue

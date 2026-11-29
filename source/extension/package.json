@@ -2,7 +2,7 @@
   "name": "red-stack",
   "displayName": "Red Stack",
   "description": "%description%",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "publisher": "doublescotch",
   "license": "MIT",
   "icon": "media/icone.png",
@@ -110,6 +110,19 @@
             "%conf.unites.bytes%"
           ],
           "description": "%conf.unites%"
+        },
+        "redStack.aspect": {
+          "type": "string",
+          "default": "jeu",
+          "enum": [
+            "jeu",
+            "sobre"
+          ],
+          "enumDescriptions": [
+            "%conf.aspect.jeu%",
+            "%conf.aspect.sobre%"
+          ],
+          "description": "%conf.aspect%"
         },
         "redStack.cochesAuto": {
           "type": "boolean",

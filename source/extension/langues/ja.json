@@ -2306,5 +2306,10 @@
  "Dossier réglé mais introuvable : {0}": "フォルダーは設定されていますが見つかりません: {0}",
  "config --fixe : {0} = un chemin complet, depuis la racine du disque (« {1} » est un chemin relatif)": "config --fixe: {0} = ドライブのルートからの完全なパス (「{1}」は相対パスです)",
  "+{0} ms coupés": "+{0} ms 無効",
- "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Red Profiler のキャプチャから読み取ったフレームあたりのスクリプト時間: スタックの有効な MOD の分、続いて無効な MOD の最後にわかっているコスト (古いキャプチャ)。"
+ "Temps de script par image, lu dans les captures Red Profiler : celui des mods actifs de la pile, puis le dernier coût connu de ses mods coupés (captures plus anciennes).": "Red Profiler のキャプチャから読み取ったフレームあたりのスクリプト時間: スタックの有効な MOD の分、続いて無効な MOD の最後にわかっているコスト (古いキャプチャ)。",
+ "Aspect du jeu : angles vifs, coins coupés, capitales": "ゲームの外観：鋭い角、切り落とした角、大文字",
+ "Sobre : boutons et étiquettes arrondis": "シンプル：丸みのあるボタンとラベル",
+ "Aspect de la page": "ページの外観",
+ "Les formes seules changent : les couleurs restent celles du thème de VS Code.": "変わるのは形だけで、色は VS Code のテーマのままです。",
+ "(Réglage <code>redStack.aspect</code> de VS Code.)": "(VS Code の設定 <code>redStack.aspect</code>)"
 }

@@ -2155,6 +2155,18 @@ rs("config", "--fixe", json.dumps({"presentmon": PM}))
 r2 = rs("telemetrie", "--profil", "t")
 check("retour à la racine : la mesure reprend son nom de campagne",
       {x["id"] for x in r2["mesures"] if x["source"] == "pm"} == {"pm:campagne/run_a.csv", "pm:run_b.csv"}, str([x["id"] for x in r2["mesures"]]))
+# la racine des campagnes est déplacée telle quelle (dossier rangé ailleurs, puis réglé) : même nom, même fichier, le chemin suit
+PM2 = PM + "_range"
+shutil.move(PM, PM2)
+rs("config", "--fixe", json.dumps({"presentmon": PM2}))
+r2 = rs("telemetrie", "--profil", "t")
+m2 = {x["id"]: x for x in r2["mesures"]}
+check("racine des campagnes déplacée : la mesure garde son nom et son libellé, son chemin suit le fichier, rien n'est doublé",
+      m2["pm:campagne/run_a.csv"]["chemin"] == os.path.join(PM2, "campagne", "run_a.csv") and m2["pm:campagne/run_a.csv"]["la"] is True
+      and m2["pm:campagne/run_a.csv"]["libelle"] == "pont" and r2["sources"]["presentmon"]["mesures"] == 2, str(m2["pm:campagne/run_a.csv"]))
+shutil.move(PM2, PM)
+rs("config", "--fixe", json.dumps({"presentmon": PM}))
+rs("telemetrie", "--profil", "t")
 rs("telemetrie", "--profil", "t", "--mesure", idc, "--nom", "  balcon de l'appartement  ")
 refus = rs("telemetrie", "--profil", "t", "--mesure", "rp:inconnue", "--nom", "x", ok=False)
 shutil.rmtree(os.path.join(RP, ida[3:]))
