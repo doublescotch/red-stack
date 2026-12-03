@@ -1274,6 +1274,31 @@ check("ligne « à voir » : le fichier choisi est pris, son nom proposé (sans 
       not r["ecrit"] and r["neuf"]["fichier"] == 51 and r["vers"].endswith("Archive-6005-3-0-1700007777.zip"), str(r))
 j = rs("journal", "--geste", "maj")
 check("historique : les deux mises à jour, version d'avant et d'après", j["trouve"] == 2 and j["entrees"][-1]["depuis"] == "1.0" and j["entrees"][-1]["version"] == "1.1", str(j)[:300])
+# variante que l'auteur a fondue dans son fichier principal : un seul fichier Nexus pour deux zips du dépôt, un actif et un parqué
+NEUFS[82] = zip_octets({A + "fondu.archive": "f2"})
+NEXUS[6008] = [fich(80, "Fondu", "1.0", "OLD_VERSION", 1700000800), fich(81, "Fondu - Sans Pluie", "1.0b", "OLD_VERSION", 1700000801),
+               fich(82, "Fondu Seul", "2.0", "MAIN", 1700008200, len(NEUFS[82])), fich(83, "Fondu Seul - Retrait", "1.0", "OPTIONAL", 1700008300)]
+PLUIE, GARDE = M + "Fondu - Sans Pluie-6008-1-0b-1700000801.zip", M + "Garage/Fondu-6008-1-0-1700000800.zip"
+RECU = M + "Garage/Fondu-6008-2-0-1700008200.zip"
+mkzip(PLUIE, {A + "fondu.archive": "f1b"})
+mkzip(GARDE, {A + "fondu.archive": "f1"})
+L = {r["cle"]: r for r in rs("nexus")["lignes"]}
+check("variante fondue dans le fichier principal : proposé aux deux zips, chacun nomme l'autre (aucun pris d'office) et dit que son fichier n'est plus publié",
+      all(L[k]["statut"] == "maj" and L[k]["neuf"]["fichier"] == 82 for k in (PLUIE, GARDE)) and L[PLUIE]["partage"] == [GARDE] and L[GARDE]["partage"] == [PLUIE]
+      and "« Fondu - Sans Pluie » n'est plus publié" in L[PLUIE]["raison"] and "« Fondu Seul »" in L[PLUIE]["raison"] and GARDE in L[PLUIE]["raison"]
+      and "partage" not in L[M + "Archive-6005-1-0-1700000500.zip"], str(L.get(PLUIE)))
+r = rs("nexus", "--cle", GARDE, "--go")
+L = {r["cle"]: r for r in rs("nexus")["lignes"]}
+check("téléchargé pour le zip parqué : l'autre est « déjà là », sa ligne dit que sa variante n'est plus publiée et où est le fichier ; plus de partage",
+      r["ecrit"] and os.path.isfile(os.path.join(DEPOT, RECU)) and L[PLUIE]["statut"] == "deja" and "n'est plus publié" in L[PLUIE]["raison"]
+      and "rien à télécharger" in L[PLUIE]["raison"] and RECU in L[PLUIE]["raison"] and "partage" not in L[PLUIE] and RECU not in L, str(L.get(PLUIE)))
+r = rs("nexus", "--cle", PLUIE, "--go", ok=False)
+check("« déjà là » : le refus de télécharger porte la même explication, rien écrit",
+      "n'est plus publié" in str(r) and os.path.isfile(os.path.join(DEPOT, PLUIE)), str(r)[:300])
+for f in (PLUIE, RECU, M + "Corbeille/" + os.path.basename(GARDE)):   # la suite du banc retrouve le dépôt d'avant
+    os.remove(os.path.join(DEPOT, f))
+os.rmdir(os.path.join(DEPOT, "6_Maj", "Garage"))
+del NEXUS[6008]
 
 # lien nxm reçu du site sans zip désigné, mod nouveau, arrivage téléchargé à la main
 print("24. lien nxm reçu : zip visé, mod nouveau dans les arrivages ; arrivage = mise à jour d'un zip en place")

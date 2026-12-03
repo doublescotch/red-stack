@@ -2503,9 +2503,11 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
         const ou = !O || !O.cles.includes(r.cle) ? '' : O.fait.includes(r.cle) ? ` <span class="puce ok">${T`reçu`}</span>` : O.nom === r.cle ? ` <span class="puce attente">${T`en cours…`}</span>` : ` <span class="puce">${T`en attente`}</span>`;
         html.push(`<tr data-cle="${h(r.cle)}"${r.ignore ? ' class="ignore"' : ''}><td class="case">${prenable ? `<input type="checkbox" data-coche="${h(r.cle)}"${M.coches.has(r.cle) ? ' checked' : ''}${gel} aria-label="${T`Cocher ${h(r.nom)}`}" title="${T`Cochée : prise par « Télécharger les mises à jour cochées »`}">` : ''}</td>`
           + `<td class="ou">${r.lieu ? h(r.lieu) : ''}</td>`
-          + `<td>${h(r.nom)}<small>version ${h(r.version || '?')} · ${jour(r.date)}${coupeDit(r.cle)}</small></td>`
-          + `<td class="et"><span class="puce ${ton}">${mot}</span>${ou}${r.ignore ? ` <span class="puce">${T`ignorée`}</span>` : ''}${r.raison ? '<small>' + h(r.raison) + '</small>' : ''}</td>`
-          + '<td class="neuf">' + (nf ? `<input type="text" data-nom="${h(r.cle)}" value="${h(v)}"${gel} spellcheck="false" aria-label="${T`Nom du nouveau zip pour ${h(r.nom)}`}"${v !== proposeDe(r) ? ' class="change"' : ''}>`
+          // la raison se lit sous le nom du zip, colonne large : dans la colonne « État » (120 px) une phrase faisait une tour de dix lignes
+          + `<td>${h(r.nom)}<small>version ${h(r.version || '?')} · ${jour(r.date)}${coupeDit(r.cle)}</small>${r.raison ? '<small class="raison">' + h(r.raison) + '</small>' : ''}</td>`
+          + `<td class="et"><span class="puce ${ton}">${mot}</span>${ou}${r.ignore ? ` <span class="puce">${T`ignorée`}</span>` : ''}</td>`
+          // « déjà là » : rien à télécharger, donc aucun nom de zip à retoucher ; seul le fichier Nexus est dit
+          + '<td class="neuf">' + (nf ? (prenable ? `<input type="text" data-nom="${h(r.cle)}" value="${h(v)}"${gel} spellcheck="false" aria-label="${T`Nom du nouveau zip pour ${h(r.nom)}`}"${v !== proposeDe(r) ? ' class="change"' : ''}>` : '')
             + `<small title="${T`Fichier publié sur Nexus`}"><b>${h(nf.version || '?')}</b> · ${h(nf.nom)} · ${h(nf.categorie)} · ${jour(nf.date)}${nf.taille ? ' · ' + taille(nf.taille) : ''}</small>` : '') + cands + '</td>'
           + '<td class="actions">'
           + (prenable ? `<button class="mini" data-prend="${h(r.cle)}"${O ? gel : c.cle && !c.erreur ? '' : ` disabled title="${T`Donnez d'abord votre clé d'API Nexus`}"`}>${T`Télécharger…`}</button>` : '')
@@ -2544,8 +2546,9 @@ html.jeu input[type=search] { border-left: 2px solid var(--accent); }
     for (const k of Object.keys(M.noms)) if (!cles.has(k)) delete M.noms[k];
     for (const k of Object.keys(M.choix)) if (!cles.has(k)) delete M.choix[k];
     M.coches = new Set([...M.coches].filter((k) => cles.has(k)));
-    // d'office : une mise à jour nette est cochée ; pas un zip annoté (retouche maison possible), ni un mod ignoré, ni un « à voir »
-    if (neuf) for (const r of m.data.lignes) if (r.statut === 'maj' && !r.ignore && !r.annotation) M.coches.add(r.cle);
+    // d'office : une mise à jour nette est cochée ; pas un zip annoté (retouche maison possible), ni un mod ignoré, ni un « à voir »,
+    // ni un fichier Nexus proposé à plusieurs zips (`partage`) : le premier téléchargé rendrait les autres « déjà là »
+    if (neuf) for (const r of m.data.lignes) if (r.statut === 'maj' && !r.ignore && !r.annotation && !r.partage) M.coches.add(r.cle);
     dessineMaj();
   }
   $('maj').addEventListener('click', () => (E.maj ? fermeMaj() : ouvreMaj()));

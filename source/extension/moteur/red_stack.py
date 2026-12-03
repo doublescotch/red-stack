@@ -5047,9 +5047,11 @@ def nexus_maj(index, fichiers, ignores):
         cand = [f for f in vivants if norme_nexus(f["name"]) == base]
         if vieux and vieux.get("category") in NEXUS_VIVANTS:
             cand = [f for f in cand if f.get("category") == vieux["category"]]
+        repli = False                                # plus aucun fichier publié de ce nom : le seul principal du mod est proposé
         if not cand and vieux and vieux.get("category") in NEXUS_MORTS:
             mains = [f for f in vivants if f.get("category") == "MAIN"]
             cand = mains if len(mains) == 1 else []
+            repli = bool(cand)
         plus_recents = [f for f in vivants if int(f["date"]) > ts]
         if not cand:
             if plus_recents and not (vieux and vieux in vivants):
@@ -5071,14 +5073,20 @@ def nexus_maj(index, fichiers, ignores):
         r["page"] = f"https://www.nexusmods.com/{NEXUS_DOMAINE}/mods/{mod}?tab=files&file_id={int(neuf['fileId'])}&nmm=1"
         autre = set(RX_PATCH.findall(neuf["name"])) - patchs
         deja = present[mod].get(int(neuf["date"]))
+        # une variante que l'auteur a fondue dans son fichier principal (« No Custom Rain » devenu un réglage) : la ligne le
+        # dit, sinon « déjà là » se lit comme un refus de télécharger alors qu'il n'existe plus de fichier de ce nom
+        fondu = T("« {0} » n'est plus publié sur Nexus, le seul fichier principal du mod est « {1} »", vieux["name"], neuf["name"]) if repli else ""
         if deja:
-            r.update(statut="deja", raison=T("cette version est déjà dans le dépôt : {0}", deja))
+            r.update(statut="deja", raison=suite(fondu, T("ce fichier est déjà dans le dépôt, il n'y a rien à télécharger : {0}", deja)) if repli
+                     else T("cette version est déjà dans le dépôt : {0}", deja))
         elif autre:
             r.update(statut="a_voir", raison=T("« {0} » vise le patch {1} du jeu : pas une version plus récente ?", neuf['name'], ', '.join(sorted(autre))))
         else:
             r["statut"] = "maj"
-            if r["annotation"]:
-                r["raison"] = (T("zip annoté « {0} » : s'il a été retouché ou complété à la main, la nouvelle version ne portera pas ces changements", r['annotation']))
+            dit = suite(fondu, T("zip annoté « {0} » : s'il a été retouché ou complété à la main, la nouvelle version ne portera pas ces changements", r['annotation'])
+                        if r["annotation"] else "")
+            if dit:
+                r["raison"] = dit
     vus = {}                                         # deux anciennes du même mod au même endroit visent le même zip
     for r in sorted((r for r in lignes if r["statut"] == "maj"), key=lambda r: -r["date"]):
         k = (r["section"], r["lieu"], r["propose"].lower())
@@ -5086,6 +5094,15 @@ def nexus_maj(index, fichiers, ignores):
             r.update(statut="doublon", raison=T("autre version du même mod au même endroit, plus récente : {0} (c'est elle qui porte la mise à jour)", vus[k]))
         else:
             vus[k] = r["cle"]
+    vise = collections.defaultdict(list)             # un même fichier Nexus proposé à des zips rangés ailleurs ou nommés autrement :
+    for r in lignes:                                 # le premier téléchargé rend les autres « déjà là », donc aucun n'est pris d'office
+        if r["statut"] == "maj":
+            vise[(r["mod"], r["neuf"]["fichier"])].append(r)
+    for groupe in vise.values():
+        for r in groupe if len(groupe) > 1 else ():
+            r["partage"] = sorted(x["cle"] for x in groupe if x is not r)
+            r["raison"] = suite(r.get("raison"), T("ce fichier Nexus est aussi proposé pour {0} : pas coché d'office, à télécharger pour un seul de ces zips",
+                                                   T(", ").join(r["partage"])))
     return lignes, hors
 
 

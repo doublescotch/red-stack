@@ -406,6 +406,20 @@ for vue, suite, attendu in (("liste", "", ["mods actifs sur", "Aperçu du plan",
                                            "recoit({t:'majAvance', avance: {recu: 12400000, taille: 45000000, debit: 3200000, lotRecu: 30400000, lotTotal: 99000000}});",
                              ['id="majBarre" max="99000000" value="30400000"', "12,4 Mo sur 45,0 Mo · 3,2 Mo/s · ≈ 0:21", "Téléchargement en cours : 2 sur 3", "Cette vue est verrouillée", "reçu</span>", "en cours…</span>", "en attente</span>",
                               'id="majRelit" disabled', 'id="majTout" aria-label="Cocher ou décocher toutes les mises à jour" title="Tout cocher, tout décocher" disabled']),
+                            # un fichier Nexus proposé à deux zips (variante fondue par l'auteur) : aucun des deux coché d'office ; « déjà là » : pas de nom à retoucher
+                            ("maj_partage", "const nf = {fichier: 82, nom: 'Seul', version: '2.0', date: 1700008200, taille: 0, categorie: 'MAIN', ext: '.zip'};"
+                                            "const l = (nom, lieu, plus) => Object.assign({cle: '6_Maj/' + (lieu ? lieu + '/' : '') + nom, section: '6_Maj', lieu, genre: lieu ? 'parqué' : 'actif', nom, mod: 6008,"
+                                            " version: '1.0', date: 1700000800, annotation: '', ignore: false, qui: '6008|' + nom, page: '', neuf: nf, propose: 'Seul-6008-2-0-1700008200.zip'}, plus);"
+                                            "const A = l('A-6008-1-0-1700000800.zip', '', {statut: 'maj', partage: ['6_Maj/Garage/B-6008-1-0-1700000801.zip'], raison: 'aussi pour B'});"
+                                            "const B = l('B-6008-1-0-1700000801.zip', 'Garage', {statut: 'maj', partage: [A.cle], raison: 'aussi pour A'});"
+                                            "const C = l('C-6008-1-0-1700000802.zip', '', {statut: 'maj'}), Dj = l('D-6008-1-0-1700000803.zip', '', {statut: 'deja', raison: 'fichier au depot'});"
+                                            "document.getElementById('maj').click();"
+                                            "recoit({t:'maj', data: Object.assign({}, D.maj, {lignes: [A, B, C, Dj], compte: {maj: 3, deja: 1}}), compte: D.majCompte, dit: ''});"
+                                            "const de = (attr, r) => [...document.querySelectorAll('#majs input[data-' + attr + ']')].find((c) => c.dataset[attr] === r.cle);"
+                                            "const vu = [de('coche', A).checked, de('coche', B).checked, de('coche', C).checked, !de('coche', Dj), !!de('nom', C), !de('nom', Dj),"
+                                            " document.getElementById('majs').textContent.includes('aussi pour B') && document.getElementById('majs').textContent.includes('fichier au depot')];"
+                                            "document.title = 'partage ' + (JSON.stringify(vu) === '[false,false,true,true,true,true,true]' ? 'ok' : 'non ' + JSON.stringify(vu));",
+                             ["<title>partage ok</title>"]),
                             ("fomod", "recoit({t:'detail', data: D.detailFo}); document.querySelector('[data-fomodmod]').click();"
                                       "recoit({t:'fomod', cle: D.detailFo.cle, data: Object.assign({}, D.fomod, {cle: D.detailFo.cle})});"
                                       "document.querySelector('[data-foimage]').click();"
